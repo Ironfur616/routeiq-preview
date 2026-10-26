@@ -322,6 +322,23 @@ body {
     padding-left: 0.75rem;
 }
 
+/* A dropdown sitting with a section's links (Observations under Route Management) looks like
+   those links, plus its caret; the groups inside it keep the small green headings */
+.nav-section > .nav-subsection > h3 > .nav-subsection-title {
+    min-height: 40px;
+    padding: 0.5rem;
+    border-radius: 4px;
+    color: var(--ink);
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: normal;
+    text-transform: none;
+}
+
+.nav-section > .nav-subsection + .nav-link-list {
+    border-top: 1px solid rgba(var(--navy-rgb), 0.1);
+}
+
 .nav-subsection-title {
     margin: 0;
     min-height: 36px;

@@ -1,7 +1,7 @@
 {
-  "name": "Earthwise Route IQ",
+  "name": "Route IQ",
   "short_name": "Route IQ",
-  "description": "Earthwise Environmental Solutions route management tools",
+  "description": "Route management tools",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

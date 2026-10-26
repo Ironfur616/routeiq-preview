@@ -5081,6 +5081,21 @@ label.cp-house-row {
     flex: none;
 }
 
+/* MSW / RCY icons beside the Resolved checkbox, at the checkbox's height */
+.mt-entry-kinds {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 44px;
+    color: var(--heading);
+}
+
+.mt-entry-kinds .mt-reason-icon {
+    width: 22px;
+    height: 22px;
+}
+
 .mt-entry-flags {
     margin-top: 0.25rem;
 }

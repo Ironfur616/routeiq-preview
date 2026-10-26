@@ -81,6 +81,18 @@
         'M5.05,19.76L2.55,15.43C2.06,14.58 2.13,13.56 2.64,12.79L3.64,11.06L1.91,10.06L7.05,10.14L9.7,14.56L7.97,13.56L6.56,16' +
         'H11V21H7.4C6.5,21.08 5.56,20.63 5.05,19.76Z"/></svg>';
 
+    // Which streams a request is about, from its reasons: MSW, RCY, or both (the older combined
+    // "Trash / RCY ..." wording counts as both)
+    function streams(e) {
+        var s = { msw: false, rcy: false };
+        (e.reasons || []).forEach(function (r) {
+            if (/^MSW\b/.test(r)) s.msw = true;
+            else if (/^RCY\b/.test(r)) s.rcy = true;
+            else if (/^Trash \/ RCY\b/.test(r)) s.msw = s.rcy = true;
+        });
+        return s;
+    }
+
     // A reason pill: a trash can for MSW reasons, the recycle symbol for RCY ones
     function reasonChip(r) {
         var chip = el("span", "mt-chip mt-chip-reason");
@@ -477,6 +489,15 @@
             details.hidden = !now;
         });
         head.appendChild(toggle);
+        // MSW / RCY icons just left of the Resolved checkbox
+        var kinds = streams(e);
+        if (kinds.msw || kinds.rcy) {
+            var icons = el("span", "mt-entry-kinds");
+            icons.setAttribute("role", "img");
+            icons.setAttribute("aria-label", [kinds.msw ? "MSW" : "", kinds.rcy ? "RCY" : ""].filter(Boolean).join(" and "));
+            icons.innerHTML = (kinds.msw ? TRASH_ICON : "") + (kinds.rcy ? RECYCLE_ICON : "");
+            head.appendChild(icons);
+        }
         // One tap to Resolved without opening the status list; unticking puts the status back
         head.appendChild(checkRow("mt-resolved-" + e.id, "Resolved", e.status === "resolved", "mt-entry-resolved",
             function (on) { setResolved(e.id, on); }));

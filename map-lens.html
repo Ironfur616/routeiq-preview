@@ -85,6 +85,20 @@
                 <p class="mlv-nav-note" id="mlv-nav-note" hidden></p>
                 <p class="mlv-nav-then" id="mlv-nav-then" hidden></p>
             </div>
+            <section class="mlv-order" id="mlv-order" aria-labelledby="mlv-order-title" hidden>
+                <div class="mlv-order-head">
+                    <h3 id="mlv-order-title">Route Order</h3>
+                    <button type="button" class="ml-tool" id="mlv-order-reset" hidden>Reset to GPS order</button>
+                    <button type="button" class="ml-tool" id="mlv-order-close">Done</button>
+                </div>
+                <p class="mlv-order-note" id="mlv-order-note"></p>
+                <p class="mt-hint">Tap a row to see it on the map. Tap a row's number, then another row's number, to move it there. R = backed down; + drives a stretch again the other way.</p>
+                <ol class="mlv-order-list" id="mlv-order-list"></ol>
+                <div id="mlv-order-loose" hidden>
+                    <h4 class="mlv-order-subtitle">Not in the order</h4>
+                    <ul class="mlv-order-list" id="mlv-order-loose-list"></ul>
+                </div>
+            </section>
             <div class="mlv-more" id="mlv-more" hidden>
                 <button type="button" class="ml-tool" data-more="fit">Fit to Route</button>
                 <button type="button" class="ml-tool" data-more="navigate">Navigate</button>
@@ -94,6 +108,8 @@
                 <button type="button" class="ml-tool" data-more="rename">Rename / Label</button>
                 <button type="button" class="ml-tool" data-more="name">Name a Street</button>
                 <button type="button" class="ml-tool" data-more="note">Street Note</button>
+                <button type="button" class="ml-tool" data-more="order">Route Order</button>
+                <button type="button" class="ml-tool" data-more="trace">Trace a Section</button>
                 <button type="button" class="ml-tool mlv-more-danger" data-more="delete">Delete Map</button>
                 <button type="button" class="ml-tool" data-more="streets">Load Streets Here</button>
                 <button type="button" class="ml-tool" data-more="reimport">Replace GPS Trail</button>

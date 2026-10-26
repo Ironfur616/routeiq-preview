@@ -8,7 +8,7 @@ each section. When an item is done, move it to **Done** at the bottom with the d
 The GPS trail used for M-1-2 was a construction-detour day, so parts of the driving order follow
 the detour. Re-importing a normal day (Replace GPS Trail) helps; these give control beyond that.
 
-1. [ ] **Route Order list** (Edit Map → ⋯ → Route Order): the route as rows (a stretch of street
+1. [x] **Route Order list** *(built 2026-10-26; to try on the tablet against the test cases)* (Edit Map → ⋯ → Route Order): the route as rows (a stretch of street
        each) in driving order; drag or ↑ / ↓ to reorder, ⇄ for direction, Repeat to drive a stretch
        again, a Backing switch per row (amber "Back up…" in, "Pull forward…" out), a turnaround mark;
        first row is Start, last is End; Reset to GPS order. Navigation runs the list exactly.
@@ -19,7 +19,9 @@ the detour. Re-importing a normal day (Replace GPS Trail) helps; these give cont
        Glenn; blue on G Alley (named) gave no back-up prompt. Likely the GPS reversal guess winning
        over blue nearby, and short G Alley pieces skipped between fixes. Needs the M-1-2.route.json
        (Publish → save a copy) to reproduce, ideally after a normal-day trail is imported.
-3. [ ] **Trace a section** (patch): drag along streets in the order they're driven for one stretch;
+       With a Route Order list these may not happen: backing comes from each row (blue rows start
+       Backing), and a reversal in the list is a turnaround, never a guessed back-up.
+3. [x] **Trace a section** *(built 2026-10-26 as ⋯ → Trace a Section)* (patch): drag along streets in the order they're driven for one stretch;
        that stretch's order and directions are replaced, the rest kept; updates the Route Order list.
 4. [ ] *(later)* **Record Trail** from the tablet's GPS while driving, as a trail of its own.
 

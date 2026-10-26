@@ -257,6 +257,7 @@
             blocks: blocks, strokes: (m.strokes || []).slice(), trail: (m.trail || []).slice(),
             start: m.start || null, end: m.end || null,
             turnarounds: listToSet(m.turnarounds),
+            order: m.order && Array.isArray(m.order.rows) ? m.order : null,
             // Maps published before pins and arrows existed get the defaults
             show: m.show ? { markers: !!m.show.markers, arrows: !!m.show.arrows } : Object.assign({}, DEFAULT_SHOW)
         };
@@ -741,6 +742,14 @@
     // Start: where the trail first reaches a highlighted street at collection speed; end: where it
     // last leaves one. Without a trail, the first and last driven blocks (or any) stand in.
     function autoEnds(draft) {
+        var listed = draft.order && draft.order.rows.length ? orderSequence(draft, routeLines(draft)) : null;
+        if (listed && listed.length) {
+            var lines = routeLines(draft), a = listed[0], z = listed[listed.length - 1];
+            var ga = lines[a.id].g, gz = lines[z.id].g;
+            draft.start = a.dir < 0 ? ga[ga.length - 1] : ga[0];
+            draft.end = z.dir < 0 ? gz[0] : gz[gz.length - 1];
+            return;
+        }
         var ids = Object.keys(draft.blocks);
         if (!ids.length && !draft.strokes.length) { draft.start = draft.end = null; return; }
         var trail = (draft.trail || []).filter(function (p) { return p[2] <= SLOW_MPH; });
@@ -1022,7 +1031,7 @@
         if (!plan) return;
         var seen = {};
         plan.steps.forEach(function (step) {
-            if ((step.turn !== "backup" && step.turn !== "uturn" && step.turn !== "pullout") || step.blue || seen[step.at]) return;
+            if ((step.turn !== "backup" && step.turn !== "uturn" && step.turn !== "pullout") || step.blue || step.manual || seen[step.at]) return;
             seen[step.at] = true;
             var turn = step.turn === "uturn";
             var m = L.marker(plan.legs[step.first].g[0], {
@@ -1165,6 +1174,8 @@
             ed.draft.legend = ed.draft.legend || { b: "", g: "" };
             ed.draft.show = ed.draft.show || { markers: false, arrows: false };
             ed.draft.turnarounds = ed.draft.turnarounds || {};
+            ed.draft.order = ed.draft.order || null;
+            ensureStrokeIds(ed.draft);
             if (ed.draft.show.markers && !ed.draft.start) autoEnds(ed.draft);
             titleEl.textContent = title(ed.route, ed.draft.label);
             syncBlocks();
@@ -1180,6 +1191,7 @@
 
     function setView() {
         finishLine();
+        closeOrder();
         ed.editing = false;
         editTools.hidden = true;
         viewTools.hidden = false;
@@ -1340,6 +1352,10 @@
         syncStreets();
         if (mode === "name") say("Tap the highlighted street to name.");
         if (mode === "note") say("Tap the highlighted street (or drawn line) the note is for.");
+        if (mode === "trace") {
+            closeOrder();
+            say("Drag along the highlighted streets in the order they're driven. Lift to finish; that stretch of the order is replaced.");
+        }
         if (mode === "line") say("Tap where the line starts, then each point along it. A tap near a street corner snaps to it.");
         if (mode === "arrows") say("Tap a highlighted block to change its arrow: one way, the other way, both ways, none. An amber R is where the truck backs up; tap it to make it a turnaround.");
     }
@@ -1367,7 +1383,8 @@
         return {
             blocks: Object.assign({}, ed.draft.blocks), strokes: ed.draft.strokes.slice(),
             start: ed.draft.start, end: ed.draft.end, endsAuto: ed.draft.endsAuto,
-            show: Object.assign({}, ed.draft.show), turnarounds: Object.assign({}, ed.draft.turnarounds)
+            show: Object.assign({}, ed.draft.show), turnarounds: Object.assign({}, ed.draft.turnarounds),
+            order: ed.draft.order ? JSON.parse(JSON.stringify(ed.draft.order)) : null
         };
     }
 
@@ -1379,12 +1396,14 @@
         ed.draft.endsAuto = s.endsAuto;
         ed.draft.show = Object.assign({}, s.show);
         ed.draft.turnarounds = Object.assign({}, s.turnarounds);
+        ed.draft.order = s.order ? JSON.parse(JSON.stringify(s.order)) : null;
         syncBlocks();
         syncStrokes();
         syncExtras();
     }
 
     function changed() {
+        ensureStrokeIds(ed.draft);
         refreshOrder();
         syncExtras();
         ed.draft.updated = Date.now();
@@ -1394,6 +1413,7 @@
         saveTimer = setTimeout(function () { saveTimer = null; saveDraft(route, draft); }, 400);
         refreshStatus();
         syncColor();
+        renderOrder();
     }
 
     function flushSave() {
@@ -1657,6 +1677,11 @@
             ed.action = { id: e.pointerId, before: snapshot(), touched: {}, changed: false, clearOnTap: null, moved: false, sx: e.clientX, sy: e.clientY, ll: ll };
             if (ed.mode === "blocks") blocksAt(ll, true);
             else if (ed.mode === "line") { /* a point is added on lifting, if the finger didn't move */ }
+            else if (ed.mode === "trace") {
+                ed.action.trace = { items: [] };
+                liveStroke = L.polyline([ll, ll], { color: "#043960", weight: 6, opacity: 0.8, interactive: false, lineCap: "round", lineJoin: "round" }).addTo(map);
+                traceAt(ll);
+            }
             else if (ed.mode === "name") nameAt(ll);
             else if (ed.mode === "note") noteAt(ll);
             else if (ed.mode === "arrows") arrowAt(ll);
@@ -1680,6 +1705,12 @@
             ed.action = null;
             if (ed.mode === "line") {
                 if (!a.moved) lineTap(a.ll);
+                return;
+            }
+            if (a.trace) {
+                if (liveStroke) { map.removeLayer(liveStroke); liveStroke = null; }
+                setMode("blocks");
+                finishTrace(a.trace);
                 return;
             }
             if (liveStroke) { map.removeLayer(liveStroke); liveStroke = null; }
@@ -1722,6 +1753,9 @@
                 var ll = map.mouseEventToLatLng(ce);
                 if (ed.mode === "blocks") {
                     if (a.moved) blocksAt(ll, false);
+                } else if (ed.mode === "trace" && a.trace) {
+                    liveStroke.addLatLng(ll);
+                    traceAt(ll);
                 } else if (ed.mode === "erase") {
                     eraseAt(ll);
                 } else if (ed.mode === "draw" && a.stroke) {
@@ -1798,6 +1832,8 @@
             else if (what === "rename") openRename();
             else if (what === "name") { if (ed.editing) setMode("name"); }
             else if (what === "note") { if (ed.editing) setMode("note"); }
+            else if (what === "order") openOrder();
+            else if (what === "trace") { if (ed.editing) setMode("trace"); }
             else if (what === "delete") deleteMap(ed.route);
             else if (what === "markers" || what === "arrows") {
                 ed.undo.push(snapshot());
@@ -2228,6 +2264,7 @@
         });
         var strokes = d.strokes.map(function (s) {
             var out = { c: s.c };
+            if (s.uid) out.uid = s.uid;
             if (s.n) out.n = s.n;
             if (s.nm) out.nm = 1;
             if (s.note) out.note = s.note;
@@ -2246,6 +2283,7 @@
             '  "start": ' + JSON.stringify(d.start || null) + ",\n" +
             '  "end": ' + JSON.stringify(d.end || null) + ",\n" +
             '  "turnarounds": ' + JSON.stringify(Object.keys(d.turnarounds || {}).sort()) + ",\n" +
+            '  "order": ' + JSON.stringify(d.order && d.order.rows.length ? d.order : null) + ",\n" +
             '  "blocks": [\n' + blocks.join(",\n") + (blocks.length ? "\n" : "") + "  ],\n" +
             '  "strokes": [\n' + strokes.join(",\n") + (strokes.length ? "\n" : "") + "  ]\n}\n";
     }
@@ -2388,6 +2426,314 @@
         shareFile(file);
     });
 
+    /* ---------- Route Order ----------
+       The driving order as a list the route manager controls (⋯ → Route Order). Until the list
+       is changed, navigation follows the GPS trail; the first change saves the map's own order
+       (draft.order), and Reset to GPS order drops it.
+
+       draft.order = { rows: [{ items: [{ ref, dir }], back }] }: each row a stretch of one street,
+       its blocks (or drawn lines) in driving order. ref is a block's id, or "u:<uid>" for a drawn
+       line (stroke indexes shift when lines are erased; uids don't). dir 1 drives along the line's
+       points, -1 against. back: the row is backed down. In this order a reversal is a turnaround,
+       unless that row is Backing; leaving a backing row forward is "Pull forward…".
+
+       Trace a Section (⋯): drag along the highlighted streets in the order they're driven; those
+       stretches move to where the first of them was in the order, the way they were traced. */
+
+    function newUid() {
+        return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
+
+    // Every drawn line gets a lasting id (a split line's second piece gets a new one)
+    function ensureStrokeIds(draft) {
+        var seen = {};
+        (draft.strokes || []).forEach(function (s, i) {
+            if (!s.uid || seen[s.uid]) draft.strokes[i] = Object.assign({}, s, { uid: newUid() });
+            seen[draft.strokes[i].uid] = true;
+        });
+    }
+
+    function refOf(draft, id) {
+        return id.indexOf("s:") === 0 ? "u:" + draft.strokes[+id.slice(2)].uid : id;
+    }
+
+    // A ref's line id now ("s:<index>" for a drawn line), or null when it's gone
+    function resolveRef(draft, ref) {
+        if (ref.indexOf("u:") === 0) {
+            var uid = ref.slice(2);
+            for (var i = 0; i < draft.strokes.length; i++) if (draft.strokes[i].uid === uid) return draft.strokes[i].g.length > 1 ? "s:" + i : null;
+            return null;
+        }
+        return draft.blocks[ref] ? ref : null;
+    }
+
+    // The list as legs to drive, or null when the map follows its trail
+    function orderSequence(draft, lines) {
+        var rows = draft.order && draft.order.rows;
+        if (!rows || !rows.length) return null;
+        var out = [];
+        rows.forEach(function (row, r) {
+            row.items.forEach(function (it) {
+                var id = resolveRef(draft, it.ref);
+                if (!id || !lines[id] || !passable(lines[id])) return;
+                out.push({ id: id, dir: it.dir < 0 ? -1 : 1, back: !!row.back, row: r });
+            });
+        });
+        return out;
+    }
+
+    // Items (in driving order) into rows: a row runs while the street, backing and joining stay the
+    // same and the truck doesn't reverse
+    function rowsFromItems(draft, items) {
+        var lines = routeLines(draft), rows = [], row = null, prevEnd = null, prevName = null, prevId = null;
+        items.forEach(function (it) {
+            var id = resolveRef(draft, it.ref);
+            if (!id) return;
+            var g = lines[id].g, start = it.dir < 0 ? g[g.length - 1] : g[0], end = it.dir < 0 ? g[0] : g[g.length - 1];
+            var name = lines[id].n || "";
+            var joins = prevEnd && nodeKey(prevEnd) === nodeKey(start);
+            if (!row || !joins || name !== prevName || !!it.back !== row.back || id === prevId) {
+                row = { items: [], back: !!it.back };
+                rows.push(row);
+            }
+            row.items.push({ ref: it.ref, dir: it.dir < 0 ? -1 : 1 });
+            prevEnd = end;
+            prevName = name;
+            prevId = id;
+        });
+        return rows;
+    }
+
+    // The trail's order as rows (blue streets start out Backing)
+    function orderFromGps(draft) {
+        var plan = buildPlan(draft, true);
+        if (!plan) return { rows: [] };
+        var lines = routeLines(draft);
+        return { rows: rowsFromItems(draft, plan.legs.map(function (leg) {
+            var g = lines[leg.id].g;
+            return { ref: refOf(draft, leg.id), dir: nodeKey(leg.g[0]) === nodeKey(g[0]) ? 1 : -1, back: leg.c === "b" };
+        })) };
+    }
+
+    // Rows to a flat list, each item with its row's backing
+    function flatItems(order) {
+        var out = [];
+        order.rows.forEach(function (row) {
+            row.items.forEach(function (it) { out.push({ ref: it.ref, dir: it.dir, back: row.back }); });
+        });
+        return out;
+    }
+
+    // Changes the order (a copy of the current one, or the trail's when there's none yet)
+    function editOrder(fn, message) {
+        ed.undo.push(snapshot());
+        ed.redo = [];
+        var order = ed.draft.order ? JSON.parse(JSON.stringify(ed.draft.order)) : orderFromGps(ed.draft);
+        fn(order);
+        ed.draft.order = order;
+        changed();
+        if (message) say(message);
+    }
+
+    /* ---- The panel ---- */
+
+    var orderPanel = document.getElementById("mlv-order");
+    var orderList = document.getElementById("mlv-order-list");
+    var orderLoose = document.getElementById("mlv-order-loose");
+    var orderLooseList = document.getElementById("mlv-order-loose-list");
+    var orderNote = document.getElementById("mlv-order-note");
+    var orderReset = document.getElementById("mlv-order-reset");
+    var orderFlash = null;
+    var orderPick = null; // the row picked to move: tap another row's number to put it there
+
+    function compass(deg) {
+        return ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"][Math.round(((deg % 360) + 360) % 360 / 45) % 8];
+    }
+
+    function rowGeometry(row) {
+        var lines = routeLines(ed.draft), pts = [];
+        row.items.forEach(function (it) {
+            var id = resolveRef(ed.draft, it.ref);
+            if (!id) return;
+            var g = lines[id].g.slice();
+            if (it.dir < 0) g.reverse();
+            pts = pts.concat(g);
+        });
+        return pts;
+    }
+
+    function showRowOnMap(row) {
+        if (orderFlash) { map.removeLayer(orderFlash); orderFlash = null; }
+        var pts = rowGeometry(row);
+        if (pts.length < 2) return;
+        orderFlash = L.layerGroup([
+            L.polyline(pts, { color: "#FFFFFF", weight: 14, opacity: 1, interactive: false }),
+            L.polyline(pts, { color: row.back ? "#b45309" : "#043960", weight: 7, opacity: 1, interactive: false })
+        ]).addTo(map);
+        map.fitBounds(L.latLngBounds(pts), { padding: [60, 60], maxZoom: 18 });
+    }
+
+    function iconButton(label, title, onClick, extra) {
+        var b = el("button", "mlv-order-btn" + (extra ? " " + extra : ""), label);
+        b.type = "button";
+        b.title = title;
+        b.setAttribute("aria-label", title);
+        b.addEventListener("click", function (e) { e.stopPropagation(); onClick(); });
+        return b;
+    }
+
+    function renderOrder() {
+        if (!ed || orderPanel.hidden) return;
+        var manual = !!(ed.draft.order && ed.draft.order.rows.length);
+        var order = manual ? ed.draft.order : orderFromGps(ed.draft);
+        var lines = routeLines(ed.draft);
+        orderNote.textContent = manual ? "Your order. Navigation drives it as listed." :
+            "Following the GPS trail. Any change here makes it your own order.";
+        orderReset.hidden = !manual;
+        orderList.textContent = "";
+        order.rows.forEach(function (row, r) {
+            var pts = rowGeometry(row);
+            if (pts.length < 2) return;
+            var first = resolveRef(ed.draft, row.items[0].ref);
+            var name = streetName(first ? lines[first].n : "");
+            var li = el("li", "mlv-order-row" + (row.back ? " is-back" : "") + (orderPick === r ? " is-picked" : ""));
+            var num = iconButton(String(r + 1), orderPick === r ? "Picked: tap another row's number to move it there" : "Move this row: tap here, then the number of the row to put it before",
+                function () {
+                    if (orderPick == null) { orderPick = r; renderOrder(); return; }
+                    var from = orderPick;
+                    orderPick = null;
+                    if (from === r) { renderOrder(); return; }
+                    editOrder(function (o) {
+                        var moved = o.rows.splice(from, 1)[0];
+                        o.rows.splice(from < r ? r - 1 : r, 0, moved);
+                    }, "Row moved.");
+                }, "mlv-order-num");
+            li.appendChild(num);
+            var body = el("button", "mlv-order-body");
+            body.type = "button";
+            var xy = localXY(pts[0][0]), A = xy(pts[0]), Z = xy(pts[pts.length - 1]);
+            body.appendChild(el("span", "mlv-order-name", name));
+            body.appendChild(el("span", "mlv-order-meta", (row.items.length > 1 ? row.items.length + " blocks · " : "") +
+                "heading " + compass(Math.atan2(Z[0] - A[0], Z[1] - A[1]) * 180 / Math.PI) + (r === 0 ? " · Start" : r === order.rows.length - 1 ? " · End" : "")));
+            body.addEventListener("click", function () { showRowOnMap(row); });
+            li.appendChild(body);
+            var tools = el("span", "mlv-order-tools");
+            tools.appendChild(iconButton("↑", "Move up", function () {
+                if (r) editOrder(function (o) { o.rows.splice(r - 1, 0, o.rows.splice(r, 1)[0]); });
+            }));
+            tools.appendChild(iconButton("↓", "Move down", function () {
+                if (r < order.rows.length - 1) editOrder(function (o) { o.rows.splice(r + 1, 0, o.rows.splice(r, 1)[0]); });
+            }));
+            tools.appendChild(iconButton("⇄", "Drive it the other way", function () {
+                editOrder(function (o) {
+                    var row2 = o.rows[r];
+                    row2.items = row2.items.reverse().map(function (it) { return { ref: it.ref, dir: -it.dir }; });
+                }, name + " flipped.");
+            }));
+            tools.appendChild(iconButton("+", "Repeat: drive this stretch again, the other way, right after", function () {
+                editOrder(function (o) {
+                    var row2 = o.rows[r];
+                    o.rows.splice(r + 1, 0, { back: false, items: row2.items.slice().reverse().map(function (it) { return { ref: it.ref, dir: -it.dir }; }) });
+                }, name + " repeated the other way. ⇄ flips it.");
+            }));
+            tools.appendChild(iconButton("R", row.back ? "Backing: on (tap for forward)" : "Backing: off (tap to back this stretch)", function () {
+                editOrder(function (o) { o.rows[r].back = !o.rows[r].back; }, name + (row.back ? ": driven forward." : ": backed down."));
+            }, "mlv-order-back" + (row.back ? " is-on" : "")));
+            tools.appendChild(iconButton("✕", "Take out of the order", function () {
+                editOrder(function (o) { o.rows.splice(r, 1); }, name + " taken out of the order. It's under Not in the order.");
+            }, "mlv-order-remove"));
+            li.appendChild(tools);
+            orderList.appendChild(li);
+        });
+
+        // Highlighted streets the order doesn't drive
+        var used = {};
+        order.rows.forEach(function (row) { row.items.forEach(function (it) { var id = resolveRef(ed.draft, it.ref); if (id) used[id] = true; }); });
+        var loose = Object.keys(lines).filter(function (id) { return !used[id] && passable(lines[id]); });
+        orderLoose.hidden = !loose.length;
+        orderLooseList.textContent = "";
+        loose.forEach(function (id) {
+            var li = el("li", "mlv-order-row is-loose");
+            var body = el("button", "mlv-order-body");
+            body.type = "button";
+            body.appendChild(el("span", "mlv-order-name", streetName(lines[id].n)));
+            body.appendChild(el("span", "mlv-order-meta", lines[id].c === "g" ? "No collection area" : lines[id].c === "b" ? "Back up" : "Not driven in the order"));
+            body.addEventListener("click", function () { showRowOnMap({ items: [{ ref: refOf(ed.draft, id), dir: 1 }], back: false }); });
+            li.appendChild(body);
+            var tools = el("span", "mlv-order-tools");
+            tools.appendChild(iconButton("Add", "Add to the end of the order", function () {
+                editOrder(function (o) { o.rows.push({ back: lines[id].c === "b", items: [{ ref: refOf(ed.draft, id), dir: 1 }] }); },
+                    streetName(lines[id].n) + " added at the end. Move it into place.");
+            }, "mlv-order-add"));
+            li.appendChild(tools);
+            orderLooseList.appendChild(li);
+        });
+    }
+
+    function openOrder() {
+        if (!ed || !ed.editing) return;
+        orderPick = null;
+        orderPanel.hidden = false;
+        renderOrder();
+        requestAnimationFrame(function () { map.invalidateSize(); });
+    }
+
+    function closeOrder() {
+        orderPanel.hidden = true;
+        orderPick = null;
+        if (orderFlash) { map.removeLayer(orderFlash); orderFlash = null; }
+    }
+
+    document.getElementById("mlv-order-close").addEventListener("click", closeOrder);
+    orderReset.addEventListener("click", function () {
+        if (!ed || !ed.draft.order) return;
+        ed.undo.push(snapshot());
+        ed.redo = [];
+        ed.draft.order = null;
+        changed();
+        say("Back to the GPS trail's order. Undo restores your order.");
+    });
+
+    /* ---- Trace a Section ---- */
+
+    // While tracing: the highlighted line under the finger and how far along it, in meters
+    function traceAt(latlng) {
+        var hit = nearest(lineItems(), latlng, HIT_PX);
+        if (!hit) return;
+        var t = ed.action.trace, line = routeLines(ed.draft)[hit.id];
+        var xy = localXY(line.g[0][0]), G = line.g.map(xy), cum = lengths(G);
+        var along = onLeg({ G: G, cum: cum }, xy([latlng.lat, latlng.lng])).along;
+        var last = t.items[t.items.length - 1];
+        if (last && last.id === hit.id) last.to = along;
+        else t.items.push({ id: hit.id, from: along, to: along, len: cum[cum.length - 1] });
+    }
+
+    function finishTrace(t) {
+        // Corners brushed in passing (a sliver of a cross street) don't count
+        var items = t.items.filter(function (it, i) {
+            var span = Math.abs(it.to - it.from);
+            return t.items.length === 1 || span >= Math.min(15, it.len * 0.4);
+        });
+        if (!items.length) { say("Nothing traced. Drag along the highlighted streets in the order they're driven."); return; }
+        var traced = items.map(function (it) {
+            var line = routeLines(ed.draft)[it.id];
+            return { ref: refOf(ed.draft, it.id), dir: it.to >= it.from ? 1 : -1, back: line.c === "b" };
+        });
+        editOrder(function (o) {
+            var flat = flatItems(o), refs = {};
+            traced.forEach(function (it) { refs[it.ref] = true; });
+            // The traced stretches go where the first of them was; elsewhere they're taken out
+            var at = -1, kept = [];
+            flat.forEach(function (it) {
+                if (refs[it.ref]) { if (at < 0) at = kept.length; return; }
+                kept.push(it);
+            });
+            if (at < 0) at = kept.length;
+            o.rows = rowsFromItems(ed.draft, kept.slice(0, at).concat(traced, kept.slice(at)));
+        }, "Traced " + traced.length + " stretch" + (traced.length === 1 ? "" : "es") + " into the order.");
+        openOrder();
+    }
+
     /* ---------- Navigation ---------- */
     /* Shows where the truck is on the route and what's next. The highlighted blocks with a
        first-driven time (t, from the GPS trail) are put in driving order, each turned the way it
@@ -2425,7 +2771,7 @@
     var nav = null;
     var navVoiceOn = true; // on each time Navigate starts; muting lasts until then
 
-    var TURN_ICONS = { straight: "↑", slightLeft: "↖", slightRight: "↗", left: "←", right: "→", uturn: "↶", backup: "R", backin: "R", pullout: "↑", goto: "➜", end: "⚑", none: "•" };
+    var TURN_ICONS = { straight: "↑", slightLeft: "↖", slightRight: "↗", left: "←", right: "→", uturn: "↶", backup: "R", backin: "R", pullout: "↑", pullturn: "↑", goto: "➜", end: "⚑", none: "•" };
 
     function distText(m) {
         var ft = m * FT_PER_M;
@@ -2469,19 +2815,27 @@
             case "backup": return step.sameStreet ? "Back up on " + name : "Back up onto " + name;
             case "backin": return "Back into " + name;
             case "pullout": return "Pull forward out of " + name;
+            case "pullturn":
+                if (step.sameStreet) return "Pull forward on " + name;
+                if (/left|right/i.test(step.pull || "")) return "Pull forward, then " + (/slight/.test(step.pull) ? "bear " : "turn ") +
+                    (/Left|left/.test(step.pull) ? "left" : "right") + " onto " + name;
+                return "Pull forward onto " + name;
             default: return name;
         }
     }
 
     // The driving order: legs (one block each, turned the way it was driven) and steps (runs of legs)
-    function buildPlan(draft) {
+    // The driving order: the Route Order list when the map has one (useGps forces the trail's)
+    function buildPlan(draft, useGps) {
         var lines = routeLines(draft);
-        var ids = Object.keys(lines).filter(function (id) {
+        // [{ id, dir, back, row }] from the list, or null to order by the trail
+        var manual = useGps ? null : orderSequence(draft, lines);
+        var ids = manual ? [] : Object.keys(lines).filter(function (id) {
             var b = lines[id];
             return b.t != null && directionOf(b) && passable(b);
         }).sort(function (a, b) { return lines[a].t - lines[b].t; });
-        if (!ids.length) return null;
-        var xy = localXY(lines[ids[0]].g[0][0]);
+        if (manual ? !manual.length : !ids.length) return null;
+        var xy = localXY(lines[manual ? manual[0].id : ids[0]].g[0][0]);
 
         // Every highlighted block as a two-way street between its end points, to drive between
         // blocks that don't touch along route streets (not just the ordered ones)
@@ -2496,9 +2850,10 @@
         });
 
         var legs = [], prevEnd = null, prevEndLL = null;
-        function addLeg(id, g, via) {
+        function addLeg(id, g, via, back, row) {
             var G = g.map(xy), cum = lengths(G);
-            legs.push({ id: id, n: lines[id].n || "", c: lines[id].c, note: lines[id].note || "", g: g, G: G, cum: cum, len: cum[cum.length - 1], via: !!via });
+            legs.push({ id: id, n: lines[id].n || "", c: lines[id].c, note: lines[id].note || "", g: g, G: G, cum: cum, len: cum[cum.length - 1], via: !!via,
+                back: !!back, row: row == null ? null : row });
             prevEnd = G[G.length - 1];
             prevEndLL = g[g.length - 1];
         }
@@ -2516,6 +2871,23 @@
             if (id.indexOf("s:") === 0 || redEnds[key]) return true;
             return !!(line.de && (((line.de & 1) && nodeKey(g[0]) === key) || ((line.de & 2) && nodeKey(g[g.length - 1]) === key)));
         }
+        // Not touching where the last leg ended: go there along highlighted streets when there's a short way
+        function goTo(g) {
+            if (!prevEndLL || nodeKey(prevEndLL) === nodeKey(g[0])) return;
+            var path = shortestPath(adj, nodeKey(prevEndLL), nodeKey(g[0]), VIA_MAX_M);
+            if (path) path.forEach(function (e) {
+                var vg = lines[e.sh.id].g.slice();
+                if (e.sign < 0) vg.reverse();
+                addLeg(e.sh.id, vg, true);
+            });
+        }
+        // The list: each stretch the way it's set, backing where the row says
+        if (manual) manual.forEach(function (m) {
+            var g = lines[m.id].g.slice();
+            if (m.dir < 0) g.reverse();
+            goTo(g);
+            addLeg(m.id, g, false, m.back, m.row);
+        });
         ids.forEach(function (id) {
             var b = lines[id], g = b.g.slice(), dir = directionOf(b);
             if (dir === -1) g.reverse();
@@ -2524,15 +2896,7 @@
                 var s = xy(g[0]), e = xy(g[g.length - 1]);
                 if (Math.hypot(e[0] - prevEnd[0], e[1] - prevEnd[1]) < Math.hypot(s[0] - prevEnd[0], s[1] - prevEnd[1])) g.reverse();
             }
-            // Not touching the last block: go there along highlighted streets when there's a short way
-            if (prevEndLL && nodeKey(prevEndLL) !== nodeKey(g[0])) {
-                var path = shortestPath(adj, nodeKey(prevEndLL), nodeKey(g[0]), VIA_MAX_M);
-                if (path) path.forEach(function (e) {
-                    var vg = lines[e.sh.id].g.slice();
-                    if (e.sign < 0) vg.reverse();
-                    addLeg(e.sh.id, vg, true);
-                });
-            }
+            goTo(g);
             addLeg(id, g, false);
             // Driven both ways into a dead end: in, then back out the same way
             if (dir === 2 && deadEnd(g[g.length - 1]) && !deadEnd(g[0])) addLeg(id, g.slice().reverse(), true);
@@ -2556,6 +2920,29 @@
             var turn = turnBetween(bearingOf(prev.G, true), bearingOf(leg.G, false));
             // Unnamed pieces that join count as one street too, unless there's a real turn between
             var same = leg.n === prev.n && (!!leg.n || gap < 60);
+            if (manual) {
+                var reversal = turn === "uturn", mturn = turn, pull = null;
+                if (leg.back && !prev.back) mturn = "backup";
+                else if (!leg.back && prev.back) {
+                    // Backing, the truck faces opposite the way it moved; pulling out turns from there
+                    mturn = "pullturn";
+                    pull = turnBetween(bearingOf(prev.G, true) + 180, bearingOf(leg.G, false));
+                }
+                if (same && gap < 60 && !reversal && leg.back === prev.back && (leg.n || /straight|slight/.test(turn))) {
+                    leg.step = steps.length - 1;
+                    return;
+                }
+                var mside = null;
+                if (gap >= 60) {
+                    var mtoward = turnBetween(bearingOf(prev.G, true), Math.atan2(b[0] - a[0], b[1] - a[1]) * 180 / Math.PI);
+                    mside = mtoward === "straight" ? "ahead" : mtoward === "uturn" ? "behind you"
+                        : /Left|left/.test(mtoward) ? "on the left" : "on the right";
+                }
+                steps.push({ first: i, name: leg.n, turn: gap >= 60 ? "goto" : mturn, sameStreet: same, side: mside,
+                    at: nodeKey(leg.g[0]), pull: pull, manual: true });
+                last.next = steps.length - 1;
+                return;
+            }
             var into = backsIn(i);
             // Blue: backing up starts where blue starts, and reversing out of it is pulling forward
             var blueIn = leg.c === "b" && prev.c !== "b";
@@ -2579,7 +2966,7 @@
             steps.push({ first: i, name: leg.n, turn: gap >= 60 ? "goto" : turn, sameStreet: same, side: side, at: at, blue: blueIn || blueOut });
             last.next = steps.length - 1;
         });
-        return { legs: legs, steps: steps, xy: xy };
+        return { legs: legs, steps: steps, xy: xy, manual: !!manual };
     }
 
     // Distance from a point to a leg, how far along it the nearest spot is, and its direction there
@@ -2858,7 +3245,7 @@
         var next = steps[step.next], toTurn = leg.len - best.along;
         for (i = best.i + 1; i < next.first; i++) toTurn += legs[i].len;
         var text = stepText(next);
-        var icon = TURN_ICONS[next.turn] || TURN_ICONS.straight;
+        var icon = next.turn === "pullturn" ? TURN_ICONS[next.pull] || TURN_ICONS.straight : TURN_ICONS[next.turn] || TURN_ICONS.straight;
         var after = next.next != null ? steps[next.next] : null;
         // How far the turn after this one comes after it: within QUICK_TURN_M they're said together
         var gapToAfter = Infinity;
@@ -2934,6 +3321,7 @@
             return;
         }
         finishLine();
+        closeOrder();
         flushSave();
         nav = {
             wasEditing: ed.editing, plan: buildPlan(ed.draft), idx: 0, follow: true,

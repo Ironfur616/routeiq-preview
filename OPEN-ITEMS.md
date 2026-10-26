@@ -14,6 +14,10 @@ each section. When an item is done, move it to **Done** at the bottom with the d
        Later: "Snap a Section" (box a run of drifted points, tap the street they belong on, all
        move onto it in order; one Undo), once navigation is reliable and stable.
 
+## Route Audit (new section, being planned)
+
+- [ ] **Details still being worked out** (noted 2026-10-25). Add them here as they firm up.
+
 ## Map Lens (Routing → Map Lens)
 
 - [ ] **Road-test navigation.** Drive a route with Navigate and Voice on, tablet mounted. Note
@@ -66,6 +70,10 @@ each section. When an item is done, move it to **Done** at the bottom with the d
 
 ## Done
 
+- 2026-10-25: Blue is "Back up" (fixed legend; navigation backs up on blue streets and pulls forward
+  leaving them); navigation goes full screen (a tap on the map goes back in after a back gesture);
+  the next turn is drawn on the streets (arrow along the corner, amber for a back-up) instead of
+  a circle whose left/right arrow pointed wrong unless heading north.
 - 2026-10-25: Road-test fixes and general improvements: navigation only moves forward (fixes the G Alley
   loop and the jumps back after a turnaround), says "Return to <street>" off route; pull-down-to-refresh
   off; voice starts on; "Back up" by default with an amber banner (turnarounds marked in Arrows mode);

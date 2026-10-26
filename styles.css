@@ -4691,6 +4691,17 @@ label.cp-house-row {
     background-color: #9a3412;
 }
 
+/* Navigating: full screen, without the map's title bar */
+.mlv-editor.is-navigating .ml-bar {
+    display: none;
+}
+
+/* The arrowhead of the turn drawn on the street */
+.mlv-turn-head svg {
+    display: block;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+}
+
 /* Print choices: up to three, wrapping on a phone */
 .mlv-print-choices {
     flex-wrap: wrap;

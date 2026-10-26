@@ -18,7 +18,9 @@
    doesn't have; Line draws straight from tap to tap (a tap near a street corner snaps to it, so
    the line joins the streets), finished with Done or a tap on its last point. Erase clears the blocks it touches and only the touched part of a freehand line.
    Two fingers always pan and zoom, and a second finger cancels what the first one started. Move
-   pans with one finger. Yellow is the basic route street; blue and green mean what the legend says.
+   pans with one finger. Yellow is the basic route street; green means what its legend says.
+   Blue is "Back up": navigation says to back up on a blue street wherever it is, whatever the
+   GPS trail shows, and pull forward on leaving it the way it came.
    Red is "Not passable": closed, or on the map but not really there. Navigation, the driving
    order, arrows and the Start / End pins leave red streets out.
 
@@ -58,6 +60,7 @@
     var COLORS = { y: "#FFE500", b: "#1E90FF", g: "#22C55E", r: "#DC2626" };
     var COLOR_NAMES = { y: "Yellow", b: "Blue", g: "Green", r: "Red" };
     var NOT_PASSABLE = "Not passable";
+    var BACK_UP = "Back up";
     var LINE_PX = 12;       // highlighter width on screen at any zoom
     var HIT_PX = 22;        // how near a tap has to land to a street
     var ERASE_PX = 18;
@@ -806,7 +809,7 @@
     var legendLabel = document.getElementById("mlv-legend-label");
     var legendInput = document.getElementById("mlv-legend-input");
 
-    var map = null, hlRenderer = null, trailRenderer = null, streetsRenderer = null;
+    var map = null, hlRenderer = null, trailRenderer = null, streetsRenderer = null, navArrowRenderer = null;
     var trailGroup = null, strokeGroup = null, liveStroke = null;
     var arrowGroup = null, endsGroup = null, namesGroup = null, streetsLayer = null;
     var blockLayers = {};
@@ -831,6 +834,9 @@
         // The trail is a guide for highlighting, so it's drawn over the highlighter (whose
         // multiply blend would otherwise tint it out of sight on highlighted streets)
         map.createPane("mlvTrail").style.zIndex = 430;
+        // Navigation's turn arrow, over the highlights and the trail
+        map.createPane("mlvNavArrow").style.zIndex = 450;
+        navArrowRenderer = L.canvas({ pane: "mlvNavArrow" });
         var hl = map.createPane("mlvHighlight");
         hl.style.zIndex = 420;
         hl.style.mixBlendMode = "multiply";
@@ -961,7 +967,7 @@
         if (!plan) return;
         var seen = {};
         plan.steps.forEach(function (step) {
-            if ((step.turn !== "backup" && step.turn !== "uturn" && step.turn !== "pullout") || seen[step.at]) return;
+            if ((step.turn !== "backup" && step.turn !== "uturn" && step.turn !== "pullout") || step.blue || seen[step.at]) return;
             seen[step.at] = true;
             var turn = step.turn === "uturn";
             var m = L.marker(plan.legs[step.first].g[0], {
@@ -1286,8 +1292,9 @@
         dialog.querySelectorAll("[data-color]").forEach(function (b) {
             b.setAttribute("aria-pressed", String(b.getAttribute("data-color") === ed.color));
         });
-        var labelled = ed.color === "b" || ed.color === "g";
+        var labelled = ed.color === "g";
         legendRow.hidden = !(ed.editing && labelled);
+        if (ed.editing && ed.color === "b" && ed.lastColorSaid !== "b") say("Blue: back up. Navigation says to back up on blue streets.");
         if (ed.editing && ed.color === "r" && ed.lastColorSaid !== "r") say("Red: not passable (closed, or on the map but not really there). Navigation never uses red streets.");
         ed.lastColorSaid = ed.color;
         if (labelled) {
@@ -1687,7 +1694,7 @@
     document.getElementById("mlv-edit").addEventListener("click", function () { if (ed) startEditing(); });
 
     legendInput.addEventListener("input", function () {
-        if (!ed || (ed.color !== "b" && ed.color !== "g")) return;
+        if (!ed || ed.color !== "g") return;
         ed.draft.legend[ed.color] = legendInput.value.trim();
         changed();
     });
@@ -2360,7 +2367,7 @@
         var legs = [], prevEnd = null, prevEndLL = null;
         function addLeg(id, g, via) {
             var G = g.map(xy), cum = lengths(G);
-            legs.push({ id: id, n: lines[id].n || "", g: g, G: G, cum: cum, len: cum[cum.length - 1], via: !!via });
+            legs.push({ id: id, n: lines[id].n || "", c: lines[id].c, g: g, G: G, cum: cum, len: cum[cum.length - 1], via: !!via });
             prevEnd = G[G.length - 1];
             prevEndLL = g[g.length - 1];
         }
@@ -2419,7 +2426,10 @@
             // Unnamed pieces that join count as one street too, unless there's a real turn between
             var same = leg.n === prev.n && (!!leg.n || gap < 60);
             var into = backsIn(i);
-            if (same && gap < 60 && turn !== "uturn" && !into && (leg.n || /straight|slight/.test(turn))) {
+            // Blue: backing up starts where blue starts, and reversing out of it is pulling forward
+            var blueIn = leg.c === "b" && prev.c !== "b";
+            var blueOut = prev.c === "b" && leg.c !== "b" && turn === "uturn";
+            if (same && gap < 60 && turn !== "uturn" && !into && !blueIn && (leg.n || /straight|slight/.test(turn))) {
                 leg.step = steps.length - 1;
                 return;
             }
@@ -2433,7 +2443,9 @@
             var at = nodeKey(leg.g[0]);
             if (gap < 60 && turn === "uturn" && !(draft.turnarounds || {})[at]) turn = backsIn(i - 1) ? "pullout" : "backup";
             if (into) turn = "backin";
-            steps.push({ first: i, name: leg.n, turn: gap >= 60 ? "goto" : turn, sameStreet: same, side: side, at: at });
+            else if (gap < 60 && blueOut) turn = "pullout";
+            else if (gap < 60 && blueIn) turn = "backup";
+            steps.push({ first: i, name: leg.n, turn: gap >= 60 ? "goto" : turn, sameStreet: same, side: side, at: at, blue: blueIn || blueOut });
             last.next = steps.length - 1;
         });
         return { legs: legs, steps: steps, xy: xy };
@@ -2494,7 +2506,63 @@
         navSub.textContent = sub || "";
         navThen.textContent = extra.then || "";
         navThen.hidden = !extra.then;
-        if (!extra.turnAt) showTurn(null);
+        if (!extra.turnAt) { showTurn(null); showTurnArrow(null); }
+    }
+
+    /* The next turn drawn on the streets themselves, like a car navigator: the last stretch of the
+       street being driven, through the corner, and down the new street to an arrowhead. On the
+       north-up map it points the way the truck really goes (a left/right symbol in a circle
+       pointed the wrong way whenever the truck wasn't heading north). Amber for a back-up. */
+    var ARROW_BACK_M = 35, ARROW_AHEAD_M = 40;
+
+    // Points along the legs from leg i, forward (dir 1, from its start) or back (-1, from its end),
+    // for up to maxM meters
+    function alongLegs(legs, i, dir, maxM) {
+        var out = [], left = maxM;
+        for (; legs[i] && left > 0; i += dir) {
+            var g = legs[i].g, G = legs[i].G, n = g.length;
+            var j0 = dir > 0 ? 0 : n - 1;
+            if (!out.length) out.push(g[j0]);
+            for (var j = j0 + dir; j >= 0 && j < n; j += dir) {
+                var a = G[j - dir], b = G[j], d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+                if (d >= left) {
+                    var f = left / (d || 1), p = g[j - dir], q = g[j];
+                    out.push([p[0] + f * (q[0] - p[0]), p[1] + f * (q[1] - p[1])]);
+                    left = 0;
+                    break;
+                }
+                out.push(g[j]);
+                left -= d;
+            }
+        }
+        return out;
+    }
+
+    function showTurnArrow(k, backup) {
+        if (!nav) return;
+        var key = k == null ? null : k + (backup ? "b" : "");
+        if (nav.arrowKey === key) return;
+        nav.arrowKey = key;
+        if (nav.arrow) { map.removeLayer(nav.arrow); nav.arrow = null; }
+        if (k == null) return;
+        var legs = nav.plan.legs, step = nav.plan.steps[k], i = step.first;
+        // A jump to a section that doesn't join on has no corner: just the way in
+        var back = step.turn === "goto" ? [] : alongLegs(legs, i - 1, -1, ARROW_BACK_M).reverse();
+        var ahead = alongLegs(legs, i, 1, ARROW_AHEAD_M);
+        var path = back.concat(back.length ? ahead.slice(1) : ahead);
+        if (path.length < 2) return;
+        var color = backup ? "#b45309" : "#043960";
+        var a = nav.xy(path[path.length - 2]), b = nav.xy(path[path.length - 1]);
+        var deg = Math.atan2(b[0] - a[0], b[1] - a[1]) * 180 / Math.PI;
+        nav.arrow = L.layerGroup([
+            L.polyline(path, { renderer: navArrowRenderer, color: "#FFFFFF", weight: 17, opacity: 1, lineCap: "round", lineJoin: "round", interactive: false }),
+            L.polyline(path, { renderer: navArrowRenderer, color: color, weight: 9, opacity: 1, lineCap: "round", lineJoin: "round", interactive: false }),
+            L.marker(path[path.length - 1], { interactive: false, keyboard: false, zIndexOffset: 900,
+                icon: L.divIcon({ className: "mlv-turn-head",
+                    html: '<svg viewBox="-16 -16 32 32" width="32" height="32" aria-hidden="true" style="transform: rotate(' + deg.toFixed(1) + 'deg)">' +
+                        '<path d="M0-13L12 9H-12Z" fill="' + color + '" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round"/></svg>',
+                    iconSize: [32, 32], iconAnchor: [16, 16] }) })
+        ]).addTo(map);
     }
 
     // The upcoming turn marked on the map where it happens, so it can be seen coming
@@ -2643,6 +2711,7 @@
                 if (nav.said !== "end") { speak("You've reached the end of the route."); nav.said = "end"; }
             } else {
                 setBanner(TURN_ICONS.end, "End of route", "Now on " + streetName(leg.n), false, { dist: distText(left), turnAt: true });
+                showTurnArrow(null);
                 showTurn(endAt, TURN_ICONS.end);
             }
             return;
@@ -2656,7 +2725,8 @@
             : "Then the end of the route";
         var backup = next.turn === "backup" || next.turn === "backin";
         setBanner(icon, text, "Now on " + streetName(leg.n), false, { dist: distText(toTurn), then: then, turnAt: true, backup: backup });
-        showTurn(legs[next.first].g[0], icon, backup);
+        showTurn(null);
+        showTurnArrow(step.next, backup);
         // The early prompt waits until the turn has been on screen a moment, so it's seen first
         if (nav.showing !== step.next) {
             nav.showing = step.next;
@@ -2672,6 +2742,33 @@
             nav.said = step.next + "ahead";
         }
     }
+
+    /* Full screen while navigating: the app's tab (its iframe) fills the screen, hiding the app's
+       header and the tablet's bars, and the map's own title bar hides too. Leaving full screen
+       (the back gesture) keeps navigating; a tap on the map goes back in. */
+    function topDocument() {
+        try { return window.top.document; } catch (e) { return document; }
+    }
+
+    function navFullscreen(on) {
+        var doc = topDocument(), target = window.frameElement || document.documentElement;
+        try {
+            if (on && !doc.fullscreenElement && target.requestFullscreen) {
+                var p = target.requestFullscreen({ navigationUI: "hide" });
+                if (p && p.catch) p.catch(function () { /* not allowed here: the map still fills the tab */ });
+            } else if (!on && doc.fullscreenElement && doc.exitFullscreen) {
+                var q = doc.exitFullscreen();
+                if (q && q.catch) q.catch(function () {});
+            }
+        } catch (e) { /* no full screen on this device */ }
+    }
+
+    topDocument().addEventListener("fullscreenchange", function () {
+        if (map && dialog.open) requestAnimationFrame(function () { map.invalidateSize(); });
+    });
+    mapEl.addEventListener("pointerdown", function () {
+        if (nav && !topDocument().fullscreenElement) navFullscreen(true);
+    });
 
     function setFollow(on) {
         if (!nav) return;
@@ -2698,6 +2795,8 @@
         editTools.hidden = viewTools.hidden = true;
         legendRow.hidden = true;
         navTools.hidden = false;
+        dialog.classList.add("is-navigating");
+        navFullscreen(true);
         map.dragging.enable();
         mapEl.classList.remove("is-drawing");
         showTrail(false);
@@ -2730,6 +2829,9 @@
         if (n.me) map.removeLayer(n.me);
         if (n.ring) map.removeLayer(n.ring);
         if (n.turn) map.removeLayer(n.turn);
+        if (n.arrow) map.removeLayer(n.arrow);
+        navFullscreen(false);
+        dialog.classList.remove("is-navigating");
         if (window.speechSynthesis) window.speechSynthesis.cancel();
         navBanner.hidden = true;
         navTools.hidden = true;
@@ -3013,7 +3115,7 @@
         src.strokes.forEach(function (s) { used[s.c] = true; });
         if (used.b || used.g || used.r) {
             if (used.y) items.push({ swatch: COLORS.y, label: "Route streets" });
-            if (used.b) items.push({ swatch: COLORS.b, label: legend.b || "Blue" });
+            if (used.b) items.push({ swatch: COLORS.b, label: BACK_UP });
             if (used.g) items.push({ swatch: COLORS.g, label: legend.g || "Green" });
             if (used.r) items.push({ swatch: COLORS.r, label: NOT_PASSABLE });
         }

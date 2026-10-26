@@ -331,6 +331,8 @@
 
         tab.frame = document.createElement("iframe");
         tab.frame.className = "tab-frame";
+        // Map Lens navigation goes full screen
+        tab.frame.allow = "fullscreen";
         tab.frame.id = "panel-" + id;
         tab.frame.setAttribute("role", "tabpanel");
         tab.frame.setAttribute("aria-labelledby", "tab-" + id);

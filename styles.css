@@ -4696,6 +4696,50 @@ label.cp-house-row {
     background-color: #9a3412;
 }
 
+/* Street notes on the map: a bubble above the street with a pointer down to it */
+.mlv-note-text {
+    position: absolute;
+    bottom: 12px;
+    left: 0;
+    max-width: 12rem;
+    width: max-content;
+    padding: 0.25rem 0.5rem;
+    border: 2px solid #043960;
+    border-radius: 6px;
+    background-color: #FFFFFF;
+    color: #1a1a1a;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.25;
+    transform: translateX(-50%);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+}
+
+.mlv-note-text::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    border: 7px solid transparent;
+    border-top-color: #043960;
+    transform: translateX(-50%);
+}
+
+/* The street note in navigation's banner */
+.mlv-nav-note {
+    margin: 0;
+    padding: 0.25rem 0.5rem;
+    border-radius: 6px;
+    background-color: rgba(255, 255, 255, 0.16);
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.mlv-nav-note[hidden] {
+    display: none;
+}
+
 /* Navigating: full screen, without the map's title bar */
 .mlv-editor.is-navigating .ml-bar {
     display: none;

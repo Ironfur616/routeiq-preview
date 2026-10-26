@@ -82,6 +82,7 @@
                         <p class="mlv-nav-sub" id="mlv-nav-sub"></p>
                     </div>
                 </div>
+                <p class="mlv-nav-note" id="mlv-nav-note" hidden></p>
                 <p class="mlv-nav-then" id="mlv-nav-then" hidden></p>
             </div>
             <div class="mlv-more" id="mlv-more" hidden>
@@ -92,6 +93,7 @@
                 <button type="button" class="ml-tool" data-more="arrows">Direction Arrows: Off</button>
                 <button type="button" class="ml-tool" data-more="rename">Rename / Label</button>
                 <button type="button" class="ml-tool" data-more="name">Name a Street</button>
+                <button type="button" class="ml-tool" data-more="note">Street Note</button>
                 <button type="button" class="ml-tool mlv-more-danger" data-more="delete">Delete Map</button>
                 <button type="button" class="ml-tool" data-more="streets">Load Streets Here</button>
                 <button type="button" class="ml-tool" data-more="reimport">Replace GPS Trail</button>
@@ -190,6 +192,27 @@
                 <p class="send-error mt-dialog-error" id="mlv-rename-error" hidden></p>
             </fieldset>
             <div class="form-actions mt-dialog-actions">
+                <button type="button" class="send-email" data-dialog-close>Cancel</button>
+                <button type="submit" class="generate-pdf">Save</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="send-dialog mt-dialog" id="mlv-note-dialog" aria-labelledby="mlv-note-title">
+        <form class="emp-info" id="mlv-note-form">
+            <div class="mt-dialog-head">
+                <h2 id="mlv-note-title">Street Note</h2>
+                <button type="button" class="mt-dialog-close" aria-label="Close" data-dialog-close>&times;</button>
+            </div>
+            <fieldset class="emp-fields">
+                <legend id="mlv-note-street">Street</legend>
+                <div class="field field-wide">
+                    <label for="mlv-note-input">Note (printed pointing at the street, shown while navigating)</label>
+                    <input type="text" id="mlv-note-input" autocomplete="off" maxlength="80" required placeholder="e.g. Back down, 2 stops">
+                </div>
+            </fieldset>
+            <div class="form-actions mt-dialog-actions">
+                <button type="button" class="send-email" id="mlv-note-remove" hidden>Remove Note</button>
                 <button type="button" class="send-email" data-dialog-close>Cancel</button>
                 <button type="submit" class="generate-pdf">Save</button>
             </div>

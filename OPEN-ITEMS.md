@@ -77,6 +77,8 @@ each section. When an item is done, move it to **Done** at the bottom with the d
 
 ## Done
 
+- 2026-10-25: Street notes (Edit Map → ⋯ → Street Note): a bubble pointing at the street on the map
+  and on prints, and a line in navigation's banner (not spoken).
 - 2026-10-25: Blue is "Back up" (fixed legend; navigation backs up on blue streets and pulls forward
   leaving them); navigation goes full screen (a tap on the map goes back in after a back gesture);
   the next turn is drawn on the streets (arrow along the corner, amber for a back-up) instead of

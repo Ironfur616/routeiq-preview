@@ -31,6 +31,10 @@
    Drawn lines (Draw and Line) are part of the driving order like blocks ("s:<index>"): they get
    a direction and time from the trail and the name of the street they start from.
 
+   Street Note (⋯) puts a short note on a highlighted street or drawn line ("Back down, 2 stops"):
+   a bubble pointing at it on the map and on prints, and a line in navigation's banner while
+   that street is next or being driven. Not spoken.
+
    The trail's time order also gives each highlighted block a direction of travel (arrows,
    off by default; Arrows mode sets them by hand) and the route's Start and End pins (on by
    default, dragged to adjust). Print Map makes the 11x17 handout from OpenStreetMap itself, so
@@ -237,6 +241,7 @@
             var copy = { c: b.c, n: b.n || "", g: b.g };
             if (b.d) copy.d = b.d;
             if (b.nm) copy.nm = 1;
+            if (b.note) copy.note = b.note;
             if (b.de) copy.de = b.de;
             if (b.dm != null) copy.dm = b.dm;
             if (b.t != null) copy.t = b.t;
@@ -792,6 +797,15 @@
         }).filter(Boolean);
     }
 
+    // [{ text, ll }]: each street note and the middle of the street it's on
+    function noteSpots(src) {
+        var lines = routeLines(src);
+        return Object.keys(lines).filter(function (id) { return lines[id].note; }).map(function (id) {
+            var spot = arrowSpots(lines[id].g, 1, Infinity)[0];
+            return spot ? { text: lines[id].note, ll: spot.ll } : null;
+        }).filter(Boolean);
+    }
+
     /* ---------- Map ---------- */
 
     var dialog = document.getElementById("mlv-editor");
@@ -909,6 +923,11 @@
         arrowGroup.clearLayers();
         endsGroup.clearLayers();
         namesGroup.clearLayers();
+        noteSpots(ed.draft).forEach(function (note) {
+            var bubble = el("span", "mlv-note-text", note.text);
+            namesGroup.addLayer(L.marker(note.ll, { interactive: false, keyboard: false, zIndexOffset: 700,
+                icon: L.divIcon({ className: "mlv-note", html: bubble.outerHTML, iconSize: [0, 0] }) }));
+        });
         nameLabels(ed.draft).forEach(function (label) {
             var span = el("span", null, label.text);
             span.style.transform = "translate(-50%, -50%) rotate(" + label.deg.toFixed(1) + "deg)";
@@ -1284,6 +1303,7 @@
         syncExtras();
         syncStreets();
         if (mode === "name") say("Tap the highlighted street to name.");
+        if (mode === "note") say("Tap the highlighted street (or drawn line) the note is for.");
         if (mode === "line") say("Tap where the line starts, then each point along it. A tap near a street corner snaps to it.");
         if (mode === "arrows") say("Tap a highlighted block to change its arrow: one way, the other way, both ways, none. An amber R is where the truck backs up; tap it to make it a turnaround.");
     }
@@ -1422,6 +1442,7 @@
     function pieceOf(s, g) {
         var p = { c: s.c, g: g };
         if (s.n) p.n = s.n;
+        if (s.note) p.note = s.note;
         if (s.nm) p.nm = 1;
         return p;
     }
@@ -1560,6 +1581,24 @@
 
     lineDoneBtn.addEventListener("click", finishLine);
 
+    // Highlighted blocks and drawn lines, for a tap
+    function lineItems() {
+        var lines = routeLines(ed.draft);
+        return Object.keys(lines).map(function (id) {
+            var have = blockLayers[id];
+            return { id: id, g: lines[id].g, bb: have ? have.bb : bboxOf(lines[id].g) };
+        });
+    }
+
+    function noteAt(latlng) {
+        var hit = nearest(lineItems(), latlng, HIT_PX);
+        if (!hit) {
+            say("Tap a highlighted street or drawn line, or pick another tool.");
+            return;
+        }
+        openStreetNote(hit.id);
+    }
+
     function nameAt(latlng) {
         var hit = nearest(highlightedItems(), latlng, HIT_PX);
         if (!hit) {
@@ -1580,6 +1619,7 @@
             if (ed.mode === "blocks") blocksAt(ll, true);
             else if (ed.mode === "line") { /* a point is added on lifting, if the finger didn't move */ }
             else if (ed.mode === "name") nameAt(ll);
+            else if (ed.mode === "note") noteAt(ll);
             else if (ed.mode === "arrows") arrowAt(ll);
             else if (ed.mode === "erase") eraseAt(ll);
             else if (ed.mode === "draw") {
@@ -1718,6 +1758,7 @@
             else if (what === "navigate") startNav();
             else if (what === "rename") openRename();
             else if (what === "name") { if (ed.editing) setMode("name"); }
+            else if (what === "note") { if (ed.editing) setMode("note"); }
             else if (what === "delete") deleteMap(ed.route);
             else if (what === "markers" || what === "arrows") {
                 ed.undo.push(snapshot());
@@ -2085,6 +2126,49 @@
         say("Named " + name + (ids.length > 1 ? " (" + ids.length + " pieces)" : "") + ".");
     });
 
+    /* ---------- Street Note ---------- */
+
+    var noteDialogEl = document.getElementById("mlv-note-dialog");
+    var noteDialog = window.TrackerDialog ? TrackerDialog(noteDialogEl, {}) : null;
+    var noteInput = document.getElementById("mlv-note-input");
+    var noteRemove = document.getElementById("mlv-note-remove");
+    var notingId = null;
+
+    function openStreetNote(id) {
+        var line = routeLines(ed.draft)[id];
+        notingId = id;
+        document.getElementById("mlv-note-street").textContent = streetName(line.n);
+        noteInput.value = line.note || "";
+        noteRemove.hidden = !line.note;
+        if (noteDialog) noteDialog.open();
+        else noteDialogEl.showModal();
+        setTimeout(function () { noteInput.focus(); }, 50);
+    }
+
+    function saveNote(text) {
+        if (!ed || !notingId) return;
+        var line = routeLines(ed.draft)[notingId];
+        if (!line) return;
+        ed.undo.push(snapshot());
+        ed.redo = [];
+        var next = Object.assign({}, line);
+        if (text) next.note = text;
+        else delete next.note;
+        setLine(ed.draft, notingId, next);
+        notingId = null;
+        if (noteDialog) noteDialog.close();
+        else noteDialogEl.close();
+        setMode("blocks");
+        changed();
+        say(text ? "Note added to " + streetName(next.n) + "." : "Note removed.");
+    }
+
+    document.getElementById("mlv-note-form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        saveNote(noteInput.value.trim().replace(/\s+/g, " "));
+    });
+    noteRemove.addEventListener("click", function () { saveNote(""); });
+
     /* ---------- Publish ---------- */
 
     var publishDialogEl = document.getElementById("mlv-publish-dialog");
@@ -2094,6 +2178,7 @@
         var blocks = Object.keys(d.blocks).sort().map(function (id) {
             var b = d.blocks[id], out = { id: id, c: b.c, n: b.n || "" };
             if (b.nm) out.nm = 1;
+            if (b.note) out.note = b.note;
             if (b.de) out.de = b.de;
             if (b.d) out.d = b.d;
             if (b.dm != null) out.dm = b.dm;
@@ -2105,6 +2190,7 @@
             var out = { c: s.c };
             if (s.n) out.n = s.n;
             if (s.nm) out.nm = 1;
+            if (s.note) out.note = s.note;
             if (s.d) out.d = s.d;
             if (s.t != null) out.t = s.t;
             out.g = s.g;
@@ -2288,6 +2374,8 @@
     var navSub = document.getElementById("mlv-nav-sub");
     var navDist = document.getElementById("mlv-nav-dist");
     var navThen = document.getElementById("mlv-nav-then");
+    var navNote = document.getElementById("mlv-nav-note");
+    var NOTE_AHEAD_M = 300; // the next street's note shows from this far before the turn
     var navTools = document.getElementById("mlv-nav-tools");
     var navFollowBtn = document.getElementById("mlv-nav-follow");
     var navVoiceBtn = document.getElementById("mlv-nav-voice");
@@ -2367,7 +2455,7 @@
         var legs = [], prevEnd = null, prevEndLL = null;
         function addLeg(id, g, via) {
             var G = g.map(xy), cum = lengths(G);
-            legs.push({ id: id, n: lines[id].n || "", c: lines[id].c, g: g, G: G, cum: cum, len: cum[cum.length - 1], via: !!via });
+            legs.push({ id: id, n: lines[id].n || "", c: lines[id].c, note: lines[id].note || "", g: g, G: G, cum: cum, len: cum[cum.length - 1], via: !!via });
             prevEnd = G[G.length - 1];
             prevEndLL = g[g.length - 1];
         }
@@ -2506,6 +2594,8 @@
         navSub.textContent = sub || "";
         navThen.textContent = extra.then || "";
         navThen.hidden = !extra.then;
+        navNote.textContent = extra.note ? "Note: " + extra.note : "";
+        navNote.hidden = !extra.note;
         if (!extra.turnAt) { showTurn(null); showTurnArrow(null); }
     }
 
@@ -2710,7 +2800,7 @@
                 setBanner(TURN_ICONS.end, "End of route", "That's the last highlighted street.");
                 if (nav.said !== "end") { speak("You've reached the end of the route."); nav.said = "end"; }
             } else {
-                setBanner(TURN_ICONS.end, "End of route", "Now on " + streetName(leg.n), false, { dist: distText(left), turnAt: true });
+                setBanner(TURN_ICONS.end, "End of route", "Now on " + streetName(leg.n), false, { dist: distText(left), turnAt: true, note: leg.note });
                 showTurnArrow(null);
                 showTurn(endAt, TURN_ICONS.end);
             }
@@ -2724,7 +2814,9 @@
         var then = after ? "Then " + (TURN_ICONS[after.turn] || TURN_ICONS.straight) + "  " + stepText(after)
             : "Then the end of the route";
         var backup = next.turn === "backup" || next.turn === "backin";
-        setBanner(icon, text, "Now on " + streetName(leg.n), false, { dist: distText(toTurn), then: then, turnAt: true, backup: backup });
+        var nextNote = legs[next.first].note;
+        var note = nextNote && (toTurn <= NOTE_AHEAD_M || !leg.note) ? nextNote : leg.note;
+        setBanner(icon, text, "Now on " + streetName(leg.n), false, { dist: distText(toTurn), then: then, turnAt: true, backup: backup, note: note });
         showTurn(null);
         showTurnArrow(step.next, backup);
         // The early prompt waits until the turn has been on screen a moment, so it's seen first
@@ -2992,6 +3084,53 @@
         ctx.restore();
     }
 
+    // A note bubble pointing at (x, y): above it, or below near the top edge, kept on the sheet
+    function drawNote(ctx, x, y, text) {
+        ctx.save();
+        ctx.font = "bold 13px Helvetica, Arial, sans-serif";
+        var words = text.split(" "), rows = [], row = "";
+        words.forEach(function (w) {
+            var tryRow = row ? row + " " + w : w;
+            if (row && ctx.measureText(tryRow).width > 190) { rows.push(row); row = w; }
+            else row = tryRow;
+        });
+        if (row) rows.push(row);
+        var w = Math.max.apply(null, rows.map(function (r) { return ctx.measureText(r).width; })) + 16;
+        var h = rows.length * 16 + 10, stem = 30;
+        var below = y - stem - h < 4;
+        var bx = Math.max(4, Math.min(SHEET_W - w - 4, x - w / 2));
+        var by = below ? y + stem : y - stem - h;
+        // Leader and arrowhead
+        var ex = Math.max(bx + 6, Math.min(bx + w - 6, x)), ey = below ? by : by + h;
+        var tipY = below ? y + 5 : y - 5, dir = below ? -1 : 1;
+        ctx.strokeStyle = "#043960";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(ex, ey);
+        ctx.lineTo(x, tipY - dir * 6);
+        ctx.stroke();
+        ctx.fillStyle = "#043960";
+        ctx.beginPath();
+        ctx.moveTo(x, tipY);
+        ctx.lineTo(x - 6, tipY - dir * 10);
+        ctx.lineTo(x + 6, tipY - dir * 10);
+        ctx.closePath();
+        ctx.fill();
+        // Bubble
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(bx, by, w, h, 6);
+        else ctx.rect(bx, by, w, h);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = "#1a1a1a";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        rows.forEach(function (r, i) { ctx.fillText(r, bx + 8, by + 6 + i * 16); });
+        ctx.restore();
+    }
+
     function drawPin(ctx, x, y, text, color) {
         ctx.save();
         ctx.font = "bold 15px Helvetica, Arial, sans-serif";
@@ -3076,6 +3215,10 @@
                     });
                 });
             }
+            noteSpots(src).forEach(function (note) {
+                var q = at(note.ll);
+                if (q[0] >= 0 && q[1] >= 0 && q[0] <= SHEET_W && q[1] <= SHEET_H) drawNote(ctx, q[0], q[1], note.text);
+            });
             nameLabels(src).forEach(function (label) {
                 var q = at(label.ll);
                 if (q[0] < -100 || q[1] < -100 || q[0] > SHEET_W + 100 || q[1] > SHEET_H + 100) return;

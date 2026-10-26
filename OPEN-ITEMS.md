@@ -73,6 +73,10 @@ each section. When an item is done, move it to **Done** at the bottom with the d
 
 ## Done
 
+- 2026-10-26: Navigation: a turn 100 ft or less after the one before is announced with it ("…, then
+  turn left onto …", Then line highlighted, arrow through both corners); green is a fixed "No
+  collection area" (driven through, banner says "No collection — keep going"); street note bubbles
+  can be dragged in Edit Map, with a leader and arrowhead to the street on screen and on prints.
 - 2026-10-26: Route Audit (Route Management → Route Audit): General Information, Recap of Service
   Issues and Scheduled Bulk Pickups (worked out from Service Requests, RCA, Bulk Pickup and New
   Customers), Mapping Issues, Accident / Incident / Injury, Breakdown Report, Recognition, Future

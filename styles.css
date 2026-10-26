@@ -4783,6 +4783,26 @@ label.cp-house-row {
     transform: translateX(-50%);
 }
 
+/* A moved note bubble: centered where it was put (the leader line points to the street) */
+.mlv-note.is-moved .mlv-note-text {
+    bottom: auto;
+    transform: translate(-50%, -50%);
+}
+
+.mlv-note.is-moved .mlv-note-text::after {
+    display: none;
+}
+
+/* While editing, a bubble can be grabbed and dragged */
+.mlv-note.is-movable .mlv-note-text {
+    cursor: grab;
+    pointer-events: auto;
+}
+
+.mlv-note-head svg {
+    display: block;
+}
+
 /* The street note in navigation's banner */
 .mlv-nav-note {
     margin: 0;
@@ -4795,6 +4815,20 @@ label.cp-house-row {
 
 .mlv-nav-note[hidden] {
     display: none;
+}
+
+/* "No collection — keep going" on a green street */
+.mlv-nav-note.is-flag {
+    background-color: rgba(34, 197, 94, 0.35);
+}
+
+/* A second turn right after this one */
+.mlv-nav-then.is-soon {
+    padding: 0.25rem 0.5rem;
+    border-top: none;
+    border-radius: 6px;
+    background-color: #FDE047;
+    color: #1a1a1a;
 }
 
 /* Navigating: full screen, without the map's title bar */

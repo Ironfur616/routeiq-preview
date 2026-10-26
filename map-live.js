@@ -231,9 +231,17 @@
             legend: { b: (m.legend || {}).b || "", g: (m.legend || {}).g || "" },
             blocks: blocks, strokes: (m.strokes || []).slice(), trail: (m.trail || []).slice(),
             start: m.start || null, end: m.end || null,
+            turnarounds: listToSet(m.turnarounds),
             // Maps published before pins and arrows existed get the defaults
             show: m.show ? { markers: !!m.show.markers, arrows: !!m.show.arrows } : Object.assign({}, DEFAULT_SHOW)
         };
+    }
+
+    // ["a", "b"] → { a: true, b: true }, for keys kept as a list in files
+    function listToSet(list) {
+        var set = {};
+        (Array.isArray(list) ? list : []).forEach(function (k) { set[k] = true; });
+        return set;
     }
 
     /* ---------- Reading a Lytx export ---------- */
@@ -844,6 +852,7 @@
                 });
             });
         }
+        if (ed.editing && ed.mode === "arrows") reversalSpots();
         if (show.markers) {
             var canDrag = ed.editing && ed.mode === "move";
             [["start", "Start"], ["end", "End"]].forEach(function (pair) {
@@ -868,6 +877,34 @@
             });
         }
         syncMenu();
+    }
+
+    // Where the driving order reverses: a back-up unless marked a turnaround (cul-de-sac, wide street)
+    function reversalSpots() {
+        var plan = buildPlan(ed.draft);
+        if (!plan) return;
+        var seen = {};
+        plan.steps.forEach(function (step) {
+            if ((step.turn !== "backup" && step.turn !== "uturn") || seen[step.at]) return;
+            seen[step.at] = true;
+            var turn = step.turn === "uturn";
+            var m = L.marker(plan.legs[step.first].g[0], {
+                keyboard: false, zIndexOffset: 800,
+                title: (turn ? "Turn around" : "Back up") + " on " + streetName(step.name) + ". Tap to change.",
+                icon: L.divIcon({ className: "mlv-reverse" + (turn ? " is-turnaround" : ""),
+                    html: "<span>" + (turn ? TURN_ICONS.uturn : TURN_ICONS.backup) + "</span>", iconSize: [30, 30], iconAnchor: [15, 15] })
+            });
+            m.on("click", function () {
+                ed.undo.push(snapshot());
+                ed.redo = [];
+                ed.draft.turnarounds = Object.assign({}, ed.draft.turnarounds);
+                if (turn) delete ed.draft.turnarounds[step.at];
+                else ed.draft.turnarounds[step.at] = true;
+                changed();
+                say(turn ? "Back up on " + streetName(step.name) + " here." : "Turn around on " + streetName(step.name) + " here (cul-de-sac or wide street).");
+            });
+            arrowGroup.addLayer(m);
+        });
     }
 
     function syncMenu() {
@@ -988,6 +1025,7 @@
             ed.draft.strokes = ed.draft.strokes || [];
             ed.draft.legend = ed.draft.legend || { b: "", g: "" };
             ed.draft.show = ed.draft.show || { markers: false, arrows: false };
+            ed.draft.turnarounds = ed.draft.turnarounds || {};
             if (ed.draft.show.markers && !ed.draft.start) autoEnds(ed.draft);
             titleEl.textContent = title(ed.route, ed.draft.label);
             syncBlocks();
@@ -1151,7 +1189,7 @@
         syncColor();
         syncExtras();
         syncStreets();
-        if (mode === "arrows") say("Tap a highlighted block to change its arrow: one way, the other way, both ways, none.");
+        if (mode === "arrows") say("Tap a highlighted block to change its arrow: one way, the other way, both ways, none. An amber R is where the truck backs up; tap it to make it a turnaround.");
     }
 
     function syncColor() {
@@ -1172,7 +1210,7 @@
         return {
             blocks: Object.assign({}, ed.draft.blocks), strokes: ed.draft.strokes.slice(),
             start: ed.draft.start, end: ed.draft.end, endsAuto: ed.draft.endsAuto,
-            show: Object.assign({}, ed.draft.show)
+            show: Object.assign({}, ed.draft.show), turnarounds: Object.assign({}, ed.draft.turnarounds)
         };
     }
 
@@ -1183,6 +1221,7 @@
         ed.draft.end = s.end;
         ed.draft.endsAuto = s.endsAuto;
         ed.draft.show = Object.assign({}, s.show);
+        ed.draft.turnarounds = Object.assign({}, s.turnarounds);
         syncBlocks();
         syncStrokes();
         syncExtras();
@@ -1788,6 +1827,7 @@
             '  "show": ' + JSON.stringify({ markers: !!(d.show || {}).markers, arrows: !!(d.show || {}).arrows }) + ",\n" +
             '  "start": ' + JSON.stringify(d.start || null) + ",\n" +
             '  "end": ' + JSON.stringify(d.end || null) + ",\n" +
+            '  "turnarounds": ' + JSON.stringify(Object.keys(d.turnarounds || {}).sort()) + ",\n" +
             '  "blocks": [\n' + blocks.join(",\n") + (blocks.length ? "\n" : "") + "  ],\n" +
             '  "strokes": [\n' + strokes.join(",\n") + (strokes.length ? "\n" : "") + "  ]\n}\n";
     }
@@ -1963,7 +2003,7 @@
     var nav = null;
     var navVoiceOn = true; // on each time Navigate starts; muting lasts until then
 
-    var TURN_ICONS = { straight: "↑", slightLeft: "↖", slightRight: "↗", left: "←", right: "→", uturn: "↶", goto: "➜", end: "⚑", none: "•" };
+    var TURN_ICONS = { straight: "↑", slightLeft: "↖", slightRight: "↗", left: "←", right: "→", uturn: "↶", backup: "R", goto: "➜", end: "⚑", none: "•" };
 
     function distText(m) {
         var ft = m * FT_PER_M;
@@ -2004,6 +2044,7 @@
             case "left": return "Turn left onto " + name;
             case "right": return "Turn right onto " + name;
             case "uturn": return step.sameStreet ? "Turn around on " + name : "Turn around onto " + name;
+            case "backup": return step.sameStreet ? "Back up on " + name : "Back up onto " + name;
             default: return name;
         }
     }
@@ -2077,7 +2118,10 @@
                 side = toward === "straight" ? "ahead" : toward === "uturn" ? "behind you"
                     : /Left|left/.test(toward) ? "on the left" : "on the right";
             }
-            steps.push({ first: i, name: leg.n, turn: gap >= 60 ? "goto" : turn, sameStreet: same, side: side });
+            // Reversing on the route is backing up, unless that spot is marked a turnaround
+            var at = nodeKey(leg.g[0]);
+            if (gap < 60 && turn === "uturn" && !(draft.turnarounds || {})[at]) turn = "backup";
+            steps.push({ first: i, name: leg.n, turn: gap >= 60 ? "goto" : turn, sameStreet: same, side: side, at: at });
             last.next = steps.length - 1;
         });
         return { legs: legs, steps: steps, xy: xy };
@@ -2129,6 +2173,7 @@
         extra = extra || {};
         navBanner.hidden = false;
         navBanner.classList.toggle("is-warning", !!warn);
+        navBanner.classList.toggle("is-backup", !warn && !!extra.backup);
         navIcon.textContent = icon;
         navDist.textContent = extra.dist || "";
         navMain.textContent = main;
@@ -2139,7 +2184,7 @@
     }
 
     // The upcoming turn marked on the map where it happens, so it can be seen coming
-    function showTurn(at, icon) {
+    function showTurn(at, icon, backup) {
         if (!nav) return;
         if (!at) {
             if (nav.turn) { map.removeLayer(nav.turn); nav.turn = null; }
@@ -2154,6 +2199,8 @@
             var el = nav.turn.getElement();
             if (el) el.querySelector(".mlv-turn-icon").textContent = icon;
         }
+        var node = nav.turn.getElement();
+        if (node) node.classList.toggle("is-backup", !!backup);
     }
 
     function speak(text) {
@@ -2293,8 +2340,9 @@
         var after = next.next != null ? steps[next.next] : null;
         var then = after ? "Then " + (TURN_ICONS[after.turn] || TURN_ICONS.straight) + "  " + stepText(after)
             : "Then the end of the route";
-        setBanner(icon, text, "Now on " + streetName(leg.n), false, { dist: distText(toTurn), then: then, turnAt: true });
-        showTurn(legs[next.first].g[0], icon);
+        var backup = next.turn === "backup";
+        setBanner(icon, text, "Now on " + streetName(leg.n), false, { dist: distText(toTurn), then: then, turnAt: true, backup: backup });
+        showTurn(legs[next.first].g[0], icon, backup);
         // The early prompt waits until the turn has been on screen a moment, so it's seen first
         if (nav.showing !== step.next) {
             nav.showing = step.next;

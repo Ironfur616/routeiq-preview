@@ -4595,6 +4595,11 @@ label.cp-house-row {
     background-color: #9a3412;
 }
 
+/* Backing up next: amber, a safety moment */
+.mlv-nav-banner.is-backup {
+    background-color: #b45309;
+}
+
 /* The turn coming up: its arrow, a big countdown, the turn, the street you're on */
 .mlv-nav-now {
     display: flex;
@@ -4652,6 +4657,34 @@ label.cp-house-row {
     border: 3px solid #043960;
     border-radius: 50%;
     animation: mlv-turn-pulse 1.6s ease-out infinite;
+}
+
+.mlv-turn.is-backup .mlv-turn-icon {
+    background-color: #b45309;
+}
+
+.mlv-turn.is-backup .mlv-turn-ring {
+    border-color: #b45309;
+}
+
+/* Arrows mode: where the route reverses. Amber R = back up (the default), navy = turnaround */
+.mlv-reverse span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border: 2px solid #FFFFFF;
+    border-radius: 50%;
+    background-color: #b45309;
+    color: #FFFFFF;
+    font-size: 1rem;
+    font-weight: 800;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+.mlv-reverse.is-turnaround span {
+    background-color: #043960;
 }
 
 @keyframes mlv-turn-pulse {

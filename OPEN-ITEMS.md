@@ -17,7 +17,7 @@ From the first road test of Navigate on M-1-2 and a round of general improvement
 2. [x] **Turn off pull-down-to-refresh** *(done 2026-10-25)* everywhere, so a stray swipe can't wipe a half-filled
        form. Updates still come by closing and reopening the app.
 3. [x] **Navigation voice starts on** *(done 2026-10-25)*; mute lasts only until the next Navigate.
-4. [ ] **"Back up" instead of "Turn around"** by default, spoken and with an amber banner and a
+4. [x] **"Back up" instead of "Turn around"** *(done 2026-10-25)* by default, spoken and with an amber banner and a
        backing icon. In Edit Map a back-up spot can be switched to a real turnaround
        (cul-de-sac / wide street); saved with the map.
 5. [ ] **Red "Not passable" highlight** for closed roads and roads on the map that aren't really

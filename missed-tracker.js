@@ -19,11 +19,15 @@
    ignored) are one card: the newest on top, the earlier ones under Previous Service Requests by
    date, each opening to its details. A group sorts by its most urgent request. Saving a new
    address asks first: "Did you mean ...?" when it's close to one already logged, or to confirm
-   the spelling when it's new, so a repeat address isn't split by a typo. */
+   the spelling when it's new, so a repeat address isn't split by a typo.
+
+   Bulk pickup requests (bulk-pickup.js, fleetMgrBulkPickup) at the same address show on its
+   card: a chip with the upcoming (or latest) pickup date, and the list with items when open. */
 (function () {
     "use strict";
 
     var KEY = "fleetMgrMissed";
+    var BULK_KEY = "fleetMgrBulkPickup";
 
     var SERVICES = ["Residential", "Recycling", "Yard Waste", "Bulk", "Commercial", "Other"];
     var REASONS = [
@@ -245,6 +249,30 @@
         }
     }
 
+    // Bulk pickup requests by address (addressKey), latest pickup date first
+    var bulkByAddress = {};
+
+    function loadBulk() {
+        bulkByAddress = {};
+        var list = [];
+        try {
+            list = JSON.parse(localStorage.getItem(BULK_KEY) || "[]");
+        } catch (e) { /* unreadable: no bulk pickups shown */ }
+        (Array.isArray(list) ? list : []).forEach(function (b) {
+            if (!b || !b.address) return;
+            var k = addressKey(b.address);
+            (bulkByAddress[k] = bulkByAddress[k] || []).push(b);
+        });
+        Object.keys(bulkByAddress).forEach(function (k) {
+            bulkByAddress[k].sort(function (a, b) { return a.pickupDate < b.pickupDate ? 1 : a.pickupDate > b.pickupDate ? -1 : 0; });
+        });
+    }
+
+    // Through its pickup date a bulk pickup is upcoming, the same as on Bulk Pickup
+    function bulkUpcoming(b) {
+        return !b.pickupDate || b.pickupDate >= dateString(new Date());
+    }
+
     function save(list) {
         try {
             localStorage.setItem(KEY, JSON.stringify(list));
@@ -440,6 +468,13 @@
             flags.appendChild(rcaFlag);
         }
         if (assignedToDriver(e)) flags.appendChild(el("span", "mt-chip mt-chip-assignee", "Assigned: " + e.assignee));
+        var bulk = bulkByAddress[addressKey(e.address)] || [];
+        if (bulk.length) {
+            var upcoming = bulk.filter(bulkUpcoming);
+            var shownBulk = upcoming.length ? upcoming[upcoming.length - 1] : bulk[0];
+            flags.appendChild(el("span", "mt-chip mt-chip-bulk",
+                (upcoming.length ? "Bulk pickup " : "Past bulk pickup ") + (shownBulk.pickupDate ? prettyDate(shownBulk.pickupDate) : "(no date)")));
+        }
         if (e.contactedBoro) flags.appendChild(el("span", "mt-chip mt-chip-boro", "⚑ Boro / Twp contacted"));
         var times = counts[addressKey(e.address)];
         if (times > 1) flags.appendChild(el("span", "mt-chip mt-chip-repeat", times + " requests at this address"));
@@ -504,10 +539,31 @@
         // Edit and Delete as icons at the end of the open card
         actions.appendChild(TrackerDialog.entryTools(e.address, function () { startEdit(e.id); }, function () { remove(e.id); }));
         details.appendChild(actions);
+        if (bulk.length) details.appendChild(buildBulk(bulk));
         if (previous.length) details.appendChild(buildPrevious(previous));
         card.appendChild(details);
 
         return card;
+    }
+
+    // Bulk pickup requests at the address, from Bulk Pickup (edited there)
+    function buildBulk(list) {
+        var box = el("section", "mt-prev mt-bulk");
+        box.appendChild(el("h3", "mt-prev-title", "Bulk Pickup Requests"));
+        list.forEach(function (b) {
+            var item = el("div", "mt-bulk-item");
+            var head = el("p", "mt-bulk-head");
+            head.appendChild(el("span", "mt-prev-date", b.pickupDate ? prettyDate(b.pickupDate) : "No date"));
+            head.appendChild(el("span", "mt-prev-status", bulkUpcoming(b) ? "Upcoming" : "Completed"));
+            item.appendChild(head);
+            if (b.items) item.appendChild(el("p", "mt-entry-notes", b.items));
+            var who = [];
+            if (b.route) who.push("Route " + b.route);
+            if (b.driver) who.push(b.driver);
+            if (who.length) item.appendChild(el("p", "mt-entry-meta", who.join(" \u00B7 ")));
+            box.appendChild(item);
+        });
+        return box;
     }
 
     // Earlier requests at the address: a date each, tapped open for what happened that time
@@ -574,6 +630,7 @@
     }
 
     function render() {
+        loadBulk();
         var entries = load().sort(newest);
         var counts = addressCounts(entries);
         var term = searchEl.value.trim().toLowerCase();
@@ -1046,7 +1103,7 @@
 
     // Another open copy of this page changed the log
     window.addEventListener("storage", function (ev) {
-        if (ev.key === KEY) render();
+        if (ev.key === KEY || ev.key === BULK_KEY) render();
     });
 
     /* ---------- Start ---------- */

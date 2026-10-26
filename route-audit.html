@@ -127,6 +127,37 @@
                 <div class="ra-recap" id="ra-recap" aria-live="polite"></div>
             </fieldset>
 
+            <fieldset class="emp-fields">
+                <legend>MAPPING ISSUES</legend>
+
+                <div class="field field-wide">
+                    <span class="field-label" id="ra-map-label">Route Map Accurate</span>
+                    <div class="role-options" role="radiogroup" aria-labelledby="ra-map-label">
+                        <label class="role-option"><input type="radio" name="ra-map-accurate" value="yes"> Yes</label>
+                        <label class="role-option"><input type="radio" name="ra-map-accurate" value="no"> No</label>
+                    </div>
+                </div>
+
+                <div class="field field-wide">
+                    <span class="field-label" id="ra-newcust-label">New Customers Added to Route</span>
+                    <div class="role-options" role="radiogroup" aria-labelledby="ra-newcust-label">
+                        <label class="role-option"><input type="radio" name="ra-new-customers" value="yes"> Yes</label>
+                        <label class="role-option"><input type="radio" name="ra-new-customers" value="no"> No</label>
+                    </div>
+                </div>
+
+                <div class="field" id="ra-newcust-count-field" hidden>
+                    <label for="ra-newcust-count">How many</label>
+                    <input type="number" id="ra-newcust-count" name="ra-newcust-count" min="1" step="1" inputmode="numeric">
+                </div>
+
+                <div class="field field-wide" id="ra-newcust-impact-field" hidden>
+                    <label for="ra-newcust-impact">Impact on route</label>
+                    <textarea id="ra-newcust-impact" name="ra-newcust-impact" rows="2"></textarea>
+                    <p class="mt-hint" id="ra-newcust-log" aria-live="polite"></p>
+                </div>
+            </fieldset>
+
             <datalist id="ra-routes"></datalist>
         </form>
     </section>

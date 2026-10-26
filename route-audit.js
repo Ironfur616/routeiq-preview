@@ -11,13 +11,17 @@
    days; MSW / RCY missed over 30; all issues over 7 / 30 / 60 / 90 and their reasons over 90
    (charts); open RCA investigations (RCA cases not resolved, and requests Under RCA
    Investigation) with their reasons; closed RCA cases with reason and outcome. Requests saved
-   with the older combined "Trash / RCY ..." wording count for both MSW and RCY. */
+   with the older combined "Trash / RCY ..." wording count for both MSW and RCY.
+
+   Mapping Issues: route map accurate; new customers added (Yes asks how many and the impact
+   on the route, with the New Customers log's count for the route as a cross-check). */
 (function () {
     "use strict";
 
     var MANAGER_KEY = "fleetMgrAuditManager";
     var REQUESTS_KEY = "fleetMgrMissed";
     var RCA_KEY = "fleetMgrRCA";
+    var NEW_CUSTOMERS_KEY = "fleetMgrNewCustomers";
     var YELLOW_TAG = "Customer issued a yellow tag";
 
     var date = document.getElementById("ra-date");
@@ -320,12 +324,48 @@
         }
     }
 
+    /* ---------- Mapping Issues: new customers ---------- */
+
+    var newCountField = document.getElementById("ra-newcust-count-field");
+    var newCount = document.getElementById("ra-newcust-count");
+    var newImpactField = document.getElementById("ra-newcust-impact-field");
+    var newImpact = document.getElementById("ra-newcust-impact");
+    var newLog = document.getElementById("ra-newcust-log");
+
+    // What the New Customers log has for this route: started in the 90 days up to the audit date
+    function newCustomersNote() {
+        var key = route.value.trim().toLowerCase();
+        if (!key) return "";
+        var anchor = date.value || dateString(new Date()), from = windowStart(anchor, 90);
+        var list = loadList(NEW_CUSTOMERS_KEY).filter(function (c) {
+            return onRoute(c.route, key) && (!c.firstDay || (c.firstDay >= from && c.firstDay <= anchor));
+        });
+        if (!list.length) return "New Customers log: none on this route in the last 90 days.";
+        return "New Customers log: " + list.length + " on this route in the last 90 days (" +
+            list.map(function (c) { return c.address; }).join(", ") + ").";
+    }
+
+    function syncNewCustomers() {
+        var yes = !!document.querySelector('input[name="ra-new-customers"][value="yes"]:checked');
+        newCountField.hidden = newImpactField.hidden = !yes;
+        newCount.required = newImpact.required = yes;
+        newLog.textContent = yes ? newCustomersNote() : "";
+    }
+
+    document.querySelectorAll('input[name="ra-new-customers"]').forEach(function (r) {
+        r.addEventListener("change", syncNewCustomers);
+    });
+    route.addEventListener("change", syncNewCustomers);
+    date.addEventListener("change", syncNewCustomers);
+    syncNewCustomers();
+
     route.addEventListener("change", renderRecap);
     route.addEventListener("input", function () { if (!route.value.trim()) renderRecap(); });
     date.addEventListener("change", renderRecap);
     // Another tab changed the log or the RCA tracker
     window.addEventListener("storage", function (ev) {
         if (ev.key === REQUESTS_KEY || ev.key === RCA_KEY) renderRecap();
+        if (ev.key === NEW_CUSTOMERS_KEY) syncNewCustomers();
     });
 
     fillRoutesList();

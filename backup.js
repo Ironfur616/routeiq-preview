@@ -133,7 +133,7 @@
 
     function collect(withPdfs) {
         return Promise.all([houseData(), withPdfs ? pdfData() : Promise.resolve(null)]).then(function (both) {
-            var backup = { format: FORMAT, version: 1, app: "Earthwise Route IQ", created: Date.now(),
+            var backup = { format: FORMAT, version: 1, app: "Route IQ", created: Date.now(),
                 localStorage: localData(), houses: both[0] };
             if (both[1]) backup.pdfs = both[1];
             return backup;

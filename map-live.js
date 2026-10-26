@@ -260,7 +260,6 @@
             blocks: blocks, strokes: (m.strokes || []).slice(), trail: (m.trail || []).slice(),
             start: m.start || null, end: m.end || null,
             turnarounds: listToSet(m.turnarounds),
-            order: m.order && Array.isArray(m.order.rows) ? m.order : null,
             // Maps published before pins and arrows existed get the defaults
             show: m.show ? { markers: !!m.show.markers, arrows: !!m.show.arrows } : Object.assign({}, DEFAULT_SHOW)
         };
@@ -745,14 +744,6 @@
     // Start: where the trail first reaches a highlighted street at collection speed; end: where it
     // last leaves one. Without a trail, the first and last driven blocks (or any) stand in.
     function autoEnds(draft) {
-        var listed = draft.order && draft.order.rows.length ? orderSequence(draft, routeLines(draft)) : null;
-        if (listed && listed.length) {
-            var lines = routeLines(draft), a = listed[0], z = listed[listed.length - 1];
-            var ga = lines[a.id].g, gz = lines[z.id].g;
-            draft.start = a.dir < 0 ? ga[ga.length - 1] : ga[0];
-            draft.end = z.dir < 0 ? gz[0] : gz[gz.length - 1];
-            return;
-        }
         var ids = Object.keys(draft.blocks);
         if (!ids.length && !draft.strokes.length) { draft.start = draft.end = null; return; }
         var trail = (draft.trail || []).filter(function (p) { return p[2] <= SLOW_MPH; });
@@ -889,8 +880,6 @@
         arrowGroup = L.layerGroup().addTo(map);
         endsGroup = L.layerGroup().addTo(map);
         namesGroup = L.layerGroup().addTo(map);
-        // Route Order: a tap on the map picks the stretch there
-        map.on("click", function (e) { if (orderOpen()) selectOrderAt(e.latlng); });
         // Moving the map by hand while navigating stops it following the truck
         map.on("dragstart", function () { if (nav && nav.follow) setFollow(false); });
         // Arrows are spaced on screen, so zooming re-spaces them
@@ -1036,7 +1025,7 @@
         if (!plan) return;
         var seen = {};
         plan.steps.forEach(function (step) {
-            if ((step.turn !== "backup" && step.turn !== "uturn" && step.turn !== "pullout") || step.blue || step.manual || seen[step.at]) return;
+            if ((step.turn !== "backup" && step.turn !== "uturn" && step.turn !== "pullout") || step.blue || seen[step.at]) return;
             seen[step.at] = true;
             var turn = step.turn === "uturn";
             var m = L.marker(plan.legs[step.first].g[0], {
@@ -1179,8 +1168,8 @@
             ed.draft.legend = ed.draft.legend || { b: "", g: "" };
             ed.draft.show = ed.draft.show || { markers: false, arrows: false };
             ed.draft.turnarounds = ed.draft.turnarounds || {};
-            ed.draft.order = ed.draft.order || null;
-            ensureStrokeIds(ed.draft);
+            // Route Order lists (removed) left on a map are dropped, so nothing unseen steers navigation
+            delete ed.draft.order;
             if (ed.draft.show.markers && !ed.draft.start) autoEnds(ed.draft);
             titleEl.textContent = title(ed.route, ed.draft.label);
             // The map needs its view before anything is drawn on it (a moved note's leader line
@@ -1202,7 +1191,6 @@
 
     function setView() {
         finishLine();
-        closeOrder();
         ed.editing = false;
         drawRoutePreview();
         ed.editing = false;
@@ -1368,13 +1356,11 @@
         if (mode === "note") say("Tap the highlighted street (or drawn line) the note is for.");
         drawRoutePreview();
         if (mode === "route") {
-            closeOrder();
             say(routeDrawing() ? "Your drawing is where you left it. Tap the next corner; Finish puts it into the trail." :
                 "Tap where the route starts, then each corner the truck turns at, in order. Between taps it follows the highlighted streets.");
         }
         if (mode === "trace") {
-            closeOrder();
-            say("Drag along the highlighted streets in the order they're driven. Lift to finish; that stretch of the order is replaced.");
+            say("Drag along the highlighted streets in the order they're driven. Lift to finish; that section of the trail is replaced.");
         }
         if (mode === "line") say("Tap where the line starts, then each point along it. A tap near a street corner snaps to it.");
         if (mode === "arrows") say("Tap a highlighted block to change its arrow: one way, the other way, both ways, none. An amber R is where the truck backs up; tap it to make it a turnaround.");
@@ -1404,7 +1390,6 @@
             blocks: Object.assign({}, ed.draft.blocks), strokes: ed.draft.strokes.slice(),
             start: ed.draft.start, end: ed.draft.end, endsAuto: ed.draft.endsAuto,
             show: Object.assign({}, ed.draft.show), turnarounds: Object.assign({}, ed.draft.turnarounds),
-            order: ed.draft.order ? JSON.parse(JSON.stringify(ed.draft.order)) : null,
             trail: ed.draft.trail, routeDraw: ed.draft.routeDraw || null
         };
     }
@@ -1417,7 +1402,6 @@
         ed.draft.endsAuto = s.endsAuto;
         ed.draft.show = Object.assign({}, s.show);
         ed.draft.turnarounds = Object.assign({}, s.turnarounds);
-        ed.draft.order = s.order ? JSON.parse(JSON.stringify(s.order)) : null;
         if (s.trail !== ed.draft.trail) {
             ed.draft.trail = s.trail;
             drawTrail();
@@ -1430,7 +1414,6 @@
     }
 
     function changed() {
-        ensureStrokeIds(ed.draft);
         refreshOrder();
         syncExtras();
         ed.draft.updated = Date.now();
@@ -1440,7 +1423,6 @@
         saveTimer = setTimeout(function () { saveTimer = null; saveDraft(route, draft); }, 400);
         refreshStatus();
         syncColor();
-        renderOrder();
     }
 
     function flushSave() {
@@ -1817,8 +1799,6 @@
 
         mapEl.addEventListener("pointerdown", function (e) {
             pointers[e.pointerId] = true;
-            // With Route Order open the map is for picking stretches, not editing
-            if (orderOpen()) return;
             if (!ed || !ed.editing || ed.mode === "move") return;
             if (e.target.closest && e.target.closest(".leaflet-control, .leaflet-marker-icon.leaflet-interactive")) return;
             if (count() > 1) { cancel(); return; }
@@ -1915,7 +1895,6 @@
             else if (what === "rename") openRename();
             else if (what === "name") { if (ed.editing) setMode("name"); }
             else if (what === "note") { if (ed.editing) setMode("note"); }
-            else if (what === "order") openOrder();
             else if (what === "trace") { if (ed.editing) setMode("trace"); }
             else if (what === "route") { if (ed.editing) setMode("route"); }
             else if (what === "delete") deleteMap(ed.route);
@@ -2350,7 +2329,6 @@
         });
         var strokes = d.strokes.map(function (s) {
             var out = { c: s.c };
-            if (s.uid) out.uid = s.uid;
             if (s.n) out.n = s.n;
             if (s.nm) out.nm = 1;
             if (s.note) out.note = s.note;
@@ -2369,7 +2347,6 @@
             '  "start": ' + JSON.stringify(d.start || null) + ",\n" +
             '  "end": ' + JSON.stringify(d.end || null) + ",\n" +
             '  "turnarounds": ' + JSON.stringify(Object.keys(d.turnarounds || {}).sort()) + ",\n" +
-            '  "order": ' + JSON.stringify(d.order && d.order.rows.length ? d.order : null) + ",\n" +
             '  "blocks": [\n' + blocks.join(",\n") + (blocks.length ? "\n" : "") + "  ],\n" +
             '  "strokes": [\n' + strokes.join(",\n") + (strokes.length ? "\n" : "") + "  ]\n}\n";
     }
@@ -2512,421 +2489,10 @@
         shareFile(file);
     });
 
-    /* ---------- Route Order ----------
-       The driving order as a list the route manager controls (⋯ → Route Order). Until the list
-       is changed, navigation follows the GPS trail; the first change saves the map's own order
-       (draft.order), and Reset to GPS order drops it.
-
-       draft.order = { rows: [{ items: [{ ref, dir }], back }] }: each row a stretch of one street,
-       its blocks (or drawn lines) in driving order. ref is a block's id, or "u:<uid>" for a drawn
-       line (stroke indexes shift when lines are erased; uids don't). dir 1 drives along the line's
-       points, -1 against. back: the row is backed down. In this order a reversal is a turnaround,
-       unless that row is Backing; leaving a backing row forward is "Pull forward…".
-
-       Trace a Section (⋯): drag along the highlighted streets in the order they're driven; those
-       stretches move to where the first of them was in the order, the way they were traced. */
-
-    function newUid() {
-        return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-    }
-
-    // Every drawn line gets a lasting id (a split line's second piece gets a new one)
-    function ensureStrokeIds(draft) {
-        var seen = {};
-        (draft.strokes || []).forEach(function (s, i) {
-            if (!s.uid || seen[s.uid]) draft.strokes[i] = Object.assign({}, s, { uid: newUid() });
-            seen[draft.strokes[i].uid] = true;
-        });
-    }
-
-    function refOf(draft, id) {
-        return id.indexOf("s:") === 0 ? "u:" + draft.strokes[+id.slice(2)].uid : id;
-    }
-
-    // A ref's line id now ("s:<index>" for a drawn line), or null when it's gone
-    function resolveRef(draft, ref) {
-        if (ref.indexOf("u:") === 0) {
-            var uid = ref.slice(2);
-            for (var i = 0; i < draft.strokes.length; i++) if (draft.strokes[i].uid === uid) return draft.strokes[i].g.length > 1 ? "s:" + i : null;
-            return null;
-        }
-        return draft.blocks[ref] ? ref : null;
-    }
-
-    // The list as legs to drive, or null when the map follows its trail
-    function orderSequence(draft, lines) {
-        var rows = draft.order && draft.order.rows;
-        if (!rows || !rows.length) return null;
-        var out = [];
-        rows.forEach(function (row, r) {
-            row.items.forEach(function (it) {
-                var id = resolveRef(draft, it.ref);
-                if (!id || !lines[id] || !passable(lines[id])) return;
-                out.push({ id: id, dir: it.dir < 0 ? -1 : 1, back: !!row.back, row: r });
-            });
-        });
-        return out;
-    }
-
-    // Items (in driving order) into rows: a row runs while the street, backing and joining stay the
-    // same and the truck doesn't reverse
-    function rowsFromItems(draft, items) {
-        var lines = routeLines(draft), rows = [], row = null, prevEnd = null, prevName = null, prevId = null;
-        items.forEach(function (it) {
-            var id = resolveRef(draft, it.ref);
-            if (!id) return;
-            var g = lines[id].g, start = it.dir < 0 ? g[g.length - 1] : g[0], end = it.dir < 0 ? g[0] : g[g.length - 1];
-            var name = lines[id].n || "";
-            var joins = prevEnd && nodeKey(prevEnd) === nodeKey(start);
-            if (!row || !joins || name !== prevName || !!it.back !== row.back || id === prevId) {
-                row = { items: [], back: !!it.back };
-                rows.push(row);
-            }
-            row.items.push({ ref: it.ref, dir: it.dir < 0 ? -1 : 1 });
-            prevEnd = end;
-            prevName = name;
-            prevId = id;
-        });
-        return rows;
-    }
-
-    // The trail's order as rows (blue streets start out Backing)
-    function orderFromGps(draft) {
-        var plan = buildPlan(draft, true);
-        if (!plan) return { rows: [] };
-        var lines = routeLines(draft);
-        return { rows: rowsFromItems(draft, plan.legs.map(function (leg) {
-            var g = lines[leg.id].g;
-            return { ref: refOf(draft, leg.id), dir: nodeKey(leg.g[0]) === nodeKey(g[0]) ? 1 : -1, back: leg.c === "b" };
-        })) };
-    }
-
-    // Rows to a flat list, each item with its row's backing
-    function flatItems(order) {
-        var out = [];
-        order.rows.forEach(function (row) {
-            row.items.forEach(function (it) { out.push({ ref: it.ref, dir: it.dir, back: row.back }); });
-        });
-        return out;
-    }
-
-    // Changes the order (a copy of the current one, or the trail's when there's none yet)
-    function editOrder(fn, message) {
-        ed.undo.push(snapshot());
-        ed.redo = [];
-        var order = ed.draft.order ? JSON.parse(JSON.stringify(ed.draft.order)) : orderFromGps(ed.draft);
-        fn(order);
-        ed.draft.order = order;
-        changed();
-        if (message) say(message);
-    }
-
-    /* ---- The panel and the map ----
-       Map-first: while Route Order is open every stretch is drawn on the map with its number
-       (START and END marked), backing ones in amber, and the map pans and zooms freely. Tap a
-       stretch on the map, or a row in the list, to select it; the bar at the top of the panel
-       says which stretch it is (cross street to cross street) and holds the actions. */
-
-    var orderPanel = document.getElementById("mlv-order");
-    var orderList = document.getElementById("mlv-order-list");
-    var orderLoose = document.getElementById("mlv-order-loose");
-    var orderLooseList = document.getElementById("mlv-order-loose-list");
-    var orderNote = document.getElementById("mlv-order-note");
-    var orderReset = document.getElementById("mlv-order-reset");
-    var orderSelBox = document.getElementById("mlv-order-sel");
-    var orderSelTitle = document.getElementById("mlv-order-sel-title");
-    var orderSelWhere = document.getElementById("mlv-order-sel-where");
-    var orderBackBtn = document.getElementById("mlv-order-backing");
-    var orderMoveTo = document.getElementById("mlv-order-moveto");
-    var orderFlash = null, orderLayer = null;
-    var orderSel = null; // the selected row's index
-
-    function orderOpen() {
-        return !!(ed && orderPanel && !orderPanel.hidden);
-    }
-
-    function compass(deg) {
-        return ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"][Math.round(((deg % 360) + 360) % 360 / 45) % 8];
-    }
-
-    function currentOrder() {
-        return ed.draft.order && ed.draft.order.rows.length ? ed.draft.order : orderFromGps(ed.draft);
-    }
-
-    function rowGeometry(row) {
-        var lines = routeLines(ed.draft), pts = [];
-        row.items.forEach(function (it) {
-            var id = resolveRef(ed.draft, it.ref);
-            if (!id) return;
-            var g = lines[id].g.slice();
-            if (it.dir < 0) g.reverse();
-            pts = pts.concat(g);
-        });
-        return pts;
-    }
-
-    // The point halfway along a line, for its number badge
-    function halfway(pts) {
-        var xy = localXY(pts[0][0]), G = pts.map(xy), cum = lengths(G), half = cum[cum.length - 1] / 2, j = 1;
-        while (j < G.length - 1 && cum[j] < half) j++;
-        var f = (half - cum[j - 1]) / ((cum[j] - cum[j - 1]) || 1);
-        return [pts[j - 1][0] + f * (pts[j][0] - pts[j - 1][0]), pts[j - 1][1] + f * (pts[j][1] - pts[j - 1][1])];
-    }
-
-    // The other street at a corner (highlighted or on the map), for "Glenn St → Spring St"
-    // "dead end" when no other street meets it there; "" when the corner isn't known
-    function crossStreet(pt, name) {
-        var key = nodeKey(pt), lines = routeLines(ed.draft), found = "", meets = 0;
-        Object.keys(lines).map(function (id) { return lines[id]; }).concat(ed.blocks || []).forEach(function (b) {
-            if (nodeKey(b.g[0]) !== key && nodeKey(b.g[b.g.length - 1]) !== key) return;
-            meets++;
-            if (!found && b.n && b.n !== name) found = b.n;
-        });
-        // Only the stretch itself (and its own copy among the map's streets) ends here
-        return found || (ed.blocks && meets <= 2 ? "dead end" : "");
-    }
-
-    function rowInfo(row) {
-        var lines = routeLines(ed.draft), first = resolveRef(ed.draft, row.items[0].ref);
-        var name = first ? lines[first].n || "" : "";
-        var pts = rowGeometry(row);
-        if (pts.length < 2) return null;
-        var xy = localXY(pts[0][0]), A = xy(pts[0]), Z = xy(pts[pts.length - 1]);
-        var from = crossStreet(pts[0], name), to = crossStreet(pts[pts.length - 1], name);
-        return { name: streetName(name), pts: pts, where: (from || "…") + " → " + (to || "…"),
-            heading: compass(Math.atan2(Z[0] - A[0], Z[1] - A[1]) * 180 / Math.PI), blocks: row.items.length };
-    }
-
-    function badge(text, cls) {
-        return L.divIcon({ className: "mlv-order-badge " + (cls || ""), html: "<span>" + text + "</span>", iconSize: [0, 0] });
-    }
-
-    function drawOrderOnMap(order, infos) {
-        if (orderLayer) { map.removeLayer(orderLayer); orderLayer = null; }
-        if (orderFlash) { map.removeLayer(orderFlash); orderFlash = null; }
-        if (!orderOpen()) return;
-        orderLayer = L.layerGroup().addTo(map);
-        var last = order.rows.length - 1;
-        order.rows.forEach(function (row, r) {
-            var info = infos[r];
-            if (!info) return;
-            orderLayer.addLayer(L.polyline(info.pts, { color: row.back ? "#b45309" : "#043960", weight: 4, opacity: 0.75, interactive: false }));
-            var label = r === 0 ? "START · 1" : r === last ? "END · " + (r + 1) : String(r + 1);
-            var cls = (r === 0 ? "is-start" : r === last ? "is-end" : "") + (row.back ? " is-back" : "") + (r === orderSel ? " is-selected" : "");
-            orderLayer.addLayer(L.marker(r === 0 ? info.pts[0] : r === last ? info.pts[info.pts.length - 1] : halfway(info.pts),
-                { icon: badge(label, cls), interactive: false, keyboard: false, zIndexOffset: r === orderSel ? 1000 : r === 0 || r === last ? 900 : 0 }));
-        });
-        var sel = orderSel != null && infos[orderSel];
-        if (sel) {
-            orderFlash = L.layerGroup([
-                L.polyline(sel.pts, { color: "#FFFFFF", weight: 14, opacity: 1, interactive: false }),
-                L.polyline(sel.pts, { color: order.rows[orderSel].back ? "#b45309" : "#1E90FF", weight: 8, opacity: 1, interactive: false })
-            ]).addTo(map);
-        }
-    }
-
-    function selectRow(r, pan) {
-        orderSel = r;
-        renderOrder();
-        var info = r != null && rowInfo(currentOrder().rows[r]);
-        if (pan && info) {
-            var b = L.latLngBounds(info.pts);
-            if (!map.getBounds().contains(b)) map.fitBounds(b, { padding: [60, 60], maxZoom: 18 });
-        }
-        var li = r != null && orderList.children[r];
-        if (li && li.scrollIntoView) li.scrollIntoView({ block: "nearest" });
-    }
-
-    // A tap on the map selects the stretch there; tapping again where stretches overlap (one driven
-    // twice) steps through them
-    function selectOrderAt(latlng) {
-        var order = currentOrder(), cp = map.latLngToContainerPoint(latlng), hits = [];
-        order.rows.forEach(function (row, r) {
-            var pts = rowGeometry(row);
-            for (var i = 1; i < pts.length; i++) {
-                var a = map.latLngToContainerPoint(pts[i - 1]), b = map.latLngToContainerPoint(pts[i]);
-                if (distToSegment(cp.x, cp.y, a.x, a.y, b.x, b.y) <= HIT_PX) { hits.push(r); return; }
-            }
-        });
-        if (!hits.length) return;
-        var at = hits.indexOf(orderSel);
-        selectRow(at >= 0 ? hits[(at + 1) % hits.length] : hits[0], false);
-    }
-
-    function renderOrder() {
-        if (!orderOpen()) return;
-        var manual = !!(ed.draft.order && ed.draft.order.rows.length);
-        var order = currentOrder();
-        var lines = routeLines(ed.draft), last = order.rows.length - 1;
-        if (orderSel != null && orderSel > last) orderSel = last >= 0 ? last : null;
-        var infos = order.rows.map(rowInfo);
-        orderNote.textContent = manual ? "Your order. Navigation drives it as listed." :
-            "Following the GPS trail. Any change here makes it your own order.";
-        orderReset.hidden = !manual;
-        orderUndo.disabled = !ed.undo.length;
-
-        // The selected stretch and what can be done with it
-        var sel = orderSel != null && infos[orderSel];
-        orderSelBox.hidden = !sel;
-        if (sel) {
-            var row = order.rows[orderSel];
-            orderSelTitle.textContent = (orderSel === 0 ? "START · " : orderSel === last ? "END · " : "") +
-                (orderSel + 1) + " of " + order.rows.length + " · " + sel.name;
-            orderSelWhere.textContent = sel.where + " · heading " + sel.heading + (sel.blocks > 1 ? " · " + sel.blocks + " blocks" : "") +
-                (row.back ? " · backed down" : "");
-            orderBackBtn.textContent = "Back up: " + (row.back ? "On" : "Off");
-            orderBackBtn.classList.toggle("is-on", !!row.back);
-            orderBackBtn.setAttribute("aria-pressed", String(!!row.back));
-            orderMoveTo.max = order.rows.length;
-            orderMoveTo.placeholder = String(orderSel + 1);
-        }
-
-        orderList.textContent = "";
-        order.rows.forEach(function (row, r) {
-            var info = infos[r];
-            var li = el("li", "mlv-order-row" + (row.back ? " is-back" : "") + (r === orderSel ? " is-selected" : ""));
-            var body = el("button", "mlv-order-body");
-            body.type = "button";
-            var top = el("span", "mlv-order-name");
-            top.appendChild(el("span", "mlv-order-num", String(r + 1)));
-            if (r === 0) top.appendChild(el("span", "mlv-order-tag is-start", "START"));
-            if (r === last) top.appendChild(el("span", "mlv-order-tag is-end", "END"));
-            top.appendChild(document.createTextNode(info ? info.name : "(missing)"));
-            body.appendChild(top);
-            if (info) body.appendChild(el("span", "mlv-order-meta", info.where + (row.back ? " · backed down" : "")));
-            body.addEventListener("click", function () { selectRow(r, true); });
-            li.appendChild(body);
-            orderList.appendChild(li);
-        });
-
-        // Highlighted streets the order doesn't drive
-        var used = {};
-        order.rows.forEach(function (row) { row.items.forEach(function (it) { var id = resolveRef(ed.draft, it.ref); if (id) used[id] = true; }); });
-        var loose = Object.keys(lines).filter(function (id) { return !used[id] && passable(lines[id]); });
-        orderLoose.hidden = !loose.length;
-        orderLooseList.textContent = "";
-        loose.forEach(function (id) {
-            var li = el("li", "mlv-order-row is-loose");
-            var body = el("button", "mlv-order-body");
-            body.type = "button";
-            var info = rowInfo({ items: [{ ref: refOf(ed.draft, id), dir: 1 }], back: false });
-            body.appendChild(el("span", "mlv-order-name", streetName(lines[id].n)));
-            body.appendChild(el("span", "mlv-order-meta", (info ? info.where + " · " : "") +
-                (lines[id].c === "g" ? "No collection area" : lines[id].c === "b" ? "Back up" : "Not driven in the order")));
-            body.addEventListener("click", function () {
-                if (!info) return;
-                if (orderFlash) map.removeLayer(orderFlash);
-                orderFlash = L.layerGroup([L.polyline(info.pts, { color: "#FFFFFF", weight: 14, interactive: false }),
-                    L.polyline(info.pts, { color: "#16a34a", weight: 8, interactive: false })]).addTo(map);
-                map.fitBounds(L.latLngBounds(info.pts), { padding: [60, 60], maxZoom: 18 });
-            });
-            li.appendChild(body);
-            var add = el("button", "mlv-order-act", "Add");
-            add.type = "button";
-            add.addEventListener("click", function () {
-                editOrder(function (o) { o.rows.push({ back: lines[id].c === "b", items: [{ ref: refOf(ed.draft, id), dir: 1 }] }); },
-                    streetName(lines[id].n) + " added as the last stretch. Use Move earlier or Move to # to put it in place.");
-                selectRow(currentOrder().rows.length - 1, true);
-            });
-            li.appendChild(add);
-            orderLooseList.appendChild(li);
-        });
-
-        drawOrderOnMap(order, infos);
-    }
-
-    // The actions on the selected stretch
-    function onSelected(fn, message) {
-        if (orderSel == null) return;
-        var r = orderSel;
-        editOrder(function (o) { fn(o, r); }, message);
-    }
-
-    function moveSelected(to) {
-        var n = currentOrder().rows.length;
-        to = Math.max(0, Math.min(n - 1, to));
-        if (orderSel == null || to === orderSel) return;
-        var from = orderSel;
-        editOrder(function (o) { o.rows.splice(to, 0, o.rows.splice(from, 1)[0]); }, "Moved to " + (to + 1) + ".");
-        selectRow(to, true);
-    }
-
-    document.getElementById("mlv-order-prev").addEventListener("click", function () {
-        if (orderSel != null && orderSel > 0) selectRow(orderSel - 1, true);
-    });
-    document.getElementById("mlv-order-next").addEventListener("click", function () {
-        var n = currentOrder().rows.length;
-        selectRow(orderSel == null ? 0 : Math.min(n - 1, orderSel + 1), true);
-    });
-    document.getElementById("mlv-order-earlier").addEventListener("click", function () { if (orderSel != null) moveSelected(orderSel - 1); });
-    document.getElementById("mlv-order-later").addEventListener("click", function () { if (orderSel != null) moveSelected(orderSel + 1); });
-    document.getElementById("mlv-order-moveto-go").addEventListener("click", function () {
-        var n = parseInt(orderMoveTo.value, 10);
-        orderMoveTo.value = "";
-        if (n >= 1) moveSelected(n - 1);
-    });
-    document.getElementById("mlv-order-reverse").addEventListener("click", function () {
-        onSelected(function (o, r) {
-            o.rows[r].items = o.rows[r].items.reverse().map(function (it) { return { ref: it.ref, dir: -it.dir }; });
-        }, "Reversed: it's driven the other way now.");
-    });
-    document.getElementById("mlv-order-again").addEventListener("click", function () {
-        var r = orderSel;
-        onSelected(function (o, r2) {
-            o.rows.splice(r2 + 1, 0, { back: false, items: o.rows[r2].items.slice().reverse().map(function (it) { return { ref: it.ref, dir: -it.dir }; }) });
-        }, "Added: driven again the other way, right after. That's a turnaround unless you turn Back up on.");
-        if (r != null) selectRow(r + 1, false);
-    });
-    orderBackBtn.addEventListener("click", function () {
-        onSelected(function (o, r) { o.rows[r].back = !o.rows[r].back; }, "");
-    });
-    document.getElementById("mlv-order-remove").addEventListener("click", function () {
-        onSelected(function (o, r) { o.rows.splice(r, 1); }, "Taken out. It's listed under Not in the order, with Add.");
-    });
-
-    function openOrder() {
-        if (!ed || !ed.editing) return;
-        orderSel = null;
-        orderPanel.hidden = false;
-        // The map shrinks to the space above the panel, so no stretch is hidden behind it
-        mapEl.parentNode.classList.add("has-order");
-        // The editing tools step aside while ordering (Done brings them back)
-        editTools.hidden = true;
-        moreEl.hidden = true;
-        // The map moves freely while picking stretches
-        map.dragging.enable();
-        mapEl.classList.remove("is-drawing");
-        renderOrder();
-        requestAnimationFrame(function () { map.invalidateSize(); });
-        say("Tap a stretch on the map, or a row in the list, to select it.");
-    }
-
-    function closeOrder() {
-        if (!orderPanel || orderPanel.hidden) return;
-        orderPanel.hidden = true;
-        mapEl.parentNode.classList.remove("has-order");
-        if (ed && ed.editing) editTools.hidden = false;
-        orderSel = null;
-        if (orderFlash) { map.removeLayer(orderFlash); orderFlash = null; }
-        if (orderLayer) { map.removeLayer(orderLayer); orderLayer = null; }
-        if (ed && ed.editing) setMode(ed.mode);
-        requestAnimationFrame(function () { map.invalidateSize(); });
-    }
-
-    document.getElementById("mlv-order-close").addEventListener("click", closeOrder);
-    // The toolbar is hidden while ordering, so the panel has its own Undo
-    var orderUndo = document.getElementById("mlv-order-undo");
-    orderUndo.addEventListener("click", function () { if (ed) undoRedo(ed.undo, ed.redo); });
-    orderReset.addEventListener("click", function () {
-        if (!ed || !ed.draft.order) return;
-        ed.undo.push(snapshot());
-        ed.redo = [];
-        ed.draft.order = null;
-        changed();
-        say("Back to the GPS trail's order. Undo restores your order.");
-    });
-
-    /* ---- Trace a Section ---- */
+    /* ---------- Trace a Section ----------
+       Drag a finger along the highlighted streets in the order they're driven; lifting it puts
+       that path into the GPS trail the same way Draw Route's Finish does (spliceIntoTrail), so
+       navigation drives that section the traced way. Corners brushed in passing don't count. */
 
     // While tracing: the highlighted line under the finger and how far along it, in meters
     function traceAt(latlng) {
@@ -2941,30 +2507,21 @@
     }
 
     function finishTrace(t) {
-        // Corners brushed in passing (a sliver of a cross street) don't count
-        var items = t.items.filter(function (it, i) {
+        var items = t.items.filter(function (it) {
             var span = Math.abs(it.to - it.from);
             return t.items.length === 1 || span >= Math.min(15, it.len * 0.4);
         });
         if (!items.length) { say("Nothing traced. Drag along the highlighted streets in the order they're driven."); return; }
-        var traced = items.map(function (it) {
-            var line = routeLines(ed.draft)[it.id];
-            return { ref: refOf(ed.draft, it.id), dir: it.to >= it.from ? 1 : -1, back: line.c === "b" };
+        // Each traced street end to end, the way the finger went
+        var lines = routeLines(ed.draft), path = [];
+        items.forEach(function (it) {
+            var g = lines[it.id].g.slice();
+            if (it.to < it.from) g.reverse();
+            path = path.concat(path.length && nodeKey(path[path.length - 1]) === nodeKey(g[0]) ? g.slice(1) : g);
         });
-        editOrder(function (o) {
-            var flat = flatItems(o), refs = {};
-            traced.forEach(function (it) { refs[it.ref] = true; });
-            // The traced stretches go where the first of them was; elsewhere they're taken out
-            var at = -1, kept = [];
-            flat.forEach(function (it) {
-                if (refs[it.ref]) { if (at < 0) at = kept.length; return; }
-                kept.push(it);
-            });
-            if (at < 0) at = kept.length;
-            o.rows = rowsFromItems(ed.draft, kept.slice(0, at).concat(traced, kept.slice(at)));
-        });
-        openOrder();
-        say("Traced " + traced.length + " stretch" + (traced.length === 1 ? "" : "es") + " into the order. Check them on the map.");
+        if (path.length < 2) return;
+        var how = spliceIntoTrail(path, "trace");
+        say("Traced " + items.length + " street" + (items.length === 1 ? "" : "s") + ". " + how + " Undo puts the old trail back. Publish to keep it.");
     }
 
     /* ---------- Draw Route ----------
@@ -2974,10 +2531,9 @@
        highlighted streets by itself (a straight line where they don't connect). Tapping back the
        way it came is a reversal (a back-up unless marked a turnaround). Undo point takes back a
        tap; the drawing is kept with the draft, so it can be finished later. Finish splices it into
-       the trail: from the trail point nearest its start to the one nearest its end (after it),
-       the trail is replaced by the drawing, sampled every few meters at collection speed; the
-       rest is kept. A whole-route drawing replaces the whole trail. Finishing drops a Route Order
-       list, so navigation follows the trail again. */
+       the trail: between the trail points nearest its two ends (in either order) the trail is
+       replaced by the drawing, sampled every few meters at collection speed; the rest is kept. A
+       whole-route drawing replaces the whole trail. Trace a Section uses the same splice. */
 
     var ROUTE_SAMPLE_M = 8, ROUTE_SPEED_MS = 3, ROUTE_MPH = 5, SPLICE_NEAR_M = 80;
     var routeBar = document.getElementById("mlv-route-bar");
@@ -3127,7 +2683,13 @@
             say("Draw at least from a start to one more corner first.");
             return;
         }
-        var path = routePath(rd), trail = ed.draft.trail || [];
+        var how = spliceIntoTrail(routePath(rd), "drawing");
+        say(how + " Undo puts the old trail back. Publish to keep it.");
+    }
+
+    // Puts a path (Draw Route's, or a traced one) into the GPS trail; says what it did
+    function spliceIntoTrail(path, what) {
+        var trail = ed.draft.trail || [];
         var xy = localXY(path[0][0]);
         function nearestIndex(pt, from) {
             var P = xy(pt), best = -1, bestD = SPLICE_NEAR_M;
@@ -3145,35 +2707,33 @@
         if (iS < 0 && iE < 0) {
             // Nowhere near the recorded trail (or there's none): the drawing is the trail
             next = routeAsTrail(path, 0, null);
-            how = trail.length ? "Your drawing is nowhere near the recorded trail, so it is now this map's whole trail."
-                : "Your drawn route is now this map's trail.";
+            how = trail.length ? "Your " + what + " is nowhere near the recorded trail, so it is now this map's whole trail."
+                : "Your " + what + " is now this map's trail.";
         } else if (iS < 0 || iE < 0) {
             // Only one end is on the trail (the other runs onto streets the truck didn't drive):
             // the drawing goes in there and nothing is taken out
             var at = iS >= 0 ? iS : iE, t = trail[at][3];
             var put = routeAsTrail(path, t, t + 1);
             next = trail.slice(0, at).concat(put, trail.slice(at));
-            how = "Only one end of your drawing is on the trail, so it was added there and nothing was replaced.";
+            how = "Only one end of your " + what + " is on the trail, so it was added there and nothing was replaced.";
         } else {
             var iA = Math.min(iS, iE), iB = Math.max(iS, iE);
             var drawn = routeAsTrail(path, trail[iA][3], trail[iB][3]);
             next = trail.slice(0, iA).concat(drawn, trail.slice(iB + 1));
-            how = iA === 0 && iB === trail.length - 1 ? "Your drawing replaced the whole trail."
-                : "Your drawing replaced the part of the trail between its start and end; the rest is kept.";
+            how = iA === 0 && iB === trail.length - 1 ? "Your " + what + " replaced the whole trail."
+                : "Your " + what + " replaced the part of the trail between its start and end; the rest is kept.";
         }
         ed.undo.push(snapshot());
         ed.redo = [];
         ed.draft.trail = next;
-        ed.draft.routeDraw = null;
-        // The trail decides the order again
-        ed.draft.order = null;
+        if (what === "drawing") ed.draft.routeDraw = null;
         if (ed.draft.endsAuto !== false) ed.draft.endsAuto = true;
         setMode("blocks");
         drawTrail();
         showTrail(true);
         ed.trailChoice = true;
         changed();
-        say(how + " Undo puts the old trail back. Publish to keep it.");
+        return how;
     }
 
     document.getElementById("mlv-route-undo").addEventListener("click", function () { if (ed) undoRoutePoint(); });
@@ -3222,7 +2782,7 @@
     var nav = null;
     var navVoiceOn = true; // on each time Navigate starts; muting lasts until then
 
-    var TURN_ICONS = { straight: "↑", slightLeft: "↖", slightRight: "↗", left: "←", right: "→", uturn: "↶", backup: "R", backin: "R", pullout: "↑", pullturn: "↑", goto: "➜", end: "⚑", none: "•" };
+    var TURN_ICONS = { straight: "↑", slightLeft: "↖", slightRight: "↗", left: "←", right: "→", uturn: "↶", backup: "R", backin: "R", pullout: "↑", goto: "➜", end: "⚑", none: "•" };
 
     function distText(m) {
         var ft = m * FT_PER_M;
@@ -3266,27 +2826,19 @@
             case "backup": return step.sameStreet ? "Back up on " + name : "Back up onto " + name;
             case "backin": return "Back into " + name;
             case "pullout": return "Pull forward out of " + name;
-            case "pullturn":
-                if (step.sameStreet) return "Pull forward on " + name;
-                if (/left|right/i.test(step.pull || "")) return "Pull forward, then " + (/slight/.test(step.pull) ? "bear " : "turn ") +
-                    (/Left|left/.test(step.pull) ? "left" : "right") + " onto " + name;
-                return "Pull forward onto " + name;
             default: return name;
         }
     }
 
     // The driving order: legs (one block each, turned the way it was driven) and steps (runs of legs)
-    // The driving order: the Route Order list when the map has one (useGps forces the trail's)
-    function buildPlan(draft, useGps) {
+    function buildPlan(draft) {
         var lines = routeLines(draft);
-        // [{ id, dir, back, row }] from the list, or null to order by the trail
-        var manual = useGps ? null : orderSequence(draft, lines);
-        var ids = manual ? [] : Object.keys(lines).filter(function (id) {
+        var ids = Object.keys(lines).filter(function (id) {
             var b = lines[id];
             return b.t != null && directionOf(b) && passable(b);
         }).sort(function (a, b) { return lines[a].t - lines[b].t; });
-        if (manual ? !manual.length : !ids.length) return null;
-        var xy = localXY(lines[manual ? manual[0].id : ids[0]].g[0][0]);
+        if (!ids.length) return null;
+        var xy = localXY(lines[ids[0]].g[0][0]);
 
         // Every highlighted block as a two-way street between its end points, to drive between
         // blocks that don't touch along route streets (not just the ordered ones)
@@ -3301,10 +2853,9 @@
         });
 
         var legs = [], prevEnd = null, prevEndLL = null;
-        function addLeg(id, g, via, back, row) {
+        function addLeg(id, g, via) {
             var G = g.map(xy), cum = lengths(G);
-            legs.push({ id: id, n: lines[id].n || "", c: lines[id].c, note: lines[id].note || "", g: g, G: G, cum: cum, len: cum[cum.length - 1], via: !!via,
-                back: !!back, row: row == null ? null : row });
+            legs.push({ id: id, n: lines[id].n || "", c: lines[id].c, note: lines[id].note || "", g: g, G: G, cum: cum, len: cum[cum.length - 1], via: !!via });
             prevEnd = G[G.length - 1];
             prevEndLL = g[g.length - 1];
         }
@@ -3332,13 +2883,6 @@
                 addLeg(e.sh.id, vg, true);
             });
         }
-        // The list: each stretch the way it's set, backing where the row says
-        if (manual) manual.forEach(function (m) {
-            var g = lines[m.id].g.slice();
-            if (m.dir < 0) g.reverse();
-            goTo(g);
-            addLeg(m.id, g, false, m.back, m.row);
-        });
         ids.forEach(function (id) {
             var b = lines[id], g = b.g.slice(), dir = directionOf(b);
             if (dir === -1) g.reverse();
@@ -3371,29 +2915,6 @@
             var turn = turnBetween(bearingOf(prev.G, true), bearingOf(leg.G, false));
             // Unnamed pieces that join count as one street too, unless there's a real turn between
             var same = leg.n === prev.n && (!!leg.n || gap < 60);
-            if (manual) {
-                var reversal = turn === "uturn", mturn = turn, pull = null;
-                if (leg.back && !prev.back) mturn = "backup";
-                else if (!leg.back && prev.back) {
-                    // Backing, the truck faces opposite the way it moved; pulling out turns from there
-                    mturn = "pullturn";
-                    pull = turnBetween(bearingOf(prev.G, true) + 180, bearingOf(leg.G, false));
-                }
-                if (same && gap < 60 && !reversal && leg.back === prev.back && (leg.n || /straight|slight/.test(turn))) {
-                    leg.step = steps.length - 1;
-                    return;
-                }
-                var mside = null;
-                if (gap >= 60) {
-                    var mtoward = turnBetween(bearingOf(prev.G, true), Math.atan2(b[0] - a[0], b[1] - a[1]) * 180 / Math.PI);
-                    mside = mtoward === "straight" ? "ahead" : mtoward === "uturn" ? "behind you"
-                        : /Left|left/.test(mtoward) ? "on the left" : "on the right";
-                }
-                steps.push({ first: i, name: leg.n, turn: gap >= 60 ? "goto" : mturn, sameStreet: same, side: mside,
-                    at: nodeKey(leg.g[0]), pull: pull, manual: true });
-                last.next = steps.length - 1;
-                return;
-            }
             var into = backsIn(i);
             // Blue: backing up starts where blue starts, and reversing out of it is pulling forward
             var blueIn = leg.c === "b" && prev.c !== "b";
@@ -3417,7 +2938,7 @@
             steps.push({ first: i, name: leg.n, turn: gap >= 60 ? "goto" : turn, sameStreet: same, side: side, at: at, blue: blueIn || blueOut });
             last.next = steps.length - 1;
         });
-        return { legs: legs, steps: steps, xy: xy, manual: !!manual };
+        return { legs: legs, steps: steps, xy: xy };
     }
 
     // Distance from a point to a leg, how far along it the nearest spot is, and its direction there
@@ -3696,7 +3217,7 @@
         var next = steps[step.next], toTurn = leg.len - best.along;
         for (i = best.i + 1; i < next.first; i++) toTurn += legs[i].len;
         var text = stepText(next);
-        var icon = next.turn === "pullturn" ? TURN_ICONS[next.pull] || TURN_ICONS.straight : TURN_ICONS[next.turn] || TURN_ICONS.straight;
+        var icon = TURN_ICONS[next.turn] || TURN_ICONS.straight;
         var after = next.next != null ? steps[next.next] : null;
         // How far the turn after this one comes after it: within QUICK_TURN_M they're said together
         var gapToAfter = Infinity;
@@ -3772,7 +3293,6 @@
             return;
         }
         finishLine();
-        closeOrder();
         flushSave();
         if (routeLayer) { map.removeLayer(routeLayer); routeLayer = null; }
         routeBar.hidden = true;

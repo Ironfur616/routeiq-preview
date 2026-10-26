@@ -9,7 +9,10 @@
    it supports. There's no separate "mark this category as a cause" control: adding evidence to
    a category IS what flags it, showing the same pill a manual check used to produce. A case's
    status (Open/Investigating/Resolved) drives its left status bar, same visual language as
-   Missed Collections: red = unresolved, blue = being worked, green = done. */
+   Missed Collections: red = unresolved, blue = being worked, green = done.
+
+   Cards start collapsed like Service Requests: the title, one summary line and the cause pills;
+   tapping the top opens the rest. Open cards stay open through redraws. */
 (function () {
     "use strict";
 
@@ -455,28 +458,63 @@
         return wrap;
     }
 
-    function buildCard(c) {
-        var card = el("article", "mt-entry rca-case rca-status-" + c.status);
+    var expanded = {};
 
-        // Edit and Delete as icons in the top-right corner; the date sits under the title
-        var head = el("div", "mt-entry-head entry-head");
-        var title = el("div", "entry-title");
-        title.appendChild(el("h3", "mt-entry-address", c.title));
-        title.appendChild(el("span", "mt-entry-date", "Opened " + prettyDate(dateString(new Date(c.created)))));
-        head.appendChild(title);
-        head.appendChild(TrackerDialog.entryTools(c.title, function () { startEdit(c.id); }, function () { removeCase(c.id); }));
+    function buildCard(c) {
+        var open = !!expanded[c.id];
+        var card = el("article", "mt-entry rca-case rca-status-" + c.status + (open ? " is-open" : ""));
+        var detailsId = "rca-details-" + c.id;
+
+        // Top: tapped to open or close. Title, then Opened date · Route · status · evidence
+        var head = el("div", "mt-entry-top");
+        var toggle = el("button", "mt-entry-toggle");
+        toggle.type = "button";
+        toggle.setAttribute("aria-expanded", String(open));
+        toggle.setAttribute("aria-controls", detailsId);
+        toggle.appendChild(el("span", "mt-entry-caret"));
+        var titles = el("span", "mt-entry-titles");
+        titles.appendChild(el("span", "mt-entry-address", c.title));
+        var summary = ["Opened " + prettyDate(dateString(new Date(c.created)))];
+        if (c.route) summary.push("Route " + c.route);
+        summary.push(labelFor(STATUSES, c.status));
+        var evidenceCount = (c.evidence || []).length;
+        if (evidenceCount) summary.push(evidenceCount + " evidence");
+        var summaryEl = el("span", "mt-entry-summary");
+        summary.forEach(function (part, i) {
+            if (i) summaryEl.appendChild(document.createTextNode(" \u00B7 "));
+            summaryEl.appendChild(el("span", "mt-entry-summary-part", part));
+        });
+        titles.appendChild(summaryEl);
+        toggle.appendChild(titles);
+        toggle.addEventListener("click", function () {
+            expanded[c.id] = !expanded[c.id];
+            var now = !!expanded[c.id];
+            card.classList.toggle("is-open", now);
+            toggle.setAttribute("aria-expanded", String(now));
+            details.hidden = !now;
+        });
+        head.appendChild(toggle);
         card.appendChild(head);
 
-        var chips = el("div", "mt-chips");
-        chips.appendChild(el("span", "mt-chip mt-chip-status", labelFor(STATUSES, c.status)));
-        if (c.route) chips.appendChild(el("span", "mt-chip", "Route " + c.route));
-        if (c.address) chips.appendChild(el("span", "mt-chip", c.address));
+        // The fishbone categories it's been traced to, without opening the card
+        var causes = el("div", "mt-chips mt-entry-flags");
         CAUSES.forEach(function (pair) {
-            if (c.causes && c.causes[pair[0]]) chips.appendChild(el("span", "mt-chip mt-chip-reason", pair[1]));
+            if (c.causes && c.causes[pair[0]]) causes.appendChild(el("span", "mt-chip mt-chip-reason", pair[1]));
         });
-        card.appendChild(chips);
+        if (causes.children.length) card.appendChild(causes);
 
-        if (c.description) card.appendChild(el("p", "mt-entry-meta", c.description));
+        // Everything else, when open
+        var details = el("div", "mt-entry-details");
+        details.id = detailsId;
+        details.hidden = !open;
+        card.appendChild(details);
+
+        if (c.address) {
+            var where = el("div", "mt-chips");
+            where.appendChild(el("span", "mt-chip", c.address));
+            details.appendChild(where);
+        }
+        if (c.description) details.appendChild(el("p", "mt-entry-meta", c.description));
 
         // Status select
         var statusField = el("div", "nc-notes-field");
@@ -492,7 +530,7 @@
         });
         statusField.appendChild(statusLabel);
         statusField.appendChild(statusSelect);
-        card.appendChild(statusField);
+        details.appendChild(statusField);
 
         // Root cause + corrective action text, saved on blur like New Customers' notes field
         [["rootCause", "Root Cause"], ["correctiveAction", "Corrective Action"]].forEach(function (pair) {
@@ -513,7 +551,7 @@
                 }
             });
             field.appendChild(textarea);
-            card.appendChild(field);
+            details.appendChild(field);
         });
 
         // Evidence pool: one section per fishbone category. Adding evidence to a category
@@ -559,7 +597,7 @@
             evidenceSection.appendChild(legacySub);
         }
 
-        card.appendChild(evidenceSection);
+        details.appendChild(evidenceSection);
 
         var actions = el("div", "mt-entry-actions");
         var pdfBtn = el("button", "mt-btn", "Generate PDF");
@@ -580,7 +618,9 @@
                 });
         });
         actions.appendChild(pdfBtn);
-        card.appendChild(actions);
+        // Edit and Delete as icons at the end of the open card
+        actions.appendChild(TrackerDialog.entryTools(c.title, function () { startEdit(c.id); }, function () { removeCase(c.id); }));
+        details.appendChild(actions);
 
         return card;
     }

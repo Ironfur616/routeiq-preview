@@ -3,49 +3,15 @@
 Things that still need deciding, testing in the field, or building. Newest notes at the end of
 each section. When an item is done, move it to **Done** at the bottom with the date.
 
-## Up next (listed 2026-10-25, in working order)
+## Up next (parked 2026-10-25, to do after the rest)
 
-From the first road test of Navigate on M-1-2 and a round of general improvements.
-
-1. [x] **Navigation loop and backward jumps (bug).** *Fixed 2026-10-25.* On M-1-2 an unnamed street (really G Alley,
-       split into several odd-angled pieces) sent navigation into an endless loop. Afterwards, a
-       side street taken to turn around made it jump back to streets already done and drop the
-       turn being worked toward. Fix: connected unnamed pieces count as one road, progress only
-       moves forward, a detour keeps the target ("Return to …"), and skipping ahead on purpose
-       still follows after a few seconds. Test as one chain: G Alley, side-street turnaround,
-       back on route.
-2. [x] **Turn off pull-down-to-refresh** *(done 2026-10-25)* everywhere, so a stray swipe can't wipe a half-filled
-       form. Updates still come by closing and reopening the app.
-3. [x] **Navigation voice starts on** *(done 2026-10-25)*; mute lasts only until the next Navigate.
-4. [x] **"Back up" instead of "Turn around"** *(done 2026-10-25)* by default, spoken and with an amber banner and a
-       backing icon. In Edit Map a back-up spot can be switched to a real turnaround
-       (cul-de-sac / wide street); saved with the map.
-5. [x] **Red "Not passable" highlight** *(done 2026-10-25)* for closed roads and roads on the map that aren't really
-       there. Legend entry, shows on prints; navigation never routes through it or turns around on
-       it (fixes Lark St: mark past the dead end red, nav says "Back up").
-6. [x] **Name unnamed streets** *(done 2026-10-25)* in Edit Map; connected unnamed pieces take the name too. Used by
-       navigation, labels and prints.
-7. [x] **Point-to-point drawing:** *(done 2026-10-25)* tap points for clean straight segments, Undo removes the last
-       point. Navigation follows a drawn dead end as a back-up leg ("Back up on Lark St").
-8. [x] **Service Requests sort in tiers:** *(done 2026-10-25)* open under RCA pinned to the top, then open, then
-       resolved; the chosen sort applies within each tier. A grouped address counts as open if
-       any of its requests is, and goes to the RCA tier if any is open under RCA.
-9. [x] **"Assigned To" on Service Requests:** *(done 2026-10-25)* defaults to Route Manager; choosing Driver makes a
-       name box required. Names already used are suggested as you type, and the driver shows on
-       the collapsed card.
-10. [x] **Repeat addresses group into one card:** *(done 2026-10-25)* the newest request on top with its pills, then a
-        "Previous Service Requests" heading listing dates; tapping a date opens that request
-        (issues, resolved and when, yellow tagged, RCA, notes). Addresses match despite small
-        spelling differences ("Ave" / "Avenue"). On save, a near match asks "Did you mean …?" and
-        a brand-new address asks to confirm the spelling.
-11. [ ] **RCA entries collapse** like Service Request cards.
-12. [ ] *(later)* **Print areas:** drag one or more boxes (e.g. one per town); each prints as its own 11x17
-        sheet, with an optional overview inset. Suggests boxes around clusters of highlighted
-        streets to adjust. Open question: were the "200+ pages" sheets of paper (a bug) or the
-        tile download count?
-13. [ ] *(later)* **Move GPS points by hand:** a Move GPS Points mode; dots show when zoomed in, drop snaps
-        to the nearest street (hold to place freely), Undo; order and arrows recalculate. Open
-        question: also "Snap a section" (box drifted points, pick their street)?
+1. [ ] **Print areas:** drag one or more boxes (e.g. one per town); each prints as its own 11x17
+       sheet, with an optional overview inset. Suggests boxes around clusters of highlighted
+       streets to adjust. Open question: were the "200+ pages" sheets of paper (a bug) or the
+       tile download count?
+2. [ ] **Move GPS points by hand:** a Move GPS Points mode; dots show when zoomed in, drop snaps
+       to the nearest street (hold to place freely), Undo; order and arrows recalculate. Open
+       question: also "Snap a section" (box drifted points, pick their street)?
 
 ## Map Lens (Routing → Map Lens)
 
@@ -98,6 +64,13 @@ From the first road test of Navigate on M-1-2 and a round of general improvement
       publishes to Drive must be added as a test user, or the app published.
 
 ## Done
+
+- 2026-10-25: Road-test fixes and general improvements: navigation only moves forward (fixes the G Alley
+  loop and the jumps back after a turnaround), says "Return to <street>" off route; pull-down-to-refresh
+  off; voice starts on; "Back up" by default with an amber banner (turnarounds marked in Arrows mode);
+  red "Not passable"; Name a Street; Line tool, drawn lines in navigation, dead ends backed into;
+  Service Requests in tiers (open RCA first), Assigned To, one card per address with its earlier
+  requests and a spelling check on save; RCA cards collapse.
 
 - 2026-10-22: Navigation shows the next turn early: a big countdown, a "Then" line for the turn
   after, and a pulsing marker at the corner. The voice waits until the turn has been on screen

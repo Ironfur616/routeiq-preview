@@ -64,6 +64,12 @@ each section. When an item is done, move it to **Done** at the bottom with the d
 
 ## Whole app
 
+- [ ] **Company branding as a setting, not in the code.** The app is Route IQ; the customer's name
+      and logo should come from one branding setting (later a license/customer feature). Still
+      hard-coded as of 2026-10-25: "Earthwise Environmental Solutions" in PDF headers
+      (generate-pdf.js, rca.js, route-streets.js, map-live.js prints), the logo files
+      (assets/ew-logo.svg, assets/icons/ew-logo-192.png) on PDFs, the PIN screen (pin-lock.js) and the
+      home screen, and "Earthwise Uniform" items on the observation forms.
 - [ ] **Shared data across tablets (Firestore).** On hold while only one tablet runs the app.
       Would let published maps, and later Service Requests and Route Sheets, sync to every tablet.
 - [ ] **Google Drive sign-in is in Testing mode** in the Cloud project: anyone else who backs up or

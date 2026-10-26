@@ -23,6 +23,9 @@
    more, up to ENTRY_SLOTS. Every slot is built up front (hidden until used) so the tab's draft
    can restore them; a slot shows when it has anything in it.
 
+   Breakdown Report: the same kind of Yes / No with entries: date, truck / unit, type (Other
+   asks what), resolution.
+
    Mapping Issues: route map accurate (No asks what's wrong); new customers added (Yes asks how many and the impact
    on the route, with the New Customers log's count for the route as a cross-check). */
 (function () {
@@ -372,8 +375,8 @@
         return field;
     }
 
-    function buildAiiType(t) {
-        var code = t[0], title = t[1], one = t[2];
+    // A Yes / No question with up to ENTRY_SLOTS entries; fill(slot, prefix) adds an entry's fields
+    function buildEntryGroup(container, code, title, one, fill) {
         var group = el("div", "ra-aii-type");
         var qid = "ra-" + code + "-any-label";
         var q = el("span", "field-label", "Any " + title.toLowerCase() + " on this route?");
@@ -395,21 +398,7 @@
                 head.appendChild(remove);
             }
             slot.appendChild(head);
-            slot.appendChild(textField(p + "date", "Date"));
-            var whoField = el("div", "field field-wide");
-            var whoLabel = el("span", "field-label", "Who was involved");
-            whoLabel.id = p + "who-label";
-            whoField.appendChild(whoLabel);
-            whoField.appendChild(choiceRow(p + "who", p + "who-label", [["driver", "Driver"], ["helper", "Helper"], ["other", "Other"]]));
-            slot.appendChild(whoField);
-            slot.appendChild(textField(p + "what", "What happened", true));
-            var prevField = el("div", "field field-wide");
-            var prevLabel = el("span", "field-label", "Preventable");
-            prevLabel.id = p + "prev-label";
-            prevField.appendChild(prevLabel);
-            prevField.appendChild(choiceRow(p + "prev", p + "prev-label", [["yes", "Yes"], ["no", "No"], ["review", "Under review"]]));
-            slot.appendChild(prevField);
-            slot.appendChild(textField(p + "follow", "Follow-up / corrective action", true));
+            fill(slot, p);
             group.appendChild(slot);
             slots.push(slot);
         }
@@ -418,7 +407,7 @@
         group.appendChild(add);
 
         function used(slot) {
-            return Array.prototype.some.call(slot.querySelectorAll("input, textarea"), function (f) {
+            return Array.prototype.some.call(slot.querySelectorAll("input, textarea, select"), function (f) {
                 return f.type === "radio" ? f.checked : !!f.value;
             });
         }
@@ -443,7 +432,7 @@
         slots.forEach(function (slot) {
             var remove = slot.querySelector(".ra-aii-remove");
             if (remove) remove.addEventListener("click", function () {
-                slot.querySelectorAll("input, textarea").forEach(function (f) {
+                slot.querySelectorAll("input, textarea, select").forEach(function (f) {
                     if (f.type === "radio") f.checked = false;
                     else f.value = "";
                     f.dispatchEvent(new Event("input", { bubbles: true }));
@@ -454,11 +443,81 @@
         });
         group.addEventListener("change", sync);
         group.addEventListener("input", sync);
-        aiiEl.appendChild(group);
+        container.appendChild(group);
         sync();
     }
 
-    AII_TYPES.forEach(buildAiiType);
+    function choiceField(p, key, labelText, options) {
+        var field = el("div", "field field-wide");
+        var label = el("span", "field-label", labelText);
+        label.id = p + key + "-label";
+        field.appendChild(label);
+        field.appendChild(choiceRow(p + key, p + key + "-label", options));
+        return field;
+    }
+
+    function aiiFields(slot, p) {
+        slot.appendChild(textField(p + "date", "Date"));
+        slot.appendChild(choiceField(p, "who", "Who was involved", [["driver", "Driver"], ["helper", "Helper"], ["other", "Other"]]));
+        slot.appendChild(textField(p + "what", "What happened", true));
+        slot.appendChild(choiceField(p, "prev", "Preventable", [["yes", "Yes"], ["no", "No"], ["review", "Under review"]]));
+        slot.appendChild(textField(p + "follow", "Follow-up / corrective action", true));
+    }
+
+    AII_TYPES.forEach(function (t) { buildEntryGroup(aiiEl, t[0], t[1], t[2], aiiFields); });
+
+    /* ---------- Breakdown Report ---------- */
+
+    var BREAKDOWN_TYPES = ["Engine", "Hydraulic / packer", "Tires", "Brakes", "Electrical", "Other"];
+
+    function breakdownFields(slot, p) {
+        slot.appendChild(textField(p + "date", "Date"));
+        var unitField = el("div", "field field-wide");
+        var unitLabel = el("label", null, "Truck / unit #");
+        unitLabel.htmlFor = p + "unit";
+        var unit = el("input");
+        unit.type = "text";
+        unit.id = unit.name = p + "unit";
+        unit.autocomplete = "off";
+        unitField.appendChild(unitLabel);
+        unitField.appendChild(unit);
+        slot.appendChild(unitField);
+
+        var typeField = el("div", "field field-wide");
+        var typeLabel = el("label", null, "Type of breakdown");
+        typeLabel.htmlFor = p + "type";
+        var type = el("select");
+        type.id = type.name = p + "type";
+        [""].concat(BREAKDOWN_TYPES).forEach(function (t) {
+            var opt = el("option", null, t || "Select…");
+            opt.value = t;
+            type.appendChild(opt);
+        });
+        typeField.appendChild(typeLabel);
+        typeField.appendChild(type);
+        slot.appendChild(typeField);
+
+        var otherField = el("div", "field field-wide");
+        var otherLabel = el("label", null, "What kind?");
+        otherLabel.htmlFor = p + "type-other";
+        var other = el("input");
+        other.type = "text";
+        other.id = other.name = p + "type-other";
+        other.autocomplete = "off";
+        otherField.appendChild(otherLabel);
+        otherField.appendChild(other);
+        slot.appendChild(otherField);
+        function syncOther() {
+            otherField.hidden = type.value !== "Other";
+            other.required = type.value === "Other";
+        }
+        type.addEventListener("change", syncOther);
+        syncOther();
+
+        slot.appendChild(textField(p + "resolution", "Resolution", true));
+    }
+
+    buildEntryGroup(document.getElementById("ra-breakdowns"), "brk", "Breakdowns", "breakdown", breakdownFields);
 
     /* ---------- Mapping Issues: the map ---------- */
 

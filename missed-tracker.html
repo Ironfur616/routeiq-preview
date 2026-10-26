@@ -100,6 +100,17 @@
                 </div>
 
                 <div class="field field-wide">
+                    <label for="mt-assigned">Assigned To</label>
+                    <div class="mt-assign-row" id="mt-assign-row">
+                        <select id="mt-assigned" name="assigned-to">
+                            <option value="manager">Route Manager</option>
+                            <option value="driver">Driver</option>
+                        </select>
+                        <input type="text" id="mt-assignee" name="assignee" list="dl-assignee" autocomplete="off" placeholder="Driver's name" aria-label="Driver's name" hidden>
+                    </div>
+                </div>
+
+                <div class="field field-wide">
                     <label for="mt-status">Status</label>
                     <select id="mt-status" name="status"></select>
                 </div>
@@ -115,6 +126,7 @@
             <datalist id="dl-driver"></datalist>
             <datalist id="dl-unit"></datalist>
             <datalist id="dl-city"></datalist>
+            <datalist id="dl-assignee"></datalist>
 
             <p class="mt-message" id="mt-message" role="status" aria-live="polite"></p>
             <div class="form-actions mt-dialog-actions">
@@ -132,7 +144,7 @@
                 <div class="mt-filters">
                     <div class="field">
                         <label for="mt-search">Search</label>
-                        <input type="search" id="mt-search" placeholder="Address, route, driver, notes" autocomplete="off">
+                        <input type="search" id="mt-search" placeholder="Address, route, driver, assigned, notes" autocomplete="off">
                     </div>
                     <div class="field">
                         <label for="mt-filter-status">Status</label>

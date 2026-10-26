@@ -1565,6 +1565,28 @@ body.shell {
     color: var(--on-accent);
 }
 
+/* Assigned to a driver: an outlined navy chip with the name */
+.mt-chip-assignee {
+    border-color: var(--fill-navy);
+    color: var(--heading);
+}
+
+/* Assigned To: the choice, and the driver's name beside it when it's a driver */
+.mt-assign-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.mt-assign-row > select {
+    flex: 0 1 12rem;
+}
+
+.mt-assign-row > input {
+    flex: 1 1 10rem;
+    min-width: 0;
+}
+
 .mt-entry-meta,
 .mt-entry-notes {
     margin: 0.5rem 0 0;

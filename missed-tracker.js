@@ -10,7 +10,10 @@
    completes older entries that are missing them.
 
    The list is in tiers: requests open under RCA investigation first (never archived, so they
-   aren't forgotten), then the other unresolved ones, then resolved; newest first in each. */
+   aren't forgotten), then the other unresolved ones, then resolved; newest first in each.
+
+   Assigned To: the route manager by default, or a driver by name (required then; names used
+   before and Route Sheets drivers are suggested). A driver's name shows on the collapsed card. */
 (function () {
     "use strict";
 
@@ -63,7 +66,9 @@
         unit: document.getElementById("mt-unit"),
         status: document.getElementById("mt-status"),
         notes: document.getElementById("mt-notes"),
-        city: document.getElementById("mt-city")
+        city: document.getElementById("mt-city"),
+        assignedTo: document.getElementById("mt-assigned"),
+        assignee: document.getElementById("mt-assignee")
     };
     var reasonsSelect = document.getElementById("mt-reasons");
     var reasonsCount = document.getElementById("mt-reasons-count");
@@ -136,6 +141,15 @@
         if (status === "resolved" && e.status !== "resolved") e.resolvedAt = Date.now();
         if (status !== "resolved") e.resolvedAt = null;
         e.status = status;
+    }
+
+    // Who's handling it: "manager" (also requests saved before this existed) or "driver"
+    function assignedToDriver(e) {
+        return e.assignedTo === "driver" && !!String(e.assignee || "").trim();
+    }
+
+    function assignedText(e) {
+        return assignedToDriver(e) ? e.assignee : "Route Manager";
     }
 
     function hasYellowTag(e) {
@@ -297,6 +311,18 @@
                     }
                 });
             });
+        var nameSeen = {};
+        var names = document.getElementById("dl-assignee");
+        names.textContent = "";
+        entries.map(function (e) { return assignedToDriver(e) ? e.assignee.trim() : ""; })
+            .concat(entries.map(function (e) { return (e.driver || "").trim(); }))
+            .concat(window.RouteLookup && RouteLookup.drivers ? RouteLookup.drivers() : [])
+            .forEach(function (n) {
+                // "Sam / Kim" (a split street) isn't one person
+                if (!n || n.indexOf("/") >= 0 || nameSeen[n.toLowerCase()]) return;
+                nameSeen[n.toLowerCase()] = true;
+                names.appendChild(el("option")).value = n;
+            });
         var townSeen = {};
         var towns = document.getElementById("dl-city");
         towns.textContent = "";
@@ -311,7 +337,7 @@
 
     function matchesSearch(e, term) {
         if (!term) return true;
-        return [e.address, e.city, e.route, e.driver, e.unit, e.notes, e.service].concat(e.reasons || []).join(" ")
+        return [e.address, e.city, e.route, e.driver, e.unit, e.notes, e.service, assignedToDriver(e) ? e.assignee : ""].concat(e.reasons || []).join(" ")
             .toLowerCase().indexOf(term) !== -1;
     }
 
@@ -382,6 +408,7 @@
             rcaFlag.appendChild(document.createTextNode("Under RCA Investigation"));
             flags.appendChild(rcaFlag);
         }
+        if (assignedToDriver(e)) flags.appendChild(el("span", "mt-chip mt-chip-assignee", "Assigned: " + e.assignee));
         if (e.contactedBoro) flags.appendChild(el("span", "mt-chip mt-chip-boro", "⚑ Boro / Twp contacted"));
         var times = counts[addressKey(e.address)];
         if (times > 1) flags.appendChild(el("span", "mt-chip mt-chip-repeat", times + " requests at this address"));
@@ -412,6 +439,7 @@
         if (e.driver) meta.push(e.driver);
         if (e.unit) meta.push("Unit " + e.unit);
         if (meta.length) details.appendChild(el("p", "mt-entry-meta", meta.join(" \u00B7 ")));
+        if (!assignedToDriver(e)) details.appendChild(el("p", "mt-entry-meta", "Assigned to Route Manager"));
         if (e.notes) details.appendChild(el("p", "mt-entry-notes", e.notes));
 
         var stamps = [];
@@ -572,9 +600,28 @@
             unit: fields.unit.value.trim(),
             status: fields.status.value,
             notes: fields.notes.value.trim(),
-            city: fields.city.value.trim()
+            city: fields.city.value.trim(),
+            assignedTo: fields.assignedTo.value === "driver" ? "driver" : "manager",
+            assignee: fields.assignedTo.value === "driver" ? fields.assignee.value.trim().replace(/\s+/g, " ") : ""
         };
     }
+
+    // Driver: the name box shows and must be filled in (it starts with the route's driver, if any)
+    function syncAssign() {
+        var driver = fields.assignedTo.value === "driver";
+        assignRow.classList.toggle("is-driver", driver);
+        fields.assignee.hidden = !driver;
+        fields.assignee.required = driver;
+        if (driver && !fields.assignee.value.trim()) {
+            var routeDriver = fields.driver.value.trim();
+            if (routeDriver && routeDriver.indexOf("/") < 0) fields.assignee.value = routeDriver;
+        }
+    }
+    var assignRow = document.getElementById("mt-assign-row");
+    fields.assignedTo.addEventListener("change", function () {
+        syncAssign();
+        if (fields.assignedTo.value === "driver") fields.assignee.focus();
+    });
 
     // After saving, the day's route/driver/unit stay filled in: a manager usually logs several
     // misses from the same route in a row. Only the parts that differ per stop are cleared.
@@ -592,6 +639,9 @@
         if (keep.city) fields.city.value = keep.city;
         fields.service.value = keep.service || SERVICES[0];
         fields.status.value = "open";
+        fields.assignedTo.value = "manager";
+        fields.assignee.value = "";
+        syncAssign();
         updateReasonsCount();
         reasonsError.hidden = true;
         updateAddressHint();
@@ -603,6 +653,8 @@
         if (!entry) return;
         editingId = id;
         Object.keys(fields).forEach(function (k) { fields[k].value = entry[k] || ""; });
+        fields.assignedTo.value = assignedToDriver(entry) ? "driver" : "manager";
+        syncAssign();
         routeFill.editing(entry);
         setCheckedReasons(entry.reasons);
         updateReasonsCount();
@@ -645,6 +697,10 @@
         if (!data.reasons.length) {
             reasonsError.hidden = false;
             reasonsSelect.focus();
+            return;
+        }
+        if (data.assignedTo === "driver" && !data.assignee) {
+            fields.assignee.focus();
             return;
         }
         var list = load();
@@ -767,10 +823,10 @@
         var entries = load().sort(newest);
         var counts = addressCounts(entries);
         var rows = [["Date", "Route", "Address", "City", "Service", "Reasons", "Driver", "Unit", "Status",
-            "Contacted Boro / Twp", "Requests at address", "Added At", "Resolved At", "Notes"]];
+            "Contacted Boro / Twp", "Assigned To", "Requests at address", "Added At", "Resolved At", "Notes"]];
         entries.forEach(function (e) {
             rows.push([e.date, e.route, e.address, e.city, e.service, (e.reasons || []).join("; "), e.driver, e.unit,
-                labelFor(STATUSES, e.status), e.contactedBoro ? "Yes" : "No", counts[addressKey(e.address)],
+                labelFor(STATUSES, e.status), e.contactedBoro ? "Yes" : "No", assignedText(e), counts[addressKey(e.address)],
                 e.created ? prettyStamp(e.created) : "", e.status === "resolved" && e.resolvedAt ? prettyStamp(e.resolvedAt) : "",
                 e.notes]);
         });

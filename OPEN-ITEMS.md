@@ -30,7 +30,7 @@ From the first road test of Navigate on M-1-2 and a round of general improvement
 8. [x] **Service Requests sort in tiers:** *(done 2026-10-25)* open under RCA pinned to the top, then open, then
        resolved; the chosen sort applies within each tier. A grouped address counts as open if
        any of its requests is, and goes to the RCA tier if any is open under RCA.
-9. [ ] **"Assigned To" on Service Requests:** defaults to Route Manager; choosing Driver makes a
+9. [x] **"Assigned To" on Service Requests:** *(done 2026-10-25)* defaults to Route Manager; choosing Driver makes a
        name box required. Names already used are suggested as you type, and the driver shows on
        the collapsed card.
 10. [ ] **Repeat addresses group into one card:** the newest request on top with its pills, then a

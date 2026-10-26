@@ -7,8 +7,8 @@ each section. When an item is done, move it to **Done** at the bottom with the d
 
 1. [ ] **Print areas:** drag one or more boxes (e.g. one per town); each prints as its own 11x17
        sheet, with an optional overview inset. Suggests boxes around clusters of highlighted
-       streets to adjust. Open question: were the "200+ pages" sheets of paper (a bug) or the
-       tile download count?
+       streets to adjust. The "200+ pages" was the print screen offering 200+ sheets for a spread-out route: fixed
+       2026-10-25 (empty sheets left out, plus "1 sheet, whole route"). Boxes are still to build.
 2. [ ] **Move GPS points by hand:** a Move GPS Points mode; dots show when zoomed in, drop snaps
        to the nearest street (hold to place freely), Undo; order and arrows recalculate. Open
        question: also "Snap a section" (box drifted points, pick their street)?

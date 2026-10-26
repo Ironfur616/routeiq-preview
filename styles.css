@@ -4691,6 +4691,15 @@ label.cp-house-row {
     background-color: #9a3412;
 }
 
+/* Print choices: up to three, wrapping on a phone */
+.mlv-print-choices {
+    flex-wrap: wrap;
+}
+
+.mlv-print-choices > button[hidden] {
+    display: none;
+}
+
 /* Backing up next: amber, a safety moment */
 .mlv-nav-banner.is-backup {
     background-color: #b45309;

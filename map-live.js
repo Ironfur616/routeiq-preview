@@ -2754,7 +2754,9 @@
        a 1584 x 900 pixel picture (the page's map area at 96 dpi, the size OSM's labels are made
        for), laid in the house format: slim header (route, label, sheet; logo at the right), the
        map, a legend, and the credit OSM requires. A route too big for one sheet is cut into as
-       many as it needs, overlapping a little (see planSheets for the zoom). Never names a
+       many as it needs, overlapping a little (see planSheets for the zoom), leaving out sheets
+       with no route on them (a route in two towns doesn't print the country between). It can
+       also go on one sheet, zoomed out as far as that takes. Never names a
        driver: maps outlast whoever drives the route. */
 
     var SHEET_W = 1584, SHEET_H = 900, SHEET_PAD = 48, SHEET_OVERLAP = 64;
@@ -2807,12 +2809,55 @@
         var gridH = plan.rows * SHEET_H - (plan.rows - 1) * SHEET_OVERLAP;
         var x0 = plan.minX - SHEET_PAD - (gridW - plan.w) / 2, y0 = plan.minY - SHEET_PAD - (gridH - plan.h) / 2;
         plan.sheets = [];
+        var lines = contentLines(src).map(function (g) {
+            return g.map(function (p) { var q = crs.latLngToPoint(L.latLng(p[0], p[1]), z); return [q.x, q.y]; });
+        });
         for (var r = 0; r < plan.rows; r++) {
             for (var c = 0; c < plan.cols; c++) {
-                plan.sheets.push({ x: Math.round(x0 + c * (SHEET_W - SHEET_OVERLAP)), y: Math.round(y0 + r * (SHEET_H - SHEET_OVERLAP)) });
+                var sheet = { x: Math.round(x0 + c * (SHEET_W - SHEET_OVERLAP)), y: Math.round(y0 + r * (SHEET_H - SHEET_OVERLAP)) };
+                // Inside the overlap only counts on the neighbor, so a sliver doesn't earn a sheet
+                var m = SHEET_OVERLAP;
+                var box = [sheet.x + m, sheet.y + m, sheet.x + SHEET_W - m, sheet.y + SHEET_H - m];
+                if (plan.cols * plan.rows === 1 || lines.some(function (g) { return lineHitsBox(g, box); })) plan.sheets.push(sheet);
             }
         }
         return plan;
+    }
+
+    // The zoom (16 down to 10) that fits everything on one sheet
+    function fitZoom(src) {
+        for (var z = 16; z > 10; z--) {
+            var plan = planSheets(src, z);
+            if (plan.cols * plan.rows === 1) return z;
+        }
+        return 10;
+    }
+
+    function contentLines(src) {
+        var lines = [];
+        Object.keys(src.blocks).forEach(function (id) { lines.push(src.blocks[id].g); });
+        src.strokes.forEach(function (s) { lines.push(s.g); });
+        if (src.show && src.show.markers) [src.start, src.end].forEach(function (p) { if (p) lines.push([p]); });
+        return lines;
+    }
+
+    // Whether a line (points in pixels) crosses or touches a box [x1, y1, x2, y2]
+    function lineHitsBox(g, b) {
+        function inside(p) { return p[0] >= b[0] && p[0] <= b[2] && p[1] >= b[1] && p[1] <= b[3]; }
+        if (g.length === 1) return inside(g[0]);
+        for (var i = 1; i < g.length; i++) {
+            var a = g[i - 1], d = [g[i][0] - a[0], g[i][1] - a[1]], t0 = 0, t1 = 1, ok = true;
+            // Liang-Barsky: clip the segment to the box
+            [[-d[0], a[0] - b[0]], [d[0], b[2] - a[0]], [-d[1], a[1] - b[1]], [d[1], b[3] - a[1]]].forEach(function (pq) {
+                if (!ok) return;
+                if (pq[0] === 0) { if (pq[1] < 0) ok = false; return; }
+                var t = pq[1] / pq[0];
+                if (pq[0] < 0) t0 = Math.max(t0, t); else t1 = Math.min(t1, t);
+                if (t0 > t1) ok = false;
+            });
+            if (ok) return true;
+        }
+        return false;
     }
 
     function tileImage(z, x, y) {
@@ -3053,11 +3098,15 @@
         return n + " sheet" + (n === 1 ? "" : "s") + ", " + how;
     }
 
-    function askSheets(far, near) {
+    function askSheets(whole, far, near) {
         return new Promise(function (resolve, reject) {
+            var wholeBtn = document.getElementById("mlv-print-whole");
+            wholeBtn.hidden = !whole;
+            wholeBtn.textContent = "1 sheet, whole route" + (whole && whole.z < 15 ? " (smaller streets may lose their names)" : "");
             document.getElementById("mlv-print-far").textContent = sheetsText(far.sheets.length, "zoomed out");
             document.getElementById("mlv-print-near").textContent = sheetsText(near.sheets.length, "closer in");
-            printChoice = { far: far, near: near, resolve: resolve, reject: reject };
+            document.getElementById("mlv-print-near").hidden = near.sheets.length === far.sheets.length;
+            printChoice = { whole: whole, far: far, near: near, resolve: resolve, reject: reject };
             if (printDialog) printDialog.open();
             else printDialogEl.showModal();
         });
@@ -3073,6 +3122,7 @@
         else c.reject({ cancelled: true });
     }
 
+    document.getElementById("mlv-print-whole").addEventListener("click", function () { choosePrint("whole"); });
     document.getElementById("mlv-print-far").addEventListener("click", function () { choosePrint("far"); });
     document.getElementById("mlv-print-near").addEventListener("click", function () { choosePrint("near"); });
     // Closed any other way (X, Escape): nothing prints
@@ -3097,9 +3147,10 @@
             var near = planSheets(src, 17);
             if (!near) throw { message: "Nothing is highlighted on this map yet." };
             var far = planSheets(src, 16);
-            // Fits close up, or zooming out wouldn't save a sheet: no need to ask
-            if (near.sheets.length === 1 || far.sheets.length === near.sheets.length) return [src, near];
-            return askSheets(far, near).then(function (plan) { return [src, plan]; });
+            // Fits close up: no need to ask
+            if (near.sheets.length === 1) return [src, near];
+            var whole = far.sheets.length > 1 ? planSheets(src, fitZoom(src)) : null;
+            return askSheets(whole, far, near).then(function (plan) { return [src, plan]; });
         }).then(function (picked) {
             var src = picked[0], plan = picked[1];
             var images = [];

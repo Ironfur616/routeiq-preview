@@ -14,9 +14,9 @@ From the first road test of Navigate on M-1-2 and a round of general improvement
        moves forward, a detour keeps the target ("Return to …"), and skipping ahead on purpose
        still follows after a few seconds. Test as one chain: G Alley, side-street turnaround,
        back on route.
-2. [ ] **Turn off pull-down-to-refresh** everywhere, so a stray swipe can't wipe a half-filled
+2. [x] **Turn off pull-down-to-refresh** *(done 2026-10-25)* everywhere, so a stray swipe can't wipe a half-filled
        form. Updates still come by closing and reopening the app.
-3. [ ] **Navigation voice starts on**; mute lasts only until the next Navigate.
+3. [x] **Navigation voice starts on** *(done 2026-10-25)*; mute lasts only until the next Navigate.
 4. [ ] **"Back up" instead of "Turn around"** by default, spoken and with an amber banner and a
        backing icon. In Edit Map a back-up spot can be switched to a real turnaround
        (cul-de-sac / wide street); saved with the map.

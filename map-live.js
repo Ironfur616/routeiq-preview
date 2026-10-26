@@ -1943,7 +1943,7 @@
        jump of more than one block must hold for two fixes, and one past the look-ahead for
        SKIP_S seconds (a street skipped on purpose). Off the route for a while, it says to return
        to the street it was on and keeps the turn it was working toward. Voice reads
-       each turn once well ahead and again close up (off by default). The screen is kept on, and
+       each turn once well ahead and again close up (on each time Navigate starts). The screen is kept on, and
        Follow Me keeps the truck centered until the map is moved by hand. */
 
     var FT_PER_M = 3.28084;
@@ -1961,7 +1961,7 @@
     var navFollowBtn = document.getElementById("mlv-nav-follow");
     var navVoiceBtn = document.getElementById("mlv-nav-voice");
     var nav = null;
-    var navVoiceOn = false; // remembered for the session
+    var navVoiceOn = true; // on each time Navigate starts; muting lasts until then
 
     var TURN_ICONS = { straight: "↑", slightLeft: "↖", slightRight: "↗", left: "←", right: "→", uturn: "↶", goto: "➜", end: "⚑", none: "•" };
 
@@ -2341,10 +2341,13 @@
         syncExtras();
         syncStreets();
         setFollow(true);
+        navVoiceOn = true;
         navVoiceBtn.setAttribute("aria-pressed", String(navVoiceOn));
         navVoiceBtn.textContent = "Voice: " + (navVoiceOn ? "On" : "Off");
         setBanner(TURN_ICONS.none, "Finding your location…", "");
         say(nav.plan ? nav.plan.steps.length + " steps on this route." : "Showing your location.");
+        // Spoken now, while the Navigate tap still counts, so the tablet lets later prompts through
+        speak("Starting navigation.");
         keepAwake();
         nav.watch = navigator.geolocation.watchPosition(onFix, function (err) {
             if (!nav) return;

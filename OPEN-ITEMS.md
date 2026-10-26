@@ -77,6 +77,11 @@ each section. When an item is done, move it to **Done** at the bottom with the d
 
 ## Done
 
+- 2026-10-25: Menu reorganized (KPI, Route Management with Observations / RCA / Route Audit, Services,
+  Routing, Safety); app named Route IQ; repo made private (GitHub Pro); firebase-integration brought
+  up to date with main. Service Requests: Open cards light red when collapsed, bulk pickups at the
+  same address shown on the card, MSW / RCY reasons split with trash / recycle icons on the pills
+  and beside Resolved.
 - 2026-10-25: Street notes (Edit Map → ⋯ → Street Note): a bubble pointing at the street on the map
   and on prints, and a line in navigation's banner (not spoken).
 - 2026-10-25: Blue is "Back up" (fixed legend; navigation backs up on blue streets and pulls forward

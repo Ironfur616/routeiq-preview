@@ -246,6 +246,8 @@
         (m.blocks || []).forEach(function (b) {
             var copy = { c: b.c, n: b.n || "", g: b.g };
             if (b.d) copy.d = b.d;
+            if (b.ob) copy.ob = b.ob;
+            if (b.reach) copy.reach = b.reach;
             if (b.nm) copy.nm = 1;
             if (b.note) copy.note = b.note;
             if (b.noteAt) copy.noteAt = b.noteAt;
@@ -599,6 +601,8 @@
             var nb = Object.assign({}, b);
             delete nb.d;
             delete nb.t;
+            delete nb.ob;
+            delete nb.reach;
             setLine(draft, id, nb);
         });
         lines = routeLines(draft);
@@ -644,10 +648,10 @@
                 if (!sl) continue;
                 var dot = (v[0] * sx + v[1] * sy) / sl;
                 if (Math.abs(dot) <= AGREE) continue;
-                if (!pick || best < pick.d) pick = { sh: sh, d: best, sign: dot > 0 ? 1 : -1 };
+                if (!pick || best < pick.d) pick = { sh: sh, d: best, sign: dot > 0 ? 1 : -1, along: along };
             }
             if (pick) {
-                pick.sh.votes.push({ t: T[k], sign: pick.sign, w: W[k] });
+                pick.sh.votes.push({ t: T[k], sign: pick.sign, w: W[k], along: pick.along });
                 seq.push({ sh: pick.sh, sign: pick.sign, t: T[k] });
             }
         }
@@ -664,7 +668,8 @@
             var path = shortestPath(adj, x.sign > 0 ? x.sh.b : x.sh.a, y.sign > 0 ? y.sh.a : y.sh.b, PATH_MAX_M);
             if (!path) continue;
             path.forEach(function (e, i) {
-                e.sh.votes.push({ t: x.t + (y.t - x.t) * (i + 1) / (path.length + 1), sign: e.sign, w: W_PATH });
+                // Driven end to end, so it reached the far end
+                e.sh.votes.push({ t: x.t + (y.t - x.t) * (i + 1) / (path.length + 1), sign: e.sign, w: W_PATH, along: e.sign > 0 ? e.sh.len : 0 });
             });
         }
         shapes.forEach(function (sh) { sh.votes.sort(function (u, w) { return u.t - w.t; }); });
@@ -684,19 +689,46 @@
             var passes = [], pass = null;
             sh.votes.forEach(function (vote) {
                 if (!pass || vote.t - pass.last > PASS_GAP_S) {
-                    pass = { start: vote.t, last: vote.t, w: 0 };
+                    pass = { start: vote.t, last: vote.t, w: 0, votes: [] };
                     passes.push(pass);
                 }
                 pass.last = vote.t;
                 pass.w += vote.w;
+                pass.votes.push(vote);
             });
             var main = null;
             passes.forEach(function (ps) { if (!main || ps.w > main.w) main = ps; });
             var nb = Object.assign({}, lines[sh.id]);
             if (dir) nb.d = dir; else delete nb.d;
             if (dir && main) nb.t = Math.round(main.start); else delete nb.t;
+            // In and back out in one visit (a turnaround, partway or at the far end): ob is the way
+            // in, reach how far in it went (left out when it's the whole block)
+            delete nb.ob;
+            delete nb.reach;
+            var ob = main && outAndBack(main.votes);
+            if (ob) {
+                var reach = ob > 0 ? Math.max.apply(null, main.votes.filter(function (v) { return v.sign > 0; }).map(function (v) { return v.along; }))
+                    : sh.len - Math.min.apply(null, main.votes.filter(function (v) { return v.sign < 0; }).map(function (v) { return v.along; }));
+                nb.d = 2;
+                nb.ob = ob;
+                if (reach < sh.len - END_M - 5) nb.reach = Math.max(10, Math.round(reach));
+            }
             setLine(draft, sh.id, nb);
         });
+    }
+
+    // A visit that goes one way and then mostly the other: the way in (1 or -1), else 0
+    var OB_SHARE = 0.7;
+    function outAndBack(votes) {
+        if (votes.length < 4) return 0;
+        function lean(list) {
+            var plus = 0, all = 0;
+            list.forEach(function (v) { all += v.w; if (v.sign > 0) plus += v.w; });
+            if (!all) return 0;
+            return plus / all >= OB_SHARE ? 1 : (all - plus) / all >= OB_SHARE ? -1 : 0;
+        }
+        var n = votes.length, first = lean(votes.slice(0, Math.ceil(n * 0.4))), last = lean(votes.slice(Math.floor(n * 0.6)));
+        return first && last === -first ? first : 0;
     }
 
     function directionOf(b) {
@@ -1205,6 +1237,17 @@
         requestAnimationFrame(function () { map.invalidateSize(); });
     }
 
+    // A map published before the app learned something new about reading its trail (out-and-back
+    // turnarounds, 2026-10-26) is read again when it's edited; a change makes it a draft to publish
+    function recheckDirections() {
+        if (!(ed.draft.trail || []).length) return;
+        var before = JSON.stringify([ed.draft.blocks, ed.draft.strokes]);
+        computeDirections(ed.draft);
+        if (JSON.stringify([ed.draft.blocks, ed.draft.strokes]) === before) return;
+        changed();
+        say("This map's trail was read again with the latest navigation rules. Publish to keep it.");
+    }
+
     function startEditing() {
         ed.editing = true;
         viewTools.hidden = true;
@@ -1215,6 +1258,7 @@
         var highlighted = Object.keys(ed.draft.blocks).length > 0 || ed.draft.strokes.length > 0;
         showTrail(ed.trailChoice != null ? ed.trailChoice : !highlighted);
         refreshStatus();
+        recheckDirections();
         loadStreets();
         requestAnimationFrame(function () { map.invalidateSize(); });
     }
@@ -2322,6 +2366,8 @@
             if (b.note && b.noteAt) out.noteAt = b.noteAt;
             if (b.de) out.de = b.de;
             if (b.d) out.d = b.d;
+            if (b.ob) out.ob = b.ob;
+            if (b.reach) out.reach = b.reach;
             if (b.dm != null) out.dm = b.dm;
             if (b.t != null) out.t = b.t;
             out.g = b.g;
@@ -2334,6 +2380,8 @@
             if (s.note) out.note = s.note;
             if (s.note && s.noteAt) out.noteAt = s.noteAt;
             if (s.d) out.d = s.d;
+            if (s.ob) out.ob = s.ob;
+            if (s.reach) out.reach = s.reach;
             if (s.t != null) out.t = s.t;
             out.g = s.g;
             return "    " + JSON.stringify(out);
@@ -2691,18 +2739,41 @@
     function spliceIntoTrail(path, what) {
         var trail = ed.draft.trail || [];
         var xy = localXY(path[0][0]);
-        function nearestIndex(pt, from) {
-            var P = xy(pt), best = -1, bestD = SPLICE_NEAR_M;
-            for (var i = from; i < trail.length; i++) {
-                var Q = xy(trail[i]), d = Math.hypot(P[0] - Q[0], P[1] - Q[1]);
-                if (d < bestD) { bestD = d; best = i; }
+        // Every time the trail passes near a point: the nearest trail point of each pass by it
+        function visits(pt) {
+            var P = xy(pt), out = [], best = -1, bestD = Infinity;
+            for (var i = 0; i <= trail.length; i++) {
+                var d = i < trail.length ? Math.hypot(P[0] - xy(trail[i])[0], P[1] - xy(trail[i])[1]) : Infinity;
+                if (d <= SPLICE_NEAR_M) {
+                    if (d < bestD) { bestD = d; best = i; }
+                } else if (best >= 0) {
+                    out.push(best);
+                    best = -1;
+                    bestD = Infinity;
+                }
             }
-            return best;
+            return out;
         }
         // Where the drawing's start and end are on the trail, in either order (a drawing can run
-        // against the way the truck went that day); what's between them is replaced
-        var iS = trail.length ? nearestIndex(path[0], 0) : -1;
-        var iE = trail.length ? nearestIndex(path[path.length - 1], 0) : -1;
+        // against the way the truck went that day); what's between them is replaced. A route passes
+        // the same corners many times, so of all the passes by its start and end, the pair whose
+        // stretch of trail is closest in length to the drawing is the visit that was redrawn.
+        var cum = [0];
+        for (var c = 1; c < trail.length; c++) {
+            var a1 = xy(trail[c - 1]), b1 = xy(trail[c]);
+            cum.push(cum[c - 1] + Math.hypot(b1[0] - a1[0], b1[1] - a1[1]));
+        }
+        var drawLen = lengths(path.map(xy));
+        drawLen = drawLen[drawLen.length - 1];
+        var fromS = trail.length ? visits(path[0]) : [], fromE = trail.length ? visits(path[path.length - 1]) : [];
+        var iS = fromS.length ? fromS[0] : -1, iE = fromE.length ? fromE[0] : -1, bestFit = Infinity;
+        fromS.forEach(function (s) {
+            fromE.forEach(function (e) {
+                if (s === e) return;
+                var fit = Math.abs(Math.abs(cum[e] - cum[s]) - drawLen);
+                if (fit < bestFit) { bestFit = fit; iS = s; iE = e; }
+            });
+        });
         var next, how;
         if (iS < 0 && iE < 0) {
             // Nowhere near the recorded trail (or there's none): the drawing is the trail
@@ -2887,8 +2958,29 @@
                 addLeg(e.sh.id, vg, true);
             });
         }
+        // A line cut off m meters from its start
+        function cutAt(g, m) {
+            var G = g.map(xy), cum = lengths(G), out = [g[0]];
+            for (var j = 1; j < g.length; j++) {
+                if (cum[j] < m) { out.push(g[j]); continue; }
+                var f = (m - cum[j - 1]) / ((cum[j] - cum[j - 1]) || 1);
+                out.push([round5(g[j - 1][0] + f * (g[j][0] - g[j - 1][0])), round5(g[j - 1][1] + f * (g[j][1] - g[j - 1][1]))]);
+                break;
+            }
+            return out;
+        }
         ids.forEach(function (id) {
             var b = lines[id], g = b.g.slice(), dir = directionOf(b);
+            if (b.ob && passable(b)) {
+                // In and back out the same way: two legs, reversing where the truck turned
+                var go = b.ob < 0 ? g.reverse() : g;
+                if (b.reach) go = cutAt(go, b.reach);
+                goTo(go);
+                addLeg(id, go, false);
+                addLeg(id, go.slice().reverse(), true);
+                legs[legs.length - 1].obKey = "ob:" + id;
+                return;
+            }
             if (dir === -1) g.reverse();
             // Driven both ways: start from whichever end is nearer where the last block ended
             else if (dir === 2 && prevEnd) {
@@ -2949,7 +3041,7 @@
                     : /Left|left/.test(toward) ? "on the left" : "on the right";
             }
             // Reversing on the route is backing up, unless that spot is marked a turnaround
-            var at = nodeKey(leg.g[0]);
+            var at = leg.obKey || nodeKey(leg.g[0]);
             if (gap < 60 && turn === "uturn" && !(draft.turnarounds || {})[at]) turn = backsIn(i - 1) ? "pullout" : "backup";
             // Reversing while on a blue street: it was backing, so now it pulls forward
             var blueTurn = gap < 60 && turn === "backup" && prev.c === "b" && leg.c === "b" && !backsIn(i - 1);

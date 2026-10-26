@@ -1178,14 +1178,20 @@
             ensureStrokeIds(ed.draft);
             if (ed.draft.show.markers && !ed.draft.start) autoEnds(ed.draft);
             titleEl.textContent = title(ed.route, ed.draft.label);
+            // The map needs its view before anything is drawn on it (a moved note's leader line
+            // can't be laid out without one, and opening stopped there)
+            map.invalidateSize();
+            fitRoute();
             syncBlocks();
             syncStrokes();
             syncExtras();
             drawTrail();
-            map.invalidateSize();
-            fitRoute();
             if ((state.draft && !state.draft.published) || options.edit) startEditing();
             else setView();
+        }).catch(function (err) {
+            // Never stuck on "Loading…": say what went wrong, so it can be reported
+            console.error(err);
+            if (token === openToken) say("This map couldn't open: " + (err && err.message ? err.message : err) + ". Close and try again, and report this message.");
         });
     }
 

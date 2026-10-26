@@ -13,7 +13,7 @@
    Investigation) with their reasons; closed RCA cases with reason and outcome. Requests saved
    with the older combined "Trash / RCY ..." wording count for both MSW and RCY.
 
-   Mapping Issues: route map accurate; new customers added (Yes asks how many and the impact
+   Mapping Issues: route map accurate (No asks what's wrong); new customers added (Yes asks how many and the impact
    on the route, with the New Customers log's count for the route as a cross-check). */
 (function () {
     "use strict";
@@ -323,6 +323,22 @@
             recapEl.appendChild(closedList);
         }
     }
+
+    /* ---------- Mapping Issues: the map ---------- */
+
+    var mapWrongField = document.getElementById("ra-map-wrong-field");
+    var mapWrong = document.getElementById("ra-map-wrong");
+
+    function syncMapWrong() {
+        var no = !!document.querySelector('input[name="ra-map-accurate"][value="no"]:checked');
+        mapWrongField.hidden = !no;
+        mapWrong.required = no;
+    }
+
+    document.querySelectorAll('input[name="ra-map-accurate"]').forEach(function (r) {
+        r.addEventListener("change", syncMapWrong);
+    });
+    syncMapWrong();
 
     /* ---------- Mapping Issues: new customers ---------- */
 

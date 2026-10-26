@@ -3,11 +3,22 @@
 
    General Information: picking a route from Route Sheets fills in its Area and Driver (unless
    they were typed by hand); Partial asks why; the Route Manager is remembered for the next
-   audit. */
+   audit.
+
+   Recap of Service Issues: worked out, not filled in. From the Service Requests log
+   (fleetMgrMissed) and the RCA tracker (fleetMgrRCA), for the audit's route, counting back
+   from the audit's date: MSW / RCY not out, yellow tags and repeat addresses over 30 / 60 / 90
+   days; MSW / RCY missed over 30; all issues over 7 / 30 / 60 / 90 and their reasons over 90
+   (charts); open RCA investigations (RCA cases not resolved, and requests Under RCA
+   Investigation) with their reasons; closed RCA cases with reason and outcome. Requests saved
+   with the older combined "Trash / RCY ..." wording count for both MSW and RCY. */
 (function () {
     "use strict";
 
     var MANAGER_KEY = "fleetMgrAuditManager";
+    var REQUESTS_KEY = "fleetMgrMissed";
+    var RCA_KEY = "fleetMgrRCA";
+    var YELLOW_TAG = "Customer issued a yellow tag";
 
     var date = document.getElementById("ra-date");
     var route = document.getElementById("ra-route");
@@ -18,6 +29,7 @@
     var partialField = document.getElementById("ra-partial-field");
     var partialWhy = document.getElementById("ra-partial-why");
     var routesList = document.getElementById("ra-routes");
+    var recapEl = document.getElementById("ra-recap");
 
     function pad(n) {
         return n < 10 ? "0" + n : String(n);
@@ -96,5 +108,227 @@
         try { localStorage.setItem(MANAGER_KEY, manager.value.trim()); } catch (e) { /* storage unavailable */ }
     });
 
+    /* ---------- Recap of Service Issues ---------- */
+
+    function el(tag, className, text) {
+        var node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text != null) node.textContent = text;
+        return node;
+    }
+
+    function loadList(key) {
+        try {
+            var data = JSON.parse(localStorage.getItem(key) || "[]");
+            return Array.isArray(data) ? data.filter(function (x) { return x && x.id; }) : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function dateString(d) {
+        return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+    }
+
+    function prettyDate(value) {
+        var p = String(value).split("-");
+        if (p.length !== 3) return value;
+        return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+    }
+
+    // The first day of the last n days up to the audit date (the audit date is day 1)
+    function windowStart(anchor, n) {
+        var p = anchor.split("-");
+        return dateString(new Date(+p[0], +p[1] - 1, +p[2] - (n - 1)));
+    }
+
+    // A request's route can name several ("12 / 9") for a street split between routes
+    function onRoute(value, key) {
+        return String(value || "").split("/").some(function (part) { return part.trim().toLowerCase() === key; });
+    }
+
+    // The same reading of an address as Service Requests ("Ave" = "Avenue", case and dots ignored)
+    var SUFFIXES = { street: "st", avenue: "ave", road: "rd", drive: "dr", lane: "ln", court: "ct",
+        boulevard: "blvd", place: "pl", circle: "cir", terrace: "ter", highway: "hwy" };
+    function addressKey(text) {
+        return String(text || "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(Boolean)
+            .map(function (w) { return SUFFIXES[w] || w; }).join(" ");
+    }
+
+    function has(e, test) {
+        return (e.reasons || []).some(test);
+    }
+    function mswNotOut(r) { return r === "MSW not out" || r === "Trash / RCY not out"; }
+    function rcyNotOut(r) { return r === "RCY not out" || r === "Trash / RCY not out"; }
+
+    function repeatAddresses(list) {
+        var counts = {};
+        list.forEach(function (e) { var k = addressKey(e.address); if (k) counts[k] = (counts[k] || 0) + 1; });
+        return Object.keys(counts).filter(function (k) { return counts[k] > 1; }).length;
+    }
+
+    function wentToRca(e) {
+        return e.status === "rca" || !!e.rcaAt || e.statusBeforeResolved === "rca";
+    }
+
+    // Vertical bars, one per label, with the count on top
+    function columnChart(items, label) {
+        var max = Math.max.apply(null, items.map(function (i) { return i.value; }).concat([1]));
+        var chart = el("div", "ra-columns");
+        chart.setAttribute("role", "img");
+        chart.setAttribute("aria-label", label + ": " + items.map(function (i) { return i.name + " " + i.value; }).join(", "));
+        items.forEach(function (i) {
+            var col = el("div", "ra-column");
+            col.appendChild(el("span", "ra-column-value", String(i.value)));
+            var bar = el("span", "ra-column-bar");
+            bar.style.height = Math.round(100 * i.value / max) + "%";
+            var track = el("span", "ra-column-track");
+            track.appendChild(bar);
+            col.appendChild(track);
+            col.appendChild(el("span", "ra-column-name", i.name));
+            chart.appendChild(col);
+        });
+        return chart;
+    }
+
+    // Horizontal bars, largest first, with the count at the tip
+    function barChart(items) {
+        var max = Math.max.apply(null, items.map(function (i) { return i.value; }).concat([1]));
+        var list = el("ol", "ra-bars");
+        items.forEach(function (i) {
+            var li = el("li");
+            li.appendChild(el("span", "ra-bar-name", i.name));
+            var track = el("span", "ra-bar-track");
+            var bar = el("span", "ra-bar");
+            bar.style.width = Math.max(2, Math.round(100 * i.value / max)) + "%";
+            track.appendChild(bar);
+            track.appendChild(el("span", "ra-bar-value", String(i.value)));
+            li.appendChild(track);
+            list.appendChild(li);
+        });
+        return list;
+    }
+
+    function heading(text) {
+        return el("h3", "ra-recap-title", text);
+    }
+
+    function renderRecap() {
+        recapEl.textContent = "";
+        var key = route.value.trim().toLowerCase();
+        if (!key) {
+            recapEl.appendChild(el("p", "mt-hint", "Pick a route above to see its service issues."));
+            return;
+        }
+        var anchor = date.value || dateString(new Date());
+        var requests = loadList(REQUESTS_KEY).filter(function (e) { return onRoute(e.route, key) && e.date && e.date <= anchor; });
+        function within(n) {
+            var from = windowStart(anchor, n);
+            return requests.filter(function (e) { return e.date >= from; });
+        }
+        var w = { 7: within(7), 30: within(30), 60: within(60), 90: within(90) };
+
+        recapEl.appendChild(el("p", "ra-recap-note", "Route " + route.value.trim() + ", counting back from " + prettyDate(anchor) +
+            ". From Service Requests and the RCA tracker."));
+
+        // 30 / 60 / 90 day counts
+        var table = el("table", "ra-table");
+        var thead = el("thead"), hr = el("tr");
+        ["", "Last 30 days", "Last 60 days", "Last 90 days"].forEach(function (t) { hr.appendChild(el("th", null, t)); });
+        thead.appendChild(hr);
+        table.appendChild(thead);
+        var tbody = el("tbody");
+        [
+            ["MSW not out for collection", function (l) { return l.filter(function (e) { return has(e, mswNotOut); }).length; }],
+            ["RCY not out for collection", function (l) { return l.filter(function (e) { return has(e, rcyNotOut); }).length; }],
+            ["Yellow tags issued", function (l) { return l.filter(function (e) { return has(e, function (r) { return r === YELLOW_TAG; }); }).length; }],
+            ["Repeat addresses", repeatAddresses]
+        ].forEach(function (row) {
+            var tr = el("tr");
+            tr.appendChild(el("th", null, row[0]));
+            [30, 60, 90].forEach(function (n) { tr.appendChild(el("td", null, String(row[1](w[n])))); });
+            tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+        recapEl.appendChild(table);
+
+        // Missed collections, last 30 days
+        recapEl.appendChild(heading("Missed collections, last 30 days"));
+        var missed = el("div", "ra-stats");
+        [["MSW", "MSW missed"], ["RCY", "RCY missed"]].forEach(function (pair) {
+            var stat = el("div", "ra-stat");
+            stat.appendChild(el("span", "ra-stat-num", String(w[30].filter(function (e) { return has(e, function (r) { return r === pair[1]; }); }).length)));
+            stat.appendChild(el("span", "ra-stat-label", pair[0] + " missed"));
+            missed.appendChild(stat);
+        });
+        recapEl.appendChild(missed);
+
+        // All service issues over time
+        recapEl.appendChild(heading("Service issues (all)"));
+        recapEl.appendChild(columnChart([7, 30, 60, 90].map(function (n) { return { name: "Last " + n + " days", value: w[n].length }; }), "Service issues"));
+
+        // Reasons, last 90 days
+        recapEl.appendChild(heading("Reasons for service issues, last 90 days"));
+        var reasons = {};
+        w[90].forEach(function (e) { (e.reasons || []).forEach(function (r) { reasons[r] = (reasons[r] || 0) + 1; }); });
+        var reasonItems = Object.keys(reasons).map(function (r) { return { name: r, value: reasons[r] }; })
+            .sort(function (a, b) { return b.value - a.value || a.name.localeCompare(b.name); });
+        if (reasonItems.length) recapEl.appendChild(barChart(reasonItems));
+        else recapEl.appendChild(el("p", "mt-hint", "No service issues in the last 90 days."));
+        if (requests.some(function (e) { return has(e, function (r) { return /^Trash \/ RCY/.test(r); }); })) {
+            recapEl.appendChild(el("p", "mt-hint", "Requests saved with the older \"Trash / RCY\" wording count for both MSW and RCY."));
+        }
+
+        // RCA investigations on this route
+        var cases = loadList(RCA_KEY).filter(function (c) { return onRoute(c.route, key); });
+        var openCases = cases.filter(function (c) { return c.status !== "resolved"; });
+        var underRca = requests.filter(function (e) { return e.status === "rca"; });
+        recapEl.appendChild(heading("Open RCA investigations on this route: " + (openCases.length || underRca.length ? "Yes" : "No")));
+        if (openCases.length || underRca.length) {
+            var openList = el("ul", "ra-rca-list");
+            openCases.forEach(function (c) {
+                var li = el("li");
+                li.appendChild(el("strong", null, c.title));
+                li.appendChild(el("span", "ra-rca-meta", "Opened " + prettyDate(dateString(new Date(c.created))) + (c.status === "investigating" ? " · Investigating" : " · Open")));
+                if (c.description) li.appendChild(el("span", "ra-rca-line", "Reason: " + c.description));
+                openList.appendChild(li);
+            });
+            underRca.forEach(function (e) {
+                var li = el("li");
+                li.appendChild(el("strong", null, e.address));
+                li.appendChild(el("span", "ra-rca-meta", "Service Request " + prettyDate(e.date) + " · Under RCA Investigation"));
+                li.appendChild(el("span", "ra-rca-line", "Reason: " + (e.reasons || []).filter(function (r) { return r !== YELLOW_TAG; }).join(", ")));
+                openList.appendChild(li);
+            });
+            recapEl.appendChild(openList);
+        }
+
+        var closed = cases.filter(function (c) { return c.status === "resolved"; });
+        recapEl.appendChild(heading("Closed RCA investigations on this route" + (closed.length ? "" : ": None")));
+        if (closed.length) {
+            var closedList = el("ul", "ra-rca-list");
+            closed.forEach(function (c) {
+                var li = el("li");
+                li.appendChild(el("strong", null, c.title));
+                li.appendChild(el("span", "ra-rca-meta", "Opened " + prettyDate(dateString(new Date(c.created)))));
+                if (c.description) li.appendChild(el("span", "ra-rca-line", "Reason: " + c.description));
+                var outcome = [c.rootCause ? "Root cause: " + c.rootCause : "", c.correctiveAction ? "Corrective action: " + c.correctiveAction : ""].filter(Boolean);
+                li.appendChild(el("span", "ra-rca-line", "Outcome: " + (outcome.length ? outcome.join(". ") : "not recorded")));
+                closedList.appendChild(li);
+            });
+            recapEl.appendChild(closedList);
+        }
+    }
+
+    route.addEventListener("change", renderRecap);
+    route.addEventListener("input", function () { if (!route.value.trim()) renderRecap(); });
+    date.addEventListener("change", renderRecap);
+    // Another tab changed the log or the RCA tracker
+    window.addEventListener("storage", function (ev) {
+        if (ev.key === REQUESTS_KEY || ev.key === RCA_KEY) renderRecap();
+    });
+
     fillRoutesList();
+    renderRecap();
+    // A restored draft sets the route after this page starts; tabs.js fires change then
 })();

@@ -650,7 +650,12 @@
                 if (!sl) continue;
                 var dot = (v[0] * sx + v[1] * sy) / sl;
                 if (Math.abs(dot) <= AGREE) continue;
-                if (!pick || best < pick.d) pick = { sh: sh, d: best, sign: dot > 0 ? 1 : -1, along: along };
+                // A drawn line lying on a street wins over the street: it was drawn to say what
+                // happens there (a back-up into the first stretch of a block, say)
+                var drawn = sh.id.indexOf("s:") === 0;
+                if (!pick || (drawn && !pick.drawn) || (drawn === pick.drawn && best < pick.d)) {
+                    pick = { sh: sh, d: best, sign: dot > 0 ? 1 : -1, along: along, drawn: drawn };
+                }
             }
             if (pick) {
                 pick.sh.votes.push({ t: T[k], sign: pick.sign, w: W[k], along: pick.along });

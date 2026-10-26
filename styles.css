@@ -4971,6 +4971,20 @@ label.cp-house-row {
     color: var(--ink);
 }
 
+/* Bulk pickups listed with a green edge (RCA cases are orange) */
+.ra-bulk-list li {
+    border-left-color: var(--forest-green);
+}
+
+/* Four counts in a row on wide screens, two by two on a phone */
+#ra-bulk .ra-stats {
+    flex-wrap: wrap;
+}
+
+#ra-bulk .ra-stat {
+    flex: 1 1 40%;
+}
+
 .ra-rca-meta {
     font-size: 0.8125rem;
     opacity: 0.85;

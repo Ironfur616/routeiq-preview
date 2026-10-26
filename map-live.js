@@ -21,6 +21,10 @@
    Red is "Not passable": closed, or on the map but not really there. Navigation, the driving
    order, arrows and the Start / End pins leave red streets out.
 
+   Name a Street (⋯) names a highlighted street OSM has no name for (or corrects one); an unnamed
+   street's connected unnamed pieces take the name too. Hand-given names (nm) are used by
+   navigation and are labeled on the map and on prints, since the map tiles can't show them.
+
    The trail's time order also gives each highlighted block a direction of travel (arrows,
    off by default; Arrows mode sets them by hand) and the route's Start and End pins (on by
    default, dragged to adjust). Print Map makes the 11x17 handout from OpenStreetMap itself, so
@@ -225,6 +229,7 @@
         (m.blocks || []).forEach(function (b) {
             var copy = { c: b.c, n: b.n || "", g: b.g };
             if (b.d) copy.d = b.d;
+            if (b.nm) copy.nm = 1;
             if (b.dm != null) copy.dm = b.dm;
             if (b.t != null) copy.t = b.t;
             blocks[b.id] = copy;
@@ -739,6 +744,26 @@
         return spots;
     }
 
+    // [{ text, ll, deg }]: where each hand-given street name is labeled
+    function nameLabels(src) {
+        var longest = {};
+        Object.keys(src.blocks).forEach(function (id) {
+            var b = src.blocks[id];
+            if (!b.nm || !b.n) return;
+            var xy = localXY(b.g[0][0]), cum = lengths(b.g.map(xy)), len = cum[cum.length - 1];
+            if (!longest[b.n] || len > longest[b.n].len) longest[b.n] = { len: len, g: b.g };
+        });
+        return Object.keys(longest).map(function (name) {
+            var spot = arrowSpots(longest[name].g, 1, Infinity)[0];
+            if (!spot) return null;
+            var deg = spot.deg - 90;
+            deg = ((deg % 360) + 540) % 360 - 180;
+            if (deg > 90) deg -= 180;
+            if (deg < -90) deg += 180;
+            return { text: name, ll: spot.ll, deg: deg };
+        }).filter(Boolean);
+    }
+
     /* ---------- Map ---------- */
 
     var dialog = document.getElementById("mlv-editor");
@@ -758,7 +783,7 @@
 
     var map = null, hlRenderer = null, trailRenderer = null, streetsRenderer = null;
     var trailGroup = null, strokeGroup = null, liveStroke = null;
-    var arrowGroup = null, endsGroup = null, streetsLayer = null;
+    var arrowGroup = null, endsGroup = null, namesGroup = null, streetsLayer = null;
     var blockLayers = {};
 
     function say(text) {
@@ -794,6 +819,7 @@
         strokeGroup = L.layerGroup().addTo(map);
         arrowGroup = L.layerGroup().addTo(map);
         endsGroup = L.layerGroup().addTo(map);
+        namesGroup = L.layerGroup().addTo(map);
         // Moving the map by hand while navigating stops it following the truck
         map.on("dragstart", function () { if (nav && nav.follow) setFollow(false); });
         // Arrows are spaced on screen, so zooming re-spaces them
@@ -851,6 +877,13 @@
         if (!ed) return;
         arrowGroup.clearLayers();
         endsGroup.clearLayers();
+        namesGroup.clearLayers();
+        nameLabels(ed.draft).forEach(function (label) {
+            var span = el("span", null, label.text);
+            span.style.transform = "translate(-50%, -50%) rotate(" + label.deg.toFixed(1) + "deg)";
+            namesGroup.addLayer(L.marker(label.ll, { interactive: false, keyboard: false,
+                icon: L.divIcon({ className: "mlv-name", html: span.outerHTML, iconSize: [0, 0] }) }));
+        });
         var show = ed.draft.show || {};
         if (show.arrows || (ed.editing && ed.mode === "arrows")) {
             var spacing = 110 * metersPerPixel(map.getZoom(), map.getCenter().lat);
@@ -945,6 +978,7 @@
         trailGroup.clearLayers();
         arrowGroup.clearLayers();
         endsGroup.clearLayers();
+        namesGroup.clearLayers();
         if (streetsLayer) { map.removeLayer(streetsLayer); streetsLayer = null; }
         if (liveStroke) { map.removeLayer(liveStroke); liveStroke = null; }
     }
@@ -1206,6 +1240,7 @@
         syncColor();
         syncExtras();
         syncStreets();
+        if (mode === "name") say("Tap the highlighted street to name.");
         if (mode === "arrows") say("Tap a highlighted block to change its arrow: one way, the other way, both ways, none. An amber R is where the truck backs up; tap it to make it a turnaround.");
     }
 
@@ -1384,6 +1419,15 @@
         syncExtras();
     }
 
+    function nameAt(latlng) {
+        var hit = nearest(highlightedItems(), latlng, HIT_PX);
+        if (!hit) {
+            say("Tap a highlighted street (only highlighted streets can be named), or pick another tool.");
+            return;
+        }
+        openNameStreet(hit.id);
+    }
+
     function wirePointer() {
         var pointers = {};
 
@@ -1393,6 +1437,7 @@
             ed.action = { id: e.pointerId, before: snapshot(), touched: {}, changed: false, clearOnTap: null, moved: false, sx: e.clientX, sy: e.clientY };
             var ll = map.mouseEventToLatLng(e);
             if (ed.mode === "blocks") blocksAt(ll, true);
+            else if (ed.mode === "name") nameAt(ll);
             else if (ed.mode === "arrows") arrowAt(ll);
             else if (ed.mode === "erase") eraseAt(ll);
             else if (ed.mode === "draw") {
@@ -1520,6 +1565,7 @@
             else if (what === "print") printRoute(ed.route, b);
             else if (what === "navigate") startNav();
             else if (what === "rename") openRename();
+            else if (what === "name") { if (ed.editing) setMode("name"); }
             else if (what === "delete") deleteMap(ed.route);
             else if (what === "markers" || what === "arrows") {
                 ed.undo.push(snapshot());
@@ -1827,6 +1873,66 @@
         renderList();
     });
 
+    /* ---------- Name a Street ---------- */
+
+    var nameDialogEl = document.getElementById("mlv-name-dialog");
+    var nameDialog = window.TrackerDialog ? TrackerDialog(nameDialogEl, {}) : null;
+    var nameInput = document.getElementById("mlv-name-input");
+    var nameNote = document.getElementById("mlv-name-note");
+    var namingId = null;
+
+    // An unnamed block and every unnamed highlighted block joined to it, end to end
+    function unnamedRun(id) {
+        var blocks = ed.draft.blocks, ends = {};
+        Object.keys(blocks).forEach(function (k) {
+            var b = blocks[k];
+            if (b.n || !passable(b)) return;
+            [b.g[0], b.g[b.g.length - 1]].forEach(function (p) { (ends[nodeKey(p)] = ends[nodeKey(p)] || []).push(k); });
+        });
+        var run = {}, todo = [id];
+        run[id] = true;
+        while (todo.length) {
+            var b = blocks[todo.pop()];
+            [b.g[0], b.g[b.g.length - 1]].forEach(function (p) {
+                (ends[nodeKey(p)] || []).forEach(function (k) {
+                    if (!run[k]) { run[k] = true; todo.push(k); }
+                });
+            });
+        }
+        return Object.keys(run);
+    }
+
+    function openNameStreet(id) {
+        var b = ed.draft.blocks[id];
+        namingId = id;
+        nameInput.value = b.n || "";
+        var count = b.n ? 1 : unnamedRun(id).length;
+        nameNote.textContent = b.n ? "This block is named " + b.n + " on the map data. A new name here is used for navigation and printed on the map."
+            : "The map data has no name for this street." + (count > 1 ? " The name goes on all " + count + " connected unnamed pieces." : "");
+        if (nameDialog) nameDialog.open();
+        else nameDialogEl.showModal();
+        setTimeout(function () { nameInput.focus(); }, 50);
+    }
+
+    document.getElementById("mlv-name-form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        if (!ed || !namingId || !ed.draft.blocks[namingId]) return;
+        var name = nameInput.value.trim().replace(/\s+/g, " ");
+        if (!name) return;
+        var ids = ed.draft.blocks[namingId].n ? [namingId] : unnamedRun(namingId);
+        ed.undo.push(snapshot());
+        ed.redo = [];
+        ids.forEach(function (id) {
+            ed.draft.blocks[id] = Object.assign({}, ed.draft.blocks[id], { n: name, nm: 1 });
+        });
+        namingId = null;
+        if (nameDialog) nameDialog.close();
+        else nameDialogEl.close();
+        setMode("blocks");
+        changed();
+        say("Named " + name + (ids.length > 1 ? " (" + ids.length + " pieces)" : "") + ".");
+    });
+
     /* ---------- Publish ---------- */
 
     var publishDialogEl = document.getElementById("mlv-publish-dialog");
@@ -1835,6 +1941,7 @@
     function fileText(d) {
         var blocks = Object.keys(d.blocks).sort().map(function (id) {
             var b = d.blocks[id], out = { id: id, c: b.c, n: b.n || "" };
+            if (b.nm) out.nm = 1;
             if (b.d) out.d = b.d;
             if (b.dm != null) out.dm = b.dm;
             if (b.t != null) out.t = b.t;
@@ -2638,6 +2745,22 @@
                     });
                 });
             }
+            nameLabels(src).forEach(function (label) {
+                var q = at(label.ll);
+                if (q[0] < -100 || q[1] < -100 || q[0] > SHEET_W + 100 || q[1] > SHEET_H + 100) return;
+                ctx.save();
+                ctx.translate(q[0], q[1]);
+                ctx.rotate(label.deg * Math.PI / 180);
+                ctx.font = "bold 13px Helvetica, Arial, sans-serif";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = "#ffffff";
+                ctx.strokeText(label.text, 0, 0);
+                ctx.fillStyle = "#1a1a1a";
+                ctx.fillText(label.text, 0, 0);
+                ctx.restore();
+            });
             if (show.markers) {
                 if (src.start) drawPin(ctx, at(src.start)[0], at(src.start)[1], "Start", END_COLORS.start);
                 if (src.end) drawPin(ctx, at(src.end)[0], at(src.end)[1], "End", END_COLORS.end);

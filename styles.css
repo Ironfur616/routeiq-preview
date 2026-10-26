@@ -4669,6 +4669,17 @@ label.cp-house-row {
     border-color: #b45309;
 }
 
+/* Street names given by hand (the map tiles can't show them), along the street */
+.mlv-name span {
+    position: absolute;
+    white-space: nowrap;
+    color: #1a1a1a;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    text-shadow: 0 0 3px #FFFFFF, 0 0 3px #FFFFFF, 0 0 2px #FFFFFF;
+    pointer-events: none;
+}
+
 /* Arrows mode: where the route reverses. Amber R = back up (the default), navy = turnaround */
 .mlv-reverse span {
     display: flex;

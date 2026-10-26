@@ -91,6 +91,7 @@
                 <button type="button" class="ml-tool" data-more="ends">Reset Start/End</button>
                 <button type="button" class="ml-tool" data-more="arrows">Direction Arrows: Off</button>
                 <button type="button" class="ml-tool" data-more="rename">Rename / Label</button>
+                <button type="button" class="ml-tool" data-more="name">Name a Street</button>
                 <button type="button" class="ml-tool mlv-more-danger" data-more="delete">Delete Map</button>
                 <button type="button" class="ml-tool" data-more="streets">Load Streets Here</button>
                 <button type="button" class="ml-tool" data-more="reimport">Replace GPS Trail</button>
@@ -185,6 +186,27 @@
                 </div>
                 <p class="mt-hint" id="mlv-rename-note"></p>
                 <p class="send-error mt-dialog-error" id="mlv-rename-error" hidden></p>
+            </fieldset>
+            <div class="form-actions mt-dialog-actions">
+                <button type="button" class="send-email" data-dialog-close>Cancel</button>
+                <button type="submit" class="generate-pdf">Save</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="send-dialog mt-dialog" id="mlv-name-dialog" aria-labelledby="mlv-name-title">
+        <form class="emp-info" id="mlv-name-form">
+            <div class="mt-dialog-head">
+                <h2 id="mlv-name-title">Name a Street</h2>
+                <button type="button" class="mt-dialog-close" aria-label="Close" data-dialog-close>&times;</button>
+            </div>
+            <fieldset class="emp-fields">
+                <legend>Street</legend>
+                <div class="field">
+                    <label for="mlv-name-input">Street name (used by navigation, printed on the map)</label>
+                    <input type="text" id="mlv-name-input" autocomplete="off" maxlength="60" required placeholder="e.g. G Alley">
+                </div>
+                <p class="mt-hint" id="mlv-name-note"></p>
             </fieldset>
             <div class="form-actions mt-dialog-actions">
                 <button type="button" class="send-email" data-dialog-close>Cancel</button>

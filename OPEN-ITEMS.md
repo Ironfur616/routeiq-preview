@@ -23,7 +23,7 @@ From the first road test of Navigate on M-1-2 and a round of general improvement
 5. [x] **Red "Not passable" highlight** *(done 2026-10-25)* for closed roads and roads on the map that aren't really
        there. Legend entry, shows on prints; navigation never routes through it or turns around on
        it (fixes Lark St: mark past the dead end red, nav says "Back up").
-6. [ ] **Name unnamed streets** in Edit Map; connected unnamed pieces take the name too. Used by
+6. [x] **Name unnamed streets** *(done 2026-10-25)* in Edit Map; connected unnamed pieces take the name too. Used by
        navigation, labels and prints.
 7. [ ] **Point-to-point drawing:** tap points for clean straight segments, Undo removes the last
        point. Navigation follows a drawn dead end as a back-up leg ("Back up on Lark St").

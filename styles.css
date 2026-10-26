@@ -1565,6 +1565,78 @@ body.shell {
     color: var(--on-accent);
 }
 
+/* Earlier requests at the same address, inside the newest one's card */
+.mt-prev {
+    margin-top: 0.75rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid rgba(var(--navy-rgb), 0.25);
+}
+
+.mt-prev-title {
+    margin: 0 0 0.25rem;
+    color: var(--heading);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.mt-prev-item + .mt-prev-item {
+    border-top: 1px dashed rgba(var(--navy-rgb), 0.2);
+}
+
+.mt-prev-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    min-height: 44px;
+    padding: 0.25rem 0;
+    border: none;
+    background: none;
+    color: var(--heading);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.mt-prev-date {
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.mt-prev-status {
+    margin-left: auto;
+    font-size: 0.8125rem;
+    opacity: 0.85;
+}
+
+.mt-prev-toggle .mt-entry-caret {
+    margin-top: 0;
+}
+
+.mt-entry.is-open .mt-prev-item .mt-entry-caret {
+    transform: rotate(-45deg);
+}
+
+.mt-entry .mt-prev-item.is-open .mt-entry-caret {
+    transform: rotate(45deg);
+}
+
+.mt-prev-body {
+    padding: 0 0 0.75rem 1.25rem;
+}
+
+.mt-prev-body[hidden] {
+    display: none;
+}
+
+/* The address check: up to three choices, wrapping on a phone */
+.mt-addr-actions {
+    flex-wrap: wrap;
+}
+
 /* Assigned to a driver: an outlined navy chip with the name */
 .mt-chip-assignee {
     border-color: var(--fill-navy);

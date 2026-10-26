@@ -13,7 +13,13 @@
    aren't forgotten), then the other unresolved ones, then resolved; newest first in each.
 
    Assigned To: the route manager by default, or a driver by name (required then; names used
-   before and Route Sheets drivers are suggested). A driver's name shows on the collapsed card. */
+   before and Route Sheets drivers are suggested). A driver's name shows on the collapsed card.
+
+   Requests at the same address (as addressKey reads it: "Ave" = "Avenue", case and dots
+   ignored) are one card: the newest on top, the earlier ones under Previous Service Requests by
+   date, each opening to its details. A group sorts by its most urgent request. Saving a new
+   address asks first: "Did you mean ...?" when it's close to one already logged, or to confirm
+   the spelling when it's new, so a repeat address isn't split by a typo. */
 (function () {
     "use strict";
 
@@ -138,6 +144,7 @@
     // Stamps the moment an entry becomes Resolved, and clears it if it's reopened. Entries resolved
     // before this was recorded have no resolvedAt, so no resolved time is shown for them.
     function applyStatus(e, status) {
+        if (status === "rca" && !e.rcaAt) e.rcaAt = Date.now();
         if (status === "resolved" && e.status !== "resolved") e.resolvedAt = Date.now();
         if (status !== "resolved") e.resolvedAt = null;
         e.status = status;
@@ -150,6 +157,10 @@
 
     function assignedText(e) {
         return assignedToDriver(e) ? e.assignee : "Route Manager";
+    }
+
+    function wentToRca(e) {
+        return e.status === "rca" || !!e.rcaAt || e.statusBeforeResolved === "rca";
     }
 
     function hasYellowTag(e) {
@@ -259,6 +270,25 @@
         return tier(a) - tier(b) || newest(a, b);
     }
 
+    // Requests at one address, newest first; groups in order of their most urgent request
+    function groupByAddress(entries) {
+        var byKey = {}, groups = [];
+        entries.forEach(function (e) {
+            var k = addressKey(e.address) || e.id;
+            if (!byKey[k]) {
+                byKey[k] = [];
+                groups.push(byKey[k]);
+            }
+            byKey[k].push(e);
+        });
+        groups.forEach(function (g) { g.sort(newest); });
+        return groups.sort(function (a, b) { return groupTier(a) - groupTier(b) || newest(a[0], b[0]); });
+    }
+
+    function groupTier(g) {
+        return Math.min.apply(null, g.map(tier));
+    }
+
     /* ---------- Rendering ---------- */
 
     function addressCounts(entries) {
@@ -359,7 +389,8 @@
         return row;
     }
 
-    function buildCard(e, counts) {
+    function buildCard(e, counts, previous) {
+        previous = previous || [];
         var isYellow = hasYellowTag(e);
         var open = !!expanded[e.id];
         var card = el("article", "mt-entry mt-status-" + e.status + (isYellow ? " mt-yellow-tag" : "") + (open ? " is-open" : ""));
@@ -412,6 +443,16 @@
         if (e.contactedBoro) flags.appendChild(el("span", "mt-chip mt-chip-boro", "⚑ Boro / Twp contacted"));
         var times = counts[addressKey(e.address)];
         if (times > 1) flags.appendChild(el("span", "mt-chip mt-chip-repeat", times + " requests at this address"));
+        // An earlier request here that still needs something, so it isn't missed under a newer one
+        var olderRca = previous.filter(function (p) { return p.status === "rca"; }).length;
+        var olderOpen = previous.filter(function (p) { return tier(p) === 1; }).length;
+        if (olderRca) {
+            var olderFlag = el("span", "mt-chip mt-chip-rca");
+            olderFlag.innerHTML = CONE_ICON;
+            olderFlag.appendChild(document.createTextNode(olderRca === 1 ? "Earlier request under RCA" : olderRca + " earlier requests under RCA"));
+            flags.appendChild(olderFlag);
+        }
+        if (olderOpen) flags.appendChild(el("span", "mt-chip mt-chip-repeat", olderOpen + " earlier still open"));
         if (flags.children.length) card.appendChild(flags);
 
         // Everything else, when open
@@ -463,9 +504,73 @@
         // Edit and Delete as icons at the end of the open card
         actions.appendChild(TrackerDialog.entryTools(e.address, function () { startEdit(e.id); }, function () { remove(e.id); }));
         details.appendChild(actions);
+        if (previous.length) details.appendChild(buildPrevious(previous));
         card.appendChild(details);
 
         return card;
+    }
+
+    // Earlier requests at the address: a date each, tapped open for what happened that time
+    function buildPrevious(list) {
+        var box = el("section", "mt-prev");
+        box.appendChild(el("h3", "mt-prev-title", "Previous Service Requests"));
+        list.forEach(function (p) {
+            var open = !!expanded[p.id];
+            var bodyId = "mt-prev-" + p.id;
+            var item = el("div", "mt-prev-item mt-status-" + p.status + (open ? " is-open" : ""));
+            var toggle = el("button", "mt-prev-toggle");
+            toggle.type = "button";
+            toggle.setAttribute("aria-expanded", String(open));
+            toggle.setAttribute("aria-controls", bodyId);
+            toggle.appendChild(el("span", "mt-entry-caret"));
+            toggle.appendChild(el("span", "mt-prev-date", prettyDate(p.date)));
+            toggle.appendChild(el("span", "mt-prev-status", labelFor(STATUSES, p.status)));
+            item.appendChild(toggle);
+
+            var body = el("div", "mt-prev-body");
+            body.id = bodyId;
+            body.hidden = !open;
+            toggle.addEventListener("click", function () {
+                expanded[p.id] = !expanded[p.id];
+                body.hidden = !expanded[p.id];
+                item.classList.toggle("is-open", !!expanded[p.id]);
+                toggle.setAttribute("aria-expanded", String(!!expanded[p.id]));
+            });
+
+            var chips = el("div", "mt-chips");
+            (p.reasons || []).filter(function (r) { return r !== YELLOW_TAG_REASON; }).forEach(function (r) {
+                chips.appendChild(el("span", "mt-chip mt-chip-reason", r));
+            });
+            chips.appendChild(el("span", "mt-chip", p.service));
+            if (hasYellowTag(p)) chips.appendChild(el("span", "mt-chip mt-chip-yellow-tag", "🏷 Yellow Tag"));
+            if (wentToRca(p)) {
+                var rca = el("span", "mt-chip mt-chip-rca");
+                rca.innerHTML = CONE_ICON;
+                rca.appendChild(document.createTextNode(p.status === "rca" ? "Under RCA Investigation" : "RCA" + (p.rcaAt ? " " + prettyDate(dateString(new Date(p.rcaAt))) : "")));
+                chips.appendChild(rca);
+            }
+            body.appendChild(chips);
+
+            var lines = [];
+            lines.push(p.status === "resolved"
+                ? "Resolved" + (p.resolvedAt ? " " + prettyStamp(p.resolvedAt) : "")
+                : "Not resolved \u00B7 " + labelFor(STATUSES, p.status));
+            lines.push("Assigned to " + assignedText(p));
+            var who = [];
+            if (p.route) who.push("Route " + p.route);
+            if (p.driver) who.push(p.driver);
+            if (p.unit) who.push("Unit " + p.unit);
+            if (who.length) lines.push(who.join(" \u00B7 "));
+            if (p.created) lines.push("Added " + prettyStamp(p.created));
+            lines.forEach(function (t) { body.appendChild(el("p", "mt-entry-meta", t)); });
+            if (p.notes) body.appendChild(el("p", "mt-entry-notes", p.notes));
+            var tools = el("div", "mt-entry-actions");
+            tools.appendChild(TrackerDialog.entryTools(p.address + ", " + prettyDate(p.date), function () { startEdit(p.id); }, function () { remove(p.id); }));
+            body.appendChild(tools);
+            item.appendChild(body);
+            box.appendChild(item);
+        });
+        return box;
     }
 
     function render() {
@@ -486,14 +591,19 @@
             return (!status || e.status === status) && (!yellowOnly || hasYellowTag(e)) &&
                 (!noRouteOnly || !String(e.route || "").trim()) && matchesSearch(e, term);
         }).sort(byTier);
-        var recent = shown.filter(function (e) { return !isArchived(e); });
-        var archived = shown.filter(isArchived);
+        // An address is archived once every request there is
+        var groups = groupByAddress(shown);
+        var recentGroups = groups.filter(function (g) { return !g.every(isArchived); });
+        var archivedGroups = groups.filter(function (g) { return g.every(isArchived); });
+        function flat(gs) { return gs.reduce(function (all, g) { return all.concat(g); }, []); }
+        var recent = flat(recentGroups);
+        var archived = flat(archivedGroups);
 
         listEl.textContent = "";
-        recent.forEach(function (e) { listEl.appendChild(buildCard(e, counts)); });
+        recentGroups.forEach(function (g) { listEl.appendChild(buildCard(g[0], counts, g.slice(1))); });
 
         archiveListEl.textContent = "";
-        archived.forEach(function (e) { archiveListEl.appendChild(buildCard(e, counts)); });
+        archivedGroups.forEach(function (g) { archiveListEl.appendChild(buildCard(g[0], counts, g.slice(1))); });
         archiveCountEl.textContent = archived.length;
         archiveEl.hidden = !archived.length;
         // A search or filter that finds archived entries opens the section so they're seen
@@ -508,9 +618,10 @@
                 ? "No matches in the last 7 days. " + archived.length + " in Archived below."
                 : "Nothing logged in the last 7 days. Older requests are in Archived below.";
         } else {
-            var rcaOld = recent.filter(function (e) { return e.date < recentCutoff(); }).length;
-            countEl.textContent = "Showing " + (recent.length - rcaOld) + " from the last 7 days" +
-                (rcaOld ? " and " + rcaOld + " older under RCA investigation" : "") +
+            // Addresses with a request in the last 7 days or still under RCA, each a card
+            var plural = function (n, word) { return n + " " + word + (n === 1 ? "" : word === "address" ? "es" : "s"); };
+            countEl.textContent = "Showing " + plural(recentGroups.length, "address") +
+                (recent.length > recentGroups.length ? " (" + plural(recent.length, "request") + ")" : "") +
                 (archived.length ? ", " + archived.length + " archived" : "") +
                 (filtering ? " (" + shown.length + " of " + entries.length + " match)" : "") + ".";
         }
@@ -666,6 +777,90 @@
         openDialog();
     }
 
+    /* ---------- Address check before saving ---------- */
+    /* A repeat address only groups when it's written the same way (as addressKey reads it), so a
+       typo would start a new one. Before a save: an address already logged goes straight through;
+       one close to a logged address (same house number, the street a letter or two off, or one
+       missing the "Ave") asks "Did you mean ...?"; a new one asks to confirm the spelling. */
+
+    var addrDialog = document.getElementById("mt-addr-check");
+    var addrMessage = document.getElementById("mt-addr-message");
+    var addrUse = addrDialog.querySelector('[data-addr="use"]');
+    var addrKeep = addrDialog.querySelector('[data-addr="keep"]');
+    var addrNext = null;
+
+    function editDistance(a, b) {
+        var prev = [], cur, i, j;
+        for (j = 0; j <= b.length; j++) prev[j] = j;
+        for (i = 1; i <= a.length; i++) {
+            cur = [i];
+            for (j = 1; j <= b.length; j++) {
+                cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+            }
+            prev = cur;
+        }
+        return prev[b.length];
+    }
+
+    // The logged address (as first written) closest to this one, or null
+    function nearAddress(key, list) {
+        var parts = key.split(" "), num = /^\d/.test(parts[0]) ? parts[0] : null;
+        var street = (num ? parts.slice(1) : parts).join(" ");
+        if (street.length < 3) return null;
+        var best = null, bestD = Infinity;
+        list.forEach(function (e) {
+            var k = addressKey(e.address), p = k.split(" ");
+            if (!k || k === key) return;
+            var n = /^\d/.test(p[0]) ? p[0] : null;
+            if (n !== num) return;
+            var s = (n ? p.slice(1) : p).join(" ");
+            // One written without the street type ("260 Jefferson" / "260 Jefferson Ave")
+            var d = s.indexOf(street + " ") === 0 || street.indexOf(s + " ") === 0 ? 1 : editDistance(s, street);
+            if (d <= (street.length > 8 ? 2 : 1) && d < bestD) {
+                bestD = d;
+                best = e.address;
+            }
+        });
+        return best;
+    }
+
+    // Runs next(address) with the address to save, once it's settled
+    function checkAddress(data, list, existing, next) {
+        var key = addressKey(data.address);
+        if (existing && addressKey(existing.address) === key) return next(data.address);
+        var others = list.filter(function (e) { return !existing || e.id !== existing.id; });
+        if (others.some(function (e) { return addressKey(e.address) === key; })) return next(data.address);
+        var near = nearAddress(key, others);
+        addrNext = next;
+        addrDialog.dataset.typed = data.address;
+        addrDialog.dataset.near = near || "";
+        document.getElementById("mt-addr-title").textContent = near ? "Did you mean " + near + "?" : "Is this address spelled right?";
+        addrMessage.textContent = near
+            ? "Service requests are logged at " + near + ". Using that address keeps this request with them."
+            : data.address + (data.city ? ", " + data.city : "") + " hasn't been logged before. Check the spelling so later requests here group with it.";
+        addrUse.textContent = near ? "Use " + near : "Yes, it's right";
+        addrKeep.hidden = !near;
+        addrKeep.textContent = "Keep " + data.address;
+        addrDialog.showModal();
+        addrUse.focus();
+    }
+
+    addrDialog.addEventListener("click", function (ev) {
+        var choice = ev.target.getAttribute && ev.target.getAttribute("data-addr");
+        if (ev.target === addrDialog) choice = "fix";
+        if (!choice) return;
+        var next = addrNext, near = addrDialog.dataset.near, typed = addrDialog.dataset.typed;
+        addrNext = null;
+        addrDialog.close();
+        if (choice === "fix") {
+            fields.address.focus();
+            fields.address.select();
+            return;
+        }
+        if (next) next(choice === "use" && near ? near : typed);
+    });
+    addrDialog.addEventListener("close", function () { addrNext = null; });
+
     /* ---------- Dialog ---------- */
 
     // Close, the X and Escape all close it. A half-typed new entry is dropped, but the
@@ -705,7 +900,14 @@
         }
         var list = load();
         var existing = editingId ? list.filter(function (e) { return e.id === editingId; })[0] : null;
+        checkAddress(data, list, existing, function (address) {
+            data.address = address;
+            fields.address.value = address;
+            saveEntry(data, list, existing);
+        });
+    });
 
+    function saveEntry(data, list, existing) {
         if (existing) {
             applyStatus(existing, data.status);
             Object.keys(data).forEach(function (k) { if (k !== "status") existing[k] = data[k]; });
@@ -732,7 +934,7 @@
         say("Entry saved. Route and driver kept for the next stop.");
         entryDialog.scrollToTop();
         fields.address.focus();
-    });
+    }
 
     fields.address.addEventListener("input", updateAddressHint);
 

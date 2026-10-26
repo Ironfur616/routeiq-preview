@@ -33,7 +33,7 @@ From the first road test of Navigate on M-1-2 and a round of general improvement
 9. [x] **"Assigned To" on Service Requests:** *(done 2026-10-25)* defaults to Route Manager; choosing Driver makes a
        name box required. Names already used are suggested as you type, and the driver shows on
        the collapsed card.
-10. [ ] **Repeat addresses group into one card:** the newest request on top with its pills, then a
+10. [x] **Repeat addresses group into one card:** *(done 2026-10-25)* the newest request on top with its pills, then a
         "Previous Service Requests" heading listing dates; tapping a date opens that request
         (issues, resolved and when, yellow tagged, RCA, notes). Addresses match despite small
         spelling differences ("Ave" / "Avenue"). On save, a near match asks "Did you mean …?" and

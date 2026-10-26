@@ -136,6 +136,16 @@
         </form>
     </dialog>
 
+    <dialog class="send-dialog mt-confirm" id="mt-addr-check" aria-labelledby="mt-addr-title" aria-describedby="mt-addr-message">
+        <h2 id="mt-addr-title">Is this address spelled right?</h2>
+        <p class="send-help" id="mt-addr-message"></p>
+        <div class="send-actions mt-addr-actions">
+            <button type="button" class="send-cancel" data-addr="fix">Fix it</button>
+            <button type="button" class="send-cancel" data-addr="keep" hidden>Keep as typed</button>
+            <button type="button" class="send-submit" data-addr="use">Yes, it's right</button>
+        </div>
+    </dialog>
+
     <section class="emp-info-section mt-section">
         <div class="emp-info">
             <fieldset>

@@ -609,6 +609,10 @@
         // fn runs whenever the house lists (re)load, so pages can redraw with them
         onHouses: function (fn) { houseListeners.push(fn); if (houses) fn(); },
         cities: cities,
+        // Every route on Route Sheets: [{ route, driver, area, day }]
+        routes: function () {
+            return loadRoutes().map(function (r) { return { route: r.route, driver: r.driver || "", area: r.area || "", day: r.day || "" }; });
+        },
         // Every driver named on Route Sheets, for suggestions
         drivers: function () {
             return loadRoutes().map(function (r) { return String(r.driver || "").trim(); }).filter(Boolean);

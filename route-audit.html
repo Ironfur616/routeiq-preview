@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-no-draft>
+<html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
@@ -27,16 +27,109 @@
 </head>
 
 <body>
-    <!-- A placeholder until Route Audit is planned out (see OPEN-ITEMS.md) -->
-    <section class="emp-info-section mt-section">
-        <div class="emp-info">
-            <fieldset>
-                <legend>ROUTE AUDIT</legend>
-                <p>Route Audit is being planned. This is where it will go once the details are worked out.</p>
+    <!-- A form like the observations: what's filled in is kept as the tab's draft -->
+    <section class="emp-info-section">
+        <form class="emp-info" id="ra-form" data-title="Route Audit">
+            <fieldset class="emp-fields">
+                <legend>GENERAL INFORMATION</legend>
+
+                <div class="field">
+                    <label for="ra-date">Date</label>
+                    <input type="date" id="ra-date" name="ra-date">
+                </div>
+
+                <div class="field">
+                    <label for="ra-route">Route</label>
+                    <input type="text" id="ra-route" name="ra-route" list="ra-routes" autocomplete="off">
+                    <p class="mt-hint" id="ra-route-hint" aria-live="polite"></p>
+                </div>
+
+                <div class="field">
+                    <label for="ra-area">Area</label>
+                    <input type="text" id="ra-area" name="ra-area" autocomplete="off">
+                </div>
+
+                <div class="field">
+                    <label for="ra-collection">Type of Collection</label>
+                    <select id="ra-collection" name="ra-collection">
+                        <option value="" selected>Select…</option>
+                        <option value="Residential (MSW)">Residential (MSW)</option>
+                        <option value="Recycling (RCY)">Recycling (RCY)</option>
+                        <option value="Yard Waste">Yard Waste</option>
+                        <option value="Bulk">Bulk</option>
+                        <option value="Commercial">Commercial</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="ra-driver">Driver Name</label>
+                    <input type="text" id="ra-driver" name="ra-driver" autocomplete="off">
+                </div>
+
+                <div class="field">
+                    <label for="ra-helper">Helper Name</label>
+                    <input type="text" id="ra-helper" name="ra-helper" autocomplete="off">
+                </div>
+
+                <div class="field field-wide">
+                    <label for="ra-manager">Route Manager</label>
+                    <input type="text" id="ra-manager" name="ra-manager" autocomplete="off">
+                </div>
+
+                <div class="field field-wide">
+                    <span class="field-label" id="ra-driven-label">Route Driven</span>
+                    <div class="role-options" role="radiogroup" aria-labelledby="ra-driven-label">
+                        <label class="role-option"><input type="radio" name="ra-driven" value="yes"> Yes</label>
+                        <label class="role-option"><input type="radio" name="ra-driven" value="no"> No</label>
+                    </div>
+                </div>
+
+                <div class="field field-wide">
+                    <span class="field-label" id="ra-timing-label">Audit Timing</span>
+                    <div class="role-options" role="radiogroup" aria-labelledby="ra-timing-label">
+                        <label class="role-option"><input type="radio" name="ra-timing" value="pre"> Pre-Collection</label>
+                        <label class="role-option"><input type="radio" name="ra-timing" value="post"> Post-Collection</label>
+                    </div>
+                </div>
+
+                <div class="field field-wide">
+                    <span class="field-label" id="ra-coverage-label">Route Audited</span>
+                    <div class="role-options" role="radiogroup" aria-labelledby="ra-coverage-label">
+                        <label class="role-option"><input type="radio" name="ra-coverage" value="whole"> Whole Route</label>
+                        <label class="role-option"><input type="radio" name="ra-coverage" value="partial"> Partial</label>
+                    </div>
+                </div>
+
+                <div class="field field-wide" id="ra-partial-field" hidden>
+                    <label for="ra-partial-why">If partial, why?</label>
+                    <textarea id="ra-partial-why" name="ra-partial-why" rows="2"></textarea>
+                </div>
+
+                <div class="field field-wide">
+                    <span class="field-label" id="ra-tablet-label">Driver on Tablet</span>
+                    <div class="role-options" role="radiogroup" aria-labelledby="ra-tablet-label">
+                        <label class="role-option"><input type="radio" name="ra-tablet" value="yes"> Yes</label>
+                        <label class="role-option"><input type="radio" name="ra-tablet" value="no"> No</label>
+                    </div>
+                </div>
+
+                <div class="field field-wide">
+                    <span class="field-label" id="ra-sequenced-label">Route Sequenced Properly</span>
+                    <div class="role-options" role="radiogroup" aria-labelledby="ra-sequenced-label">
+                        <label class="role-option"><input type="radio" name="ra-sequenced" value="yes"> Yes</label>
+                        <label class="role-option"><input type="radio" name="ra-sequenced" value="no"> No</label>
+                    </div>
+                </div>
             </fieldset>
-        </div>
+
+            <datalist id="ra-routes"></datalist>
+        </form>
     </section>
 
+    <script src="house-store.js" defer></script>
+    <script src="route-lookup.js" defer></script>
+    <script src="route-audit.js" defer></script>
+    <script src="pin-lock.js" defer></script>
     <script src="sw-register.js" defer></script>
 </body>
 </html>

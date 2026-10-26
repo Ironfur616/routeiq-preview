@@ -29,6 +29,9 @@
    street's connected unnamed pieces take the name too. Hand-given names (nm) are used by
    navigation and are labeled on the map and on prints, since the map tiles can't show them.
 
+   Draw Route (⋯) draws the route the way it's really driven, tap by tap along the highlighted
+   streets, and splices it into the GPS trail (see Draw Route below).
+
    Drawn lines (Draw and Line) are part of the driving order like blocks ("s:<index>"): they get
    a direction and time from the trail and the name of the street they start from.
 
@@ -1201,6 +1204,8 @@
         finishLine();
         closeOrder();
         ed.editing = false;
+        drawRoutePreview();
+        ed.editing = false;
         editTools.hidden = true;
         viewTools.hidden = false;
         legendRow.hidden = true;
@@ -1361,6 +1366,12 @@
         syncStreets();
         if (mode === "name") say("Tap the highlighted street to name.");
         if (mode === "note") say("Tap the highlighted street (or drawn line) the note is for.");
+        drawRoutePreview();
+        if (mode === "route") {
+            closeOrder();
+            say(routeDrawing() ? "Your drawing is where you left it. Tap the next corner; Finish puts it into the trail." :
+                "Tap where the route starts, then each corner the truck turns at, in order. Between taps it follows the highlighted streets.");
+        }
         if (mode === "trace") {
             closeOrder();
             say("Drag along the highlighted streets in the order they're driven. Lift to finish; that stretch of the order is replaced.");
@@ -1393,7 +1404,8 @@
             blocks: Object.assign({}, ed.draft.blocks), strokes: ed.draft.strokes.slice(),
             start: ed.draft.start, end: ed.draft.end, endsAuto: ed.draft.endsAuto,
             show: Object.assign({}, ed.draft.show), turnarounds: Object.assign({}, ed.draft.turnarounds),
-            order: ed.draft.order ? JSON.parse(JSON.stringify(ed.draft.order)) : null
+            order: ed.draft.order ? JSON.parse(JSON.stringify(ed.draft.order)) : null,
+            trail: ed.draft.trail, routeDraw: ed.draft.routeDraw || null
         };
     }
 
@@ -1406,6 +1418,12 @@
         ed.draft.show = Object.assign({}, s.show);
         ed.draft.turnarounds = Object.assign({}, s.turnarounds);
         ed.draft.order = s.order ? JSON.parse(JSON.stringify(s.order)) : null;
+        if (s.trail !== ed.draft.trail) {
+            ed.draft.trail = s.trail;
+            drawTrail();
+        }
+        ed.draft.routeDraw = s.routeDraw || null;
+        drawRoutePreview();
         syncBlocks();
         syncStrokes();
         syncExtras();
@@ -1766,6 +1784,10 @@
                 if (!a.moved) lineTap(a.ll);
                 return;
             }
+            if (ed.mode === "route") {
+                if (!a.moved) routeTap(a.ll);
+                return;
+            }
             if (a.trace) {
                 if (liveStroke) { map.removeLayer(liveStroke); liveStroke = null; }
                 setMode("blocks");
@@ -1895,6 +1917,7 @@
             else if (what === "note") { if (ed.editing) setMode("note"); }
             else if (what === "order") openOrder();
             else if (what === "trace") { if (ed.editing) setMode("trace"); }
+            else if (what === "route") { if (ed.editing) setMode("route"); }
             else if (what === "delete") deleteMap(ed.route);
             else if (what === "markers" || what === "arrows") {
                 ed.undo.push(snapshot());
@@ -2944,6 +2967,224 @@
         say("Traced " + traced.length + " stretch" + (traced.length === 1 ? "" : "es") + " into the order. Check them on the map.");
     }
 
+    /* ---------- Draw Route ----------
+       The route manager draws the route the way it's really driven, and it goes into the GPS
+       trail in place of what the truck recorded (a detour day, a missed street). The first tap is
+       the start; each tap after is the next corner, and between taps the line follows the
+       highlighted streets by itself (a straight line where they don't connect). Tapping back the
+       way it came is a reversal (a back-up unless marked a turnaround). Undo point takes back a
+       tap; the drawing is kept with the draft, so it can be finished later. Finish splices it into
+       the trail: from the trail point nearest its start to the one nearest its end (after it),
+       the trail is replaced by the drawing, sampled every few meters at collection speed; the
+       rest is kept. A whole-route drawing replaces the whole trail. Finishing drops a Route Order
+       list, so navigation follows the trail again. */
+
+    var ROUTE_SAMPLE_M = 8, ROUTE_SPEED_MS = 3, ROUTE_MPH = 5, SPLICE_NEAR_M = 80;
+    var routeBar = document.getElementById("mlv-route-bar");
+    var routeBarText = document.getElementById("mlv-route-bar-text");
+    var routeLayer = null;
+
+    // The highlighted (passable) streets as a graph between their end points
+    function routeGraph() {
+        var lines = routeLines(ed.draft), adj = {}, ends = {};
+        var any = Object.keys(lines)[0];
+        var xy = localXY(any ? lines[any].g[0][0] : map.getCenter().lat);
+        Object.keys(lines).forEach(function (id) {
+            if (!passable(lines[id]) || lines[id].g.length < 2) return;
+            var g = lines[id].g, a = nodeKey(g[0]), z = nodeKey(g[g.length - 1]), len = lengths(g.map(xy));
+            var sh = { id: id, len: len[len.length - 1] };
+            (adj[a] = adj[a] || []).push({ to: z, sh: sh, sign: 1 });
+            (adj[z] = adj[z] || []).push({ to: a, sh: sh, sign: -1 });
+            ends[a] = g[0];
+            ends[z] = g[g.length - 1];
+        });
+        return { adj: adj, ends: ends, lines: lines, xy: xy };
+    }
+
+    // A tap lands on a corner of the route's streets when near one, else on the street, else where tapped
+    function snapRoutePoint(latlng, graph) {
+        var cp = map.latLngToContainerPoint(latlng), best = null, bestD = HIT_PX * 1.6;
+        Object.keys(graph.ends).forEach(function (k) {
+            var q = map.latLngToContainerPoint(graph.ends[k]), d = Math.hypot(q.x - cp.x, q.y - cp.y);
+            if (d < bestD) { bestD = d; best = graph.ends[k]; }
+        });
+        if (best) return { pt: [best[0], best[1]], node: true };
+        var hit = nearest(lineItems(), latlng, HIT_PX);
+        if (hit) {
+            var g = graph.lines[hit.id].g, P = graph.xy([latlng.lat, latlng.lng]), G = g.map(graph.xy), bi = 1, bt = 0, bd = Infinity;
+            for (var i = 1; i < G.length; i++) {
+                var dx = G[i][0] - G[i - 1][0], dy = G[i][1] - G[i - 1][1], l2 = dx * dx + dy * dy;
+                var t = l2 ? Math.max(0, Math.min(1, ((P[0] - G[i - 1][0]) * dx + (P[1] - G[i - 1][1]) * dy) / l2)) : 0;
+                var d = Math.hypot(G[i - 1][0] + t * dx - P[0], G[i - 1][1] + t * dy - P[1]);
+                if (d < bd) { bd = d; bi = i; bt = t; }
+            }
+            return { pt: [round5(g[bi - 1][0] + bt * (g[bi][0] - g[bi - 1][0])), round5(g[bi - 1][1] + bt * (g[bi][1] - g[bi - 1][1]))], node: false };
+        }
+        return { pt: [round5(latlng.lat), round5(latlng.lng)], node: false };
+    }
+
+    // From one tap to the next: along the highlighted streets when both are corners joined by them
+    function routeSegment(a, b, graph) {
+        if (a.node && b.node) {
+            var straight = Math.hypot.apply(null, (function () { var A = graph.xy(a.pt), B = graph.xy(b.pt); return [A[0] - B[0], A[1] - B[1]]; })());
+            var path = shortestPath(graph.adj, nodeKey(a.pt), nodeKey(b.pt), Math.max(600, straight * 3));
+            if (path && path.length) {
+                var pts = [a.pt];
+                path.forEach(function (e) {
+                    var g = graph.lines[e.sh.id].g.slice();
+                    if (e.sign < 0) g.reverse();
+                    pts = pts.concat(g.slice(1));
+                });
+                return pts;
+            }
+        }
+        return [a.pt, b.pt];
+    }
+
+    function routeDrawing() {
+        return ed.draft.routeDraw || null;
+    }
+
+    function routePath(rd) {
+        var pts = rd.taps.length ? [rd.taps[0].pt] : [];
+        rd.segs.forEach(function (seg) { pts = pts.concat(seg.slice(1)); });
+        return pts;
+    }
+
+    function drawRoutePreview() {
+        if (routeLayer) { map.removeLayer(routeLayer); routeLayer = null; }
+        routeBar.hidden = !(ed && ed.editing && ed.mode === "route");
+        if (routeBar.hidden) return;
+        var rd = routeDrawing();
+        if (!rd || !rd.taps.length) {
+            routeBarText.textContent = "Tap where the route starts.";
+            return;
+        }
+        var path = routePath(rd), xy = localXY(path[0][0]), len = lengths(path.map(xy));
+        routeBarText.textContent = "Drawing the route: " + rd.taps.length + " tap" + (rd.taps.length === 1 ? "" : "s") +
+            ", " + distText(len[len.length - 1]) + ". Tap the next corner.";
+        routeLayer = L.layerGroup().addTo(map);
+        if (path.length > 1) {
+            routeLayer.addLayer(L.polyline(path, { color: "#FFFFFF", weight: 11, opacity: 1, interactive: false }));
+            routeLayer.addLayer(L.polyline(path, { color: "#7E22CE", weight: 6, opacity: 1, interactive: false }));
+        }
+        routeLayer.addLayer(L.marker(rd.taps[0].pt, { interactive: false, keyboard: false, zIndexOffset: 900,
+            icon: L.divIcon({ className: "mlv-end mlv-end-start", html: "<span>Start</span>", iconSize: [60, 28], iconAnchor: [30, 14] }) }));
+        var last = rd.taps[rd.taps.length - 1].pt;
+        if (rd.taps.length > 1) routeLayer.addLayer(L.circleMarker(last, { radius: 7, color: "#043960", weight: 3, fillColor: "#FFFFFF", fillOpacity: 1, interactive: false }));
+    }
+
+    // Kept with the draft, so a long drawing can be finished another time
+    function saveRouteDrawing(rd) {
+        ed.draft.routeDraw = rd;
+        ed.draft.updated = Date.now();
+        clearTimeout(saveTimer);
+        var route = ed.route, draft = ed.draft;
+        saveTimer = setTimeout(function () { saveTimer = null; saveDraft(route, draft); }, 400);
+    }
+
+    function routeTap(latlng) {
+        var graph = routeGraph(), tap = snapRoutePoint(latlng, graph);
+        var rd = routeDrawing() ? JSON.parse(JSON.stringify(routeDrawing())) : { taps: [], segs: [] };
+        if (rd.taps.length) {
+            var prev = rd.taps[rd.taps.length - 1];
+            if (nodeKey(prev.pt) === nodeKey(tap.pt)) return;
+            rd.segs.push(routeSegment(prev, tap, graph));
+        }
+        rd.taps.push(tap);
+        saveRouteDrawing(rd);
+        drawRoutePreview();
+    }
+
+    function undoRoutePoint() {
+        var rd = routeDrawing();
+        if (!rd || !rd.taps.length) return;
+        rd = JSON.parse(JSON.stringify(rd));
+        rd.taps.pop();
+        rd.segs.pop();
+        saveRouteDrawing(rd.taps.length ? rd : null);
+        drawRoutePreview();
+    }
+
+    // The drawing as trail points every ROUTE_SAMPLE_M, timed from t0 to t1 (or at ROUTE_SPEED_MS)
+    function routeAsTrail(path, t0, t1) {
+        var xy = localXY(path[0][0]), G = path.map(xy), cum = lengths(G), len = cum[cum.length - 1] || 1, out = [];
+        var n = Math.max(2, Math.ceil(len / ROUTE_SAMPLE_M) + 1), j = 1;
+        var span = t1 != null && t1 > t0 ? t1 - t0 : len / ROUTE_SPEED_MS;
+        for (var k = 0; k < n; k++) {
+            var at = len * k / (n - 1);
+            while (j < G.length - 1 && cum[j] < at) j++;
+            var f = (at - cum[j - 1]) / ((cum[j] - cum[j - 1]) || 1);
+            out.push([round5(path[j - 1][0] + f * (path[j][0] - path[j - 1][0])), round5(path[j - 1][1] + f * (path[j][1] - path[j - 1][1])),
+                ROUTE_MPH, Math.round(t0 + span * at / len), -1]);
+        }
+        return out;
+    }
+
+    function finishRoute() {
+        var rd = routeDrawing();
+        if (!rd || rd.taps.length < 2) {
+            say("Draw at least from a start to one more corner first.");
+            return;
+        }
+        var path = routePath(rd), trail = ed.draft.trail || [];
+        var xy = localXY(path[0][0]);
+        function nearestIndex(pt, from) {
+            var P = xy(pt), best = -1, bestD = SPLICE_NEAR_M;
+            for (var i = from; i < trail.length; i++) {
+                var Q = xy(trail[i]), d = Math.hypot(P[0] - Q[0], P[1] - Q[1]);
+                if (d < bestD) { bestD = d; best = i; }
+            }
+            return best;
+        }
+        // Where the drawing's start and end are on the trail, in either order (a drawing can run
+        // against the way the truck went that day); what's between them is replaced
+        var iS = trail.length ? nearestIndex(path[0], 0) : -1;
+        var iE = trail.length ? nearestIndex(path[path.length - 1], 0) : -1;
+        var next, how;
+        if (iS < 0 && iE < 0) {
+            // Nowhere near the recorded trail (or there's none): the drawing is the trail
+            next = routeAsTrail(path, 0, null);
+            how = trail.length ? "Your drawing is nowhere near the recorded trail, so it is now this map's whole trail."
+                : "Your drawn route is now this map's trail.";
+        } else if (iS < 0 || iE < 0) {
+            // Only one end is on the trail (the other runs onto streets the truck didn't drive):
+            // the drawing goes in there and nothing is taken out
+            var at = iS >= 0 ? iS : iE, t = trail[at][3];
+            var put = routeAsTrail(path, t, t + 1);
+            next = trail.slice(0, at).concat(put, trail.slice(at));
+            how = "Only one end of your drawing is on the trail, so it was added there and nothing was replaced.";
+        } else {
+            var iA = Math.min(iS, iE), iB = Math.max(iS, iE);
+            var drawn = routeAsTrail(path, trail[iA][3], trail[iB][3]);
+            next = trail.slice(0, iA).concat(drawn, trail.slice(iB + 1));
+            how = iA === 0 && iB === trail.length - 1 ? "Your drawing replaced the whole trail."
+                : "Your drawing replaced the part of the trail between its start and end; the rest is kept.";
+        }
+        ed.undo.push(snapshot());
+        ed.redo = [];
+        ed.draft.trail = next;
+        ed.draft.routeDraw = null;
+        // The trail decides the order again
+        ed.draft.order = null;
+        if (ed.draft.endsAuto !== false) ed.draft.endsAuto = true;
+        setMode("blocks");
+        drawTrail();
+        showTrail(true);
+        ed.trailChoice = true;
+        changed();
+        say(how + " Undo puts the old trail back. Publish to keep it.");
+    }
+
+    document.getElementById("mlv-route-undo").addEventListener("click", function () { if (ed) undoRoutePoint(); });
+    document.getElementById("mlv-route-finish").addEventListener("click", function () { if (ed) finishRoute(); });
+    document.getElementById("mlv-route-cancel").addEventListener("click", function () {
+        if (!ed) return;
+        saveRouteDrawing(null);
+        setMode("blocks");
+        say("Drawing thrown away. The trail is unchanged.");
+    });
+
     /* ---------- Navigation ---------- */
     /* Shows where the truck is on the route and what's next. The highlighted blocks with a
        first-driven time (t, from the GPS trail) are put in driving order, each turned the way it
@@ -3533,6 +3774,8 @@
         finishLine();
         closeOrder();
         flushSave();
+        if (routeLayer) { map.removeLayer(routeLayer); routeLayer = null; }
+        routeBar.hidden = true;
         nav = {
             wasEditing: ed.editing, plan: buildPlan(ed.draft), idx: 0, follow: true,
             xy: null, me: null, ring: null, watch: null, wake: null, said: null, started: false

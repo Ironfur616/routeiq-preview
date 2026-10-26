@@ -85,6 +85,14 @@
                 <p class="mlv-nav-note" id="mlv-nav-note" hidden></p>
                 <p class="mlv-nav-then" id="mlv-nav-then" hidden></p>
             </div>
+            <div class="mlv-route-bar" id="mlv-route-bar" role="status" aria-live="polite" hidden>
+                <span class="mlv-route-bar-text" id="mlv-route-bar-text"></span>
+                <span class="mlv-route-bar-tools">
+                    <button type="button" class="ml-tool" id="mlv-route-undo">Undo point</button>
+                    <button type="button" class="ml-tool ml-tool-accent" id="mlv-route-finish">Finish</button>
+                    <button type="button" class="ml-tool" id="mlv-route-cancel">Cancel</button>
+                </span>
+            </div>
             <section class="mlv-order" id="mlv-order" aria-labelledby="mlv-order-title" hidden>
                 <div class="mlv-order-head">
                     <h3 id="mlv-order-title">Route Order</h3>
@@ -130,6 +138,7 @@
                 <button type="button" class="ml-tool" data-more="note">Street Note</button>
                 <button type="button" class="ml-tool" data-more="order">Route Order</button>
                 <button type="button" class="ml-tool" data-more="trace">Trace a Section</button>
+                <button type="button" class="ml-tool ml-tool-accent" data-more="route">Draw Route</button>
                 <button type="button" class="ml-tool mlv-more-danger" data-more="delete">Delete Map</button>
                 <button type="button" class="ml-tool" data-more="streets">Load Streets Here</button>
                 <button type="button" class="ml-tool" data-more="reimport">Replace GPS Trail</button>

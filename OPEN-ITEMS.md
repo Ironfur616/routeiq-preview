@@ -25,7 +25,11 @@ the detour. Re-importing a normal day (Replace GPS Trail) helps; these give cont
        Backing), and a reversal in the list is a turnaround, never a guessed back-up.
 3. [x] **Trace a section** *(built 2026-10-26 as ⋯ → Trace a Section)* (patch): drag along streets in the order they're driven for one stretch;
        that stretch's order and directions are replaced, the rest kept; updates the Route Order list.
-4. [ ] *(later)* **Record Trail** from the tablet's GPS while driving, as a trail of its own.
+4. [x] **Draw Route** *(built 2026-10-26, Edit Map → ⋯ → Draw Route)*: tap the start, then each corner
+       in driving order (the line follows the highlighted streets between taps); Finish splices it into
+       the GPS trail between its ends (a whole-route drawing replaces the whole trail). The Route Order
+       list was found too complicated to move things with; Draw Route is the way to fix the order now.
+5. [ ] *(later)* **Record Trail** from the tablet's GPS while driving, as a trail of its own.
 
 ## Parked (2026-10-25)
 

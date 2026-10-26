@@ -4964,6 +4964,39 @@ label.cp-house-row {
     color: var(--danger);
 }
 
+/* Draw Route: a bar across the top of the map while drawing */
+.mlv-route-bar {
+    position: absolute;
+    top: 0.5rem;
+    right: 3.5rem;
+    left: 0.5rem;
+    z-index: 1000;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 8px;
+    background-color: #3b0764;
+    color: #FFFFFF;
+    font-weight: 600;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.mlv-route-bar[hidden] {
+    display: none;
+}
+
+.mlv-route-bar-text {
+    flex: 1 1 12rem;
+}
+
+.mlv-route-bar-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+}
+
 /* Route Order open: the map takes the top half and the panel the bottom half */
 .mlv-map-wrap.has-order .mlv-map {
     bottom: 50%;

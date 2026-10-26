@@ -16,7 +16,8 @@ each section. When an item is done, move it to **Done** at the bottom with the d
 
 ## Route Audit (new section, being planned)
 
-- [ ] **Details still being worked out** (noted 2026-10-25). Add them here as they firm up.
+- [ ] **Details still being worked out** (noted 2026-10-25). Add them here as they firm up. It has
+      a menu spot (Route Management → Route Audit) and a placeholder page, route-audit.html.
 
 ## Map Lens (Routing → Map Lens)
 

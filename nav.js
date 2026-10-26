@@ -8,12 +8,14 @@
         return '<li><a href="' + href + '">' + label + "</a></li>";
     }
 
+    // links: a list of link()s, or HTML (Observations holds the Residential and Commercial groups)
     function subsection(id, title, links) {
+        var body = Array.isArray(links) ? '<ul class="nav-link-list">' + links.join("") + "</ul>" : links;
         return '<div class="nav-subsection">' +
             '<h3><button type="button" class="nav-subsection-title" aria-expanded="false" aria-controls="' + id + '">' +
             title + '<span class="nav-caret" aria-hidden="true"></span></button></h3>' +
             '<div class="nav-subsection-body" id="' + id + '"><div class="nav-subsection-body-inner">' +
-            '<ul class="nav-link-list">' + links.join("") + "</ul></div></div></div>";
+            body + "</div></div></div>";
     }
 
     // Top-level sections are always open; only subsections (Residential, Commercial) collapse
@@ -37,32 +39,35 @@
             "</div>" +
             section("KPI",
                 '<ul class="nav-link-list">' + link("kpi-dashboard.html", "Dashboard") + "</ul>") +
-            section("Observations",
-                subsection("panel-residential", "Residential", [
-                    link("resi-driver.html", "Residential Driver"),
-                    link("resi-helper.html", "Residential Helper"),
-                    link("resi-trainee.html", "Residential Trainee")
-                ]) +
-                subsection("panel-commercial", "Commercial", [
-                    link("com-driver.html", "Commercial Driver"),
-                    link("com-trainee.html", "Commercial Trainee")
-                ])) +
-            section("Safety",
-                '<ul class="nav-link-list">' + link("safety-lane-ck.html", "Safety Lane") + "</ul>") +
             section("Route Management",
+                subsection("panel-observations", "Observations",
+                    subsection("panel-residential", "Residential", [
+                        link("resi-driver.html", "Residential Driver"),
+                        link("resi-helper.html", "Residential Helper"),
+                        link("resi-trainee.html", "Residential Trainee")
+                    ]) +
+                    subsection("panel-commercial", "Commercial", [
+                        link("com-driver.html", "Commercial Driver"),
+                        link("com-trainee.html", "Commercial Trainee")
+                    ])) +
+                '<ul class="nav-link-list">' +
+                    link("rca.html", "Root Cause Assessment (RCA)") +
+                    link("route-audit.html", "Route Audit") +
+                "</ul>") +
+            section("Services",
                 '<ul class="nav-link-list">' +
                     link("missed-tracker.html", "Service Requests") +
                     link("new-customers.html", "New Customers") +
                     link("bulk-pickup.html", "Bulk Pickup Requests") +
-                    link("rca.html", "Root Cause Assessment (RCA)") +
+                    link("service-assist.html", "Handicap &amp; Elderly") +
                 "</ul>") +
-            section("Service",
-                '<ul class="nav-link-list">' + link("service-assist.html", "Handicap &amp; Elderly") + "</ul>") +
             section("Routing",
                 '<ul class="nav-link-list">' +
                     link("route-streets.html", "Route Sheets") +
                     link("map-lens.html", "Map Lens") +
                 "</ul>") +
+            section("Safety",
+                '<ul class="nav-link-list">' + link("safety-lane-ck.html", "Safety Lane") + "</ul>") +
         "</nav>" +
         '<div class="nav-scrim" id="nav-scrim"></div>';
 
@@ -155,7 +160,8 @@
     nav.appendChild(footer);
 })();
 
-// Collapsible Residential/Commercial subsections under Observations.
+// Collapsible subsections: Observations under Route Management, and Residential / Commercial
+// inside it.
 // Each heading is a button (aria-expanded/aria-controls) toggling the
 // .is-open class on its panel; styles.css animates the height.
 (function () {

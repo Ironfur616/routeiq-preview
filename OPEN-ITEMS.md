@@ -17,7 +17,7 @@ each section. When an item is done, move it to **Done** at the bottom with the d
 
 - [ ] **Road-test navigation.** Drive a route with Navigate and Voice on, tablet mounted. Note
       missed or wrong turns, prompts too early or late, and whether "Head to … on the right"
-      makes sense. First drive 2026-10-25 on M-1-2: findings are in Up next.
+      makes sense. First drive 2026-10-25 on M-1-2: its fixes are in Done; drive again to check them.
 - [ ] **Navigation order follows one recorded GPS day.** Since 2026-10-22 each GPS point counts
       for one street only, the order uses the pass where the truck spent the most time, and the
       blocks between points are inferred along highlighted streets (M-1-2: 86 of 91 blocks in

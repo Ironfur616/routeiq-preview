@@ -2782,7 +2782,7 @@
     var nav = null;
     var navVoiceOn = true; // on each time Navigate starts; muting lasts until then
 
-    var TURN_ICONS = { straight: "↑", slightLeft: "↖", slightRight: "↗", left: "←", right: "→", uturn: "↶", backup: "R", backin: "R", pullout: "↑", goto: "➜", end: "⚑", none: "•" };
+    var TURN_ICONS = { straight: "↑", slightLeft: "↖", slightRight: "↗", left: "←", right: "→", uturn: "↶", backup: "R", backin: "R", pullout: "↑", pullfwd: "↑", goto: "➜", end: "⚑", none: "•" };
 
     function distText(m) {
         var ft = m * FT_PER_M;
@@ -2826,6 +2826,7 @@
             case "backup": return step.sameStreet ? "Back up on " + name : "Back up onto " + name;
             case "backin": return "Back into " + name;
             case "pullout": return "Pull forward out of " + name;
+            case "pullfwd": return "Pull forward on " + name;
             default: return name;
         }
     }
@@ -2917,7 +2918,8 @@
             var same = leg.n === prev.n && (!!leg.n || gap < 60);
             var into = backsIn(i);
             // Blue: backing up starts where blue starts, and reversing out of it is pulling forward
-            var blueIn = leg.c === "b" && prev.c !== "b";
+            // (into a different blue street counts too, even straight from another blue one)
+            var blueIn = leg.c === "b" && (prev.c !== "b" || prev.n !== leg.n) && turn !== "uturn";
             var blueOut = prev.c === "b" && leg.c !== "b" && turn === "uturn";
             if (same && gap < 60 && turn !== "uturn" && !into && !blueIn && (leg.n || /straight|slight/.test(turn))) {
                 leg.step = steps.length - 1;
@@ -2932,7 +2934,10 @@
             // Reversing on the route is backing up, unless that spot is marked a turnaround
             var at = nodeKey(leg.g[0]);
             if (gap < 60 && turn === "uturn" && !(draft.turnarounds || {})[at]) turn = backsIn(i - 1) ? "pullout" : "backup";
+            // Reversing while on a blue street: it was backing, so now it pulls forward
+            var blueTurn = gap < 60 && turn === "backup" && prev.c === "b" && leg.c === "b" && !backsIn(i - 1);
             if (into) turn = "backin";
+            else if (blueTurn) turn = "pullfwd";
             else if (gap < 60 && blueOut) turn = "pullout";
             else if (gap < 60 && blueIn) turn = "backup";
             steps.push({ first: i, name: leg.n, turn: gap >= 60 ? "goto" : turn, sameStreet: same, side: side, at: at, blue: blueIn || blueOut });

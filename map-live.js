@@ -248,6 +248,7 @@
             if (b.d) copy.d = b.d;
             if (b.ob) copy.ob = b.ob;
             if (b.reach) copy.reach = b.reach;
+            if (b.tb != null) copy.tb = b.tb;
             if (b.nm) copy.nm = 1;
             if (b.note) copy.note = b.note;
             if (b.noteAt) copy.noteAt = b.noteAt;
@@ -603,6 +604,7 @@
             delete nb.t;
             delete nb.ob;
             delete nb.reach;
+            delete nb.tb;
             setLine(draft, id, nb);
         });
         lines = routeLines(draft);
@@ -705,13 +707,22 @@
             // in, reach how far in it went (left out when it's the whole block)
             delete nb.ob;
             delete nb.reach;
+            delete nb.tb;
             var ob = main && outAndBack(main.votes);
             if (ob) {
-                var reach = ob > 0 ? Math.max.apply(null, main.votes.filter(function (v) { return v.sign > 0; }).map(function (v) { return v.along; }))
-                    : sh.len - Math.min.apply(null, main.votes.filter(function (v) { return v.sign < 0; }).map(function (v) { return v.along; }));
+                var vs = main.votes, far = -1;
+                vs.forEach(function (v, i) {
+                    if (v.sign === ob && (far < 0 || (ob > 0 ? v.along > vs[far].along : v.along < vs[far].along))) far = i;
+                });
+                var reach = ob > 0 ? vs[far].along : sh.len - vs[far].along;
                 nb.d = 2;
                 nb.ob = ob;
                 if (reach < sh.len - END_M - 5) nb.reach = Math.max(10, Math.round(reach));
+                // Whatever is driven between the farthest point and heading back (a turnaround on a
+                // side street) happens inside this out-and-back
+                for (var vi = far + 1; vi < vs.length; vi++) {
+                    if (vs[vi].sign === -ob) { nb.tb = Math.round(vs[vi].t); break; }
+                }
             }
             setLine(draft, sh.id, nb);
         });
@@ -2368,6 +2379,7 @@
             if (b.d) out.d = b.d;
             if (b.ob) out.ob = b.ob;
             if (b.reach) out.reach = b.reach;
+            if (b.tb != null) out.tb = b.tb;
             if (b.dm != null) out.dm = b.dm;
             if (b.t != null) out.t = b.t;
             out.g = b.g;
@@ -2382,6 +2394,7 @@
             if (s.d) out.d = s.d;
             if (s.ob) out.ob = s.ob;
             if (s.reach) out.reach = s.reach;
+            if (s.tb != null) out.tb = s.tb;
             if (s.t != null) out.t = s.t;
             out.g = s.g;
             return "    " + JSON.stringify(out);
@@ -2969,16 +2982,33 @@
             }
             return out;
         }
+        // Out-and-backs still to come back along: the latest one first (one inside another, as
+        // Lark out, Liberty out and back, Lark back)
+        var open = [];
+        function comeBack(o) {
+            var back = o.go.slice().reverse();
+            goTo(back);
+            addLeg(o.id, back, true);
+            // Only the innermost one turns around; an outer one is just driven back along
+            if (o.turns) legs[legs.length - 1].obKey = "ob:" + o.id;
+        }
+        function closeBefore(t) {
+            while (open.length && (t == null || t >= open[open.length - 1].tb)) comeBack(open.pop());
+        }
         ids.forEach(function (id) {
             var b = lines[id], g = b.g.slice(), dir = directionOf(b);
+            closeBefore(b.t);
+            // Something driven inside an out-and-back: that one doesn't turn around itself
+            if (open.length) open[open.length - 1].turns = false;
             if (b.ob && passable(b)) {
                 // In and back out the same way: two legs, reversing where the truck turned
                 var go = b.ob < 0 ? g.reverse() : g;
                 if (b.reach) go = cutAt(go, b.reach);
                 goTo(go);
                 addLeg(id, go, false);
-                addLeg(id, go.slice().reverse(), true);
-                legs[legs.length - 1].obKey = "ob:" + id;
+                var o = { id: id, go: go, tb: b.tb, turns: true };
+                if (b.tb != null) open.push(o);
+                else comeBack(o);
                 return;
             }
             if (dir === -1) g.reverse();
@@ -2992,6 +3022,7 @@
             // Driven both ways into a dead end: in, then back out the same way
             if (dir === 2 && deadEnd(g[g.length - 1]) && !deadEnd(g[0])) addLeg(id, g.slice().reverse(), true);
         });
+        closeBefore(null);
         function continuation(pt, name, notId, away) {
             if (!name) return null;
             var key = nodeKey(pt), found = null;

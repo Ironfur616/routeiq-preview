@@ -18,6 +18,8 @@
    doesn't have. Erase clears the blocks it touches and only the touched part of a freehand line.
    Two fingers always pan and zoom, and a second finger cancels what the first one started. Move
    pans with one finger. Yellow is the basic route street; blue and green mean what the legend says.
+   Red is "Not passable": closed, or on the map but not really there. Navigation, the driving
+   order, arrows and the Start / End pins leave red streets out.
 
    The trail's time order also gives each highlighted block a direction of travel (arrows,
    off by default; Arrows mode sets them by hand) and the route's Start and End pins (on by
@@ -45,8 +47,9 @@
     var CELL = 0.004;       // degrees: the squares of map the street download covers (~400 m)
     var MAX_CELLS = 200;
     var SLOW_MPH = 25;      // collection speed; faster is driving between places
-    var COLORS = { y: "#FFE500", b: "#1E90FF", g: "#22C55E" };
-    var COLOR_NAMES = { y: "Yellow", b: "Blue", g: "Green" };
+    var COLORS = { y: "#FFE500", b: "#1E90FF", g: "#22C55E", r: "#DC2626" };
+    var COLOR_NAMES = { y: "Yellow", b: "Blue", g: "Green", r: "Red" };
+    var NOT_PASSABLE = "Not passable";
     var LINE_PX = 12;       // highlighter width on screen at any zoom
     var HIT_PX = 22;        // how near a tap has to land to a street
     var ERASE_PX = 18;
@@ -560,7 +563,15 @@
     // Blocks are replaced, not changed, so undo snapshots keep their own copies.
     function computeDirections(draft) {
         var trail = draft.trail || [];
-        var ids = Object.keys(draft.blocks);
+        Object.keys(draft.blocks).forEach(function (id) {
+            var b = draft.blocks[id];
+            if (passable(b) || (b.d == null && b.t == null)) return;
+            var nb = Object.assign({}, b);
+            delete nb.d;
+            delete nb.t;
+            draft.blocks[id] = nb;
+        });
+        var ids = Object.keys(draft.blocks).filter(function (id) { return passable(draft.blocks[id]); });
         if (trail.length < 3 || !ids.length) return;
         var xy = localXY(trail[0][0]);
         var P0 = trail.map(xy);
@@ -658,13 +669,19 @@
     }
 
     function directionOf(b) {
-        return b.dm != null ? b.dm : (b.d || 0);
+        return b.c === "r" ? 0 : b.dm != null ? b.dm : (b.d || 0);
+    }
+
+    // Red is "Not passable": never part of the driving order
+    function passable(b) {
+        return b.c !== "r";
     }
 
     // The nearest point on a highlighted block within maxM meters of pt, or null
     function snapToBlocks(draft, pt, maxM) {
         var xy = localXY(pt[0]), p = xy(pt), best = null, bestD = maxM;
         Object.keys(draft.blocks).forEach(function (id) {
+            if (!passable(draft.blocks[id])) return;
             var g = draft.blocks[id].g;
             for (var j = 1; j < g.length; j++) {
                 var a = xy(g[j - 1]), b = xy(g[j]), dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
@@ -1198,6 +1215,8 @@
         });
         var labelled = ed.color === "b" || ed.color === "g";
         legendRow.hidden = !(ed.editing && labelled);
+        if (ed.editing && ed.color === "r" && ed.lastColorSaid !== "r") say("Red: not passable (closed, or on the map but not really there). Navigation never uses red streets.");
+        ed.lastColorSaid = ed.color;
         if (labelled) {
             legendLabel.textContent = COLOR_NAMES[ed.color] + " means";
             legendInput.value = ed.draft.legend[ed.color] || "";
@@ -1356,6 +1375,10 @@
         var hit = nearest(highlightedItems(), latlng, HIT_PX);
         if (!hit) return;
         var b = ed.draft.blocks[hit.id];
+        if (!passable(b)) {
+            say("Red streets are not passable, so they have no direction.");
+            return;
+        }
         ed.draft.blocks[hit.id] = Object.assign({}, b, { dm: NEXT_DIR[String(directionOf(b))] });
         ed.action.changed = true;
         syncExtras();
@@ -2053,7 +2076,7 @@
     function buildPlan(draft) {
         var ids = Object.keys(draft.blocks).filter(function (id) {
             var b = draft.blocks[id];
-            return b.t != null && directionOf(b);
+            return b.t != null && directionOf(b) && passable(b);
         }).sort(function (a, b) { return draft.blocks[a].t - draft.blocks[b].t; });
         if (!ids.length) return null;
         var xy = localXY(draft.blocks[ids[0]].g[0][0]);
@@ -2062,6 +2085,7 @@
         // blocks that don't touch along route streets (not just the ordered ones)
         var adj = {};
         Object.keys(draft.blocks).forEach(function (id) {
+            if (!passable(draft.blocks[id])) return;
             var g = draft.blocks[id].g, a = nodeKey(g[0]), z = nodeKey(g[g.length - 1]);
             var len = lengths(g.map(xy));
             var sh = { id: id, len: len[len.length - 1] };
@@ -2162,6 +2186,7 @@
         var best = null;
         Object.keys(ed.draft.blocks).forEach(function (id) {
             var b = ed.draft.blocks[id], xy = nav.xy;
+            if (!passable(b)) return;
             var d = onLeg({ G: b.g.map(xy), cum: lengths(b.g.map(xy)) }, p).d;
             if (!best || d < best.d) best = { d: d, n: b.n };
         });
@@ -2628,16 +2653,17 @@
         return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
     }
 
-    // Colors are listed when blue or green is used (yellow is then "Route streets"); pins and
+    // Colors are listed when blue, green or red is used (yellow is then "Route streets"); pins and
     // arrows when they're shown
     function legendItems(src) {
         var used = {}, items = [], legend = src.legend || {}, show = src.show || {};
         Object.keys(src.blocks).forEach(function (id) { used[src.blocks[id].c] = true; });
         src.strokes.forEach(function (s) { used[s.c] = true; });
-        if (used.b || used.g) {
+        if (used.b || used.g || used.r) {
             if (used.y) items.push({ swatch: COLORS.y, label: "Route streets" });
             if (used.b) items.push({ swatch: COLORS.b, label: legend.b || "Blue" });
             if (used.g) items.push({ swatch: COLORS.g, label: legend.g || "Green" });
+            if (used.r) items.push({ swatch: COLORS.r, label: NOT_PASSABLE });
         }
         if (show.markers && (src.start || src.end)) items.push({ pin: true, label: "Start / End of route" });
         if (show.arrows) items.push({ arrow: true, label: "Direction of travel" });

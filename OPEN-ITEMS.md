@@ -20,7 +20,7 @@ From the first road test of Navigate on M-1-2 and a round of general improvement
 4. [x] **"Back up" instead of "Turn around"** *(done 2026-10-25)* by default, spoken and with an amber banner and a
        backing icon. In Edit Map a back-up spot can be switched to a real turnaround
        (cul-de-sac / wide street); saved with the map.
-5. [ ] **Red "Not passable" highlight** for closed roads and roads on the map that aren't really
+5. [x] **Red "Not passable" highlight** *(done 2026-10-25)* for closed roads and roads on the map that aren't really
        there. Legend entry, shows on prints; navigation never routes through it or turns around on
        it (fixes Lark St: mark past the dead end red, nav says "Back up").
 6. [ ] **Name unnamed streets** in Edit Map; connected unnamed pieces take the name too. Used by

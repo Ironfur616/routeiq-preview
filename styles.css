@@ -4406,6 +4406,7 @@ label.cp-house-row {
 .ml-swatch-y { background-color: #FFE500; }
 .ml-swatch-b { background-color: #1E90FF; }
 .ml-swatch-g { background-color: #22C55E; }
+.ml-swatch-r { background-color: #DC2626; }
 
 .ml-swatch[aria-pressed="true"] {
     box-shadow: inset 0 0 0 3px var(--surface), 0 0 0 3px var(--fill-navy);
@@ -4414,6 +4415,7 @@ label.cp-house-row {
 .ml-swatch-y[aria-pressed="true"] { background-color: #FFE500; }
 .ml-swatch-b[aria-pressed="true"] { background-color: #1E90FF; }
 .ml-swatch-g[aria-pressed="true"] { background-color: #22C55E; }
+.ml-swatch-r[aria-pressed="true"] { background-color: #DC2626; }
 
 .ml-legend-row {
     display: flex;

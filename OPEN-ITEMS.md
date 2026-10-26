@@ -25,7 +25,7 @@ From the first road test of Navigate on M-1-2 and a round of general improvement
        it (fixes Lark St: mark past the dead end red, nav says "Back up").
 6. [x] **Name unnamed streets** *(done 2026-10-25)* in Edit Map; connected unnamed pieces take the name too. Used by
        navigation, labels and prints.
-7. [ ] **Point-to-point drawing:** tap points for clean straight segments, Undo removes the last
+7. [x] **Point-to-point drawing:** *(done 2026-10-25)* tap points for clean straight segments, Undo removes the last
        point. Navigation follows a drawn dead end as a back-up leg ("Back up on Lark St").
 8. [ ] **Service Requests sort in tiers:** open under RCA pinned to the top, then open, then
        resolved; the chosen sort applies within each tier. A grouped address counts as open if

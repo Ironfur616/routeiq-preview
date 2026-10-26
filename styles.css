@@ -97,6 +97,13 @@
     box-sizing: border-box;
 }
 
+/* No pull-down-to-refresh: a stray swipe would wipe a half-filled form. Updates come by
+   closing and reopening the app. */
+html,
+body {
+    overscroll-behavior-y: none;
+}
+
 body {
     margin: 0;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;

@@ -15,7 +15,9 @@ the detour. Re-importing a normal day (Replace GPS Trail) helps; these give cont
        Test cases: Summerlea back-up that should be a right onto Wellington; Lark → turn around on
        Liberty (green) → back down Lark → right onto Spring; Lawrence / Poplar sequence (right onto
        Lawrence, back left down Poplar, pull out and turn left, back down Lawrence, continue).
-2. [ ] **Blue ignored or misplaced (bugs).** Blue on part of Lark, but navigation said to back down
+2. [x] **Blue ignored or misplaced (bugs).** *(fixed 2026-10-26: both blue sections were drawn lines named
+       for the wrong street, Glenn instead of Lark, and none for G Alley; drawn lines now take the street they
+       run along, existing ones are renamed when the map is edited, and Name a Street works on them)* Blue on part of Lark, but navigation said to back down
        Glenn; blue on G Alley (named) gave no back-up prompt. Likely the GPS reversal guess winning
        over blue nearby, and short G Alley pieces skipped between fixes. Needs the M-1-2.route.json
        (Publish → save a copy) to reproduce, ideally after a normal-day trail is imported.

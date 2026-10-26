@@ -1279,6 +1279,7 @@
             ways.forEach(function (w) { ed.ways[w.id] = w; });
             ed.blocks = buildBlocks(ways);
             markDeadEnds();
+            renameDrawnLines();
             resetStreetsLayer();
             streetsNote(ed.blocks.length ? "" : "No streets loaded yet. Use ⋯ → Load Streets Here.");
         }).catch(function (err) {
@@ -1576,16 +1577,66 @@
     }
 
     // The street a drawn line starts (or ends) from: the block meeting its end, else the nearest
+    /* The street a drawn line runs along: the named street (highlighted or downloaded) its middle
+       lies on, running the same way; else, at one of its ends, the street it carries straight on
+       from (a dead end drawn past where the map's street stops). A cross street that only meets
+       its end doesn't count: a line drawn down Lark from the Glenn corner is Lark, not Glenn. */
+    var ALONG_DEG = 35, ALONG_M = 20;
     function nameNear(g) {
-        var ends = [nodeKey(g[0]), nodeKey(g[g.length - 1])], found = "";
-        Object.keys(ed.draft.blocks).forEach(function (id) {
-            var b = ed.draft.blocks[id];
-            if (found || !b.n || !passable(b)) return;
-            if (ends.indexOf(nodeKey(b.g[0])) >= 0 || ends.indexOf(nodeKey(b.g[b.g.length - 1])) >= 0) found = b.n;
+        if (g.length < 2) return "";
+        var xy = localXY(g[0][0]), G = g.map(xy), cum = lengths(G), len = cum[cum.length - 1];
+        if (!len) return "";
+        var streets = Object.keys(ed.draft.blocks).map(function (id) { return ed.draft.blocks[id]; })
+            .concat(ed.blocks || []).filter(function (b) { return b.n && passable(b); });
+        function bearing(a, b) { return Math.atan2(b[0] - a[0], b[1] - a[1]) * 180 / Math.PI; }
+        // The same way, either direction
+        function parallel(a, b) { var d = angleApart(a, b); return d < ALONG_DEG || d > 180 - ALONG_DEG; }
+
+        // The middle of the line and its direction there
+        var j = 1;
+        while (j < G.length - 1 && cum[j] < len / 2) j++;
+        var f = (len / 2 - cum[j - 1]) / ((cum[j] - cum[j - 1]) || 1);
+        var mid = [G[j - 1][0] + f * (G[j][0] - G[j - 1][0]), G[j - 1][1] + f * (G[j][1] - G[j - 1][1])];
+        var dirMid = bearing(G[j - 1], G[j]);
+        var best = null;
+        streets.forEach(function (b) {
+            var B = b.g.map(xy), hit = onLeg({ G: B, cum: lengths(B) }, mid);
+            if (hit.d <= ALONG_M && hit.deg != null && parallel(hit.deg, dirMid) && (!best || hit.d < best.d)) best = { d: hit.d, n: b.n };
         });
-        if (found) return found;
-        var hit = nearest(highlightedItems(), L.latLng(g[0][0], g[0][1]), HIT_PX);
-        return hit ? ed.draft.blocks[hit.id].n || "" : "";
+        if (best) return best.n;
+
+        // At an end: the street the line carries straight on from
+        var ends = [[g[0], bearing(G[1], G[0])], [g[g.length - 1], bearing(G[G.length - 2], G[G.length - 1])]];
+        var found = "";
+        ends.forEach(function (end) {
+            if (found) return;
+            var key = nodeKey(end[0]);
+            streets.forEach(function (b) {
+                if (found) return;
+                var B = b.g.map(xy), n = B.length;
+                if (nodeKey(b.g[0]) === key && parallel(bearing(B[0], B[1]), end[1])) found = b.n;
+                else if (nodeKey(b.g[n - 1]) === key && parallel(bearing(B[n - 2], B[n - 1]), end[1])) found = b.n;
+            });
+        });
+        return found;
+    }
+
+    // Drawn lines nobody named by hand get their street's name again (lines drawn before names came
+    // from the street they run along may have their cross street's); done when the streets load
+    function renameDrawnLines() {
+        var renamed = 0;
+        ed.draft.strokes.forEach(function (s, i) {
+            if (s.nm || s.g.length < 2) return;
+            var n = nameNear(s.g);
+            if (n && n !== (s.n || "")) {
+                ed.draft.strokes[i] = Object.assign({}, s, { n: n });
+                renamed++;
+            }
+        });
+        if (renamed) {
+            changed();
+            say(renamed + " drawn line" + (renamed === 1 ? " was" : "s were") + " renamed for the street " + (renamed === 1 ? "it runs" : "they run") + " along. Publish to keep it.");
+        }
     }
 
     function drawLinePreview() {
@@ -1665,9 +1716,9 @@
     }
 
     function nameAt(latlng) {
-        var hit = nearest(highlightedItems(), latlng, HIT_PX);
+        var hit = nearest(lineItems(), latlng, HIT_PX);
         if (!hit) {
-            say("Tap a highlighted street (only highlighted streets can be named), or pick another tool.");
+            say("Tap a highlighted street or drawn line (only those can be named), or pick another tool.");
             return;
         }
         openNameStreet(hit.id);
@@ -2177,11 +2228,12 @@
     }
 
     function openNameStreet(id) {
-        var b = ed.draft.blocks[id];
+        var b = routeLines(ed.draft)[id], drawn = id.indexOf("s:") === 0;
         namingId = id;
         nameInput.value = b.n || "";
-        var count = b.n ? 1 : unnamedRun(id).length;
-        nameNote.textContent = b.n ? "This block is named " + b.n + " on the map data. A new name here is used for navigation and printed on the map."
+        var count = b.n || drawn ? 1 : unnamedRun(id).length;
+        nameNote.textContent = drawn ? "A drawn line. Its name is used for navigation; it keeps this name from now on."
+            : b.n ? "This block is named " + b.n + " on the map data. A new name here is used for navigation and printed on the map."
             : "The map data has no name for this street." + (count > 1 ? " The name goes on all " + count + " connected unnamed pieces." : "");
         if (nameDialog) nameDialog.open();
         else nameDialogEl.showModal();
@@ -2190,14 +2242,15 @@
 
     document.getElementById("mlv-name-form").addEventListener("submit", function (e) {
         e.preventDefault();
-        if (!ed || !namingId || !ed.draft.blocks[namingId]) return;
+        var lines = ed ? routeLines(ed.draft) : {};
+        if (!ed || !namingId || !lines[namingId]) return;
         var name = nameInput.value.trim().replace(/\s+/g, " ");
         if (!name) return;
-        var ids = ed.draft.blocks[namingId].n ? [namingId] : unnamedRun(namingId);
+        var ids = lines[namingId].n || namingId.indexOf("s:") === 0 ? [namingId] : unnamedRun(namingId);
         ed.undo.push(snapshot());
         ed.redo = [];
         ids.forEach(function (id) {
-            ed.draft.blocks[id] = Object.assign({}, ed.draft.blocks[id], { n: name, nm: 1 });
+            setLine(ed.draft, id, Object.assign({}, lines[id], { n: name, nm: 1 }));
         });
         namingId = null;
         if (nameDialog) nameDialog.close();

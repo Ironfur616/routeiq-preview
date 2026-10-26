@@ -7,7 +7,10 @@
    Route and driver come from Route Sheets where they can (route-lookup.js): typing the address
    fills them in unless they were typed by hand, a street split between routes gets all of them
    ("12 / 9", "Sam / Kim") with buttons to narrow it to one, and Fill from Route Sheets
-   completes older entries that are missing them. */
+   completes older entries that are missing them.
+
+   The list is in tiers: requests open under RCA investigation first (never archived, so they
+   aren't forgotten), then the other unresolved ones, then resolved; newest first in each. */
 (function () {
     "use strict";
 
@@ -233,6 +236,15 @@
         return (b.created || 0) - (a.created || 0);
     }
 
+    // 0: open under RCA investigation, 1: otherwise not resolved, 2: resolved
+    function tier(e) {
+        return e.status === "rca" ? 0 : e.status !== "resolved" ? 1 : 2;
+    }
+
+    function byTier(a, b) {
+        return tier(a) - tier(b) || newest(a, b);
+    }
+
     /* ---------- Rendering ---------- */
 
     function addressCounts(entries) {
@@ -253,8 +265,9 @@
         return dateString(cutoff);
     }
 
+    // An open RCA stays in the main list however old it is
     function isArchived(e) {
-        return e.date < recentCutoff();
+        return e.date < recentCutoff() && e.status !== "rca";
     }
 
     function renderStats(entries, counts) {
@@ -444,7 +457,7 @@
         var shown = entries.filter(function (e) {
             return (!status || e.status === status) && (!yellowOnly || hasYellowTag(e)) &&
                 (!noRouteOnly || !String(e.route || "").trim()) && matchesSearch(e, term);
-        });
+        }).sort(byTier);
         var recent = shown.filter(function (e) { return !isArchived(e); });
         var archived = shown.filter(isArchived);
 
@@ -467,7 +480,9 @@
                 ? "No matches in the last 7 days. " + archived.length + " in Archived below."
                 : "Nothing logged in the last 7 days. Older requests are in Archived below.";
         } else {
-            countEl.textContent = "Showing " + recent.length + " from the last 7 days" +
+            var rcaOld = recent.filter(function (e) { return e.date < recentCutoff(); }).length;
+            countEl.textContent = "Showing " + (recent.length - rcaOld) + " from the last 7 days" +
+                (rcaOld ? " and " + rcaOld + " older under RCA investigation" : "") +
                 (archived.length ? ", " + archived.length + " archived" : "") +
                 (filtering ? " (" + shown.length + " of " + entries.length + " match)" : "") + ".";
         }

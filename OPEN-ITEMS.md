@@ -27,7 +27,7 @@ From the first road test of Navigate on M-1-2 and a round of general improvement
        navigation, labels and prints.
 7. [x] **Point-to-point drawing:** *(done 2026-10-25)* tap points for clean straight segments, Undo removes the last
        point. Navigation follows a drawn dead end as a back-up leg ("Back up on Lark St").
-8. [ ] **Service Requests sort in tiers:** open under RCA pinned to the top, then open, then
+8. [x] **Service Requests sort in tiers:** *(done 2026-10-25)* open under RCA pinned to the top, then open, then
        resolved; the chosen sort applies within each tier. A grouped address counts as open if
        any of its requests is, and goes to the RCA tier if any is open under RCA.
 9. [ ] **"Assigned To" on Service Requests:** defaults to Route Manager; choosing Driver makes a

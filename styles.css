@@ -14,6 +14,7 @@
     color-scheme: light;
     --page: #FFFFFF;
     --surface: #FFFFFF;
+    --open-tint: #FDE4E4;
     --surface-2: #f4f6f8;
     --chrome: #eef3f7;
     --tab-idle: #dbe5ee;
@@ -48,6 +49,7 @@
     --forest-green: #157a46;
     --page: #0f1720;
     --surface: #18232f;
+    --open-tint: #3b1f26;
     --surface-2: #213040;
     --chrome: #121c26;
     --tab-idle: #1d2a37;
@@ -1485,6 +1487,12 @@ body.shell {
     border-left: 6px solid var(--danger);
     border-radius: 4px;
     background-color: var(--surface);
+}
+
+/* A new, unresolved Service Request (status Open) is light red while collapsed, so it catches
+   the eye in the list; opened, it's the usual surface for reading */
+.mt-entry.mt-status-open:not(.is-open) {
+    background-color: var(--open-tint);
 }
 
 /* Yellow tag entries get a soft wash across the whole card, on top of the status border,

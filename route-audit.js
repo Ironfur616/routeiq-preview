@@ -29,6 +29,10 @@
    Recognition: customers who called in to thank the crew, the same way: date, customer /
    address, who was recognized, what they said.
 
+   Future Service Concerns: a checklist by group; ticking a concern opens a note for it. Then
+   the overall risk to service, recommended actions and an optional due date. The page has
+   data-restore-checks so a restored draft re-runs this for ticked boxes (tabs.js).
+
    Mapping Issues: route map accurate (No asks what's wrong); new customers added (Yes asks how many and the impact
    on the route, with the New Customers log's count for the route as a cross-check). */
 (function () {
@@ -521,6 +525,76 @@
     }
 
     buildEntryGroup(document.getElementById("ra-breakdowns"), "brk", "Breakdowns", "breakdown", breakdownFields);
+
+    /* ---------- Future Service Concerns ---------- */
+
+    var CONCERNS = [
+        ["Road and access", [
+            ["construction", "Road construction, closures or detours coming up"],
+            ["tight", "Tight spots: narrow streets, low branches or wires, parked cars blocking cans"],
+            ["deadends", "New dead ends or turnarounds that need backing"],
+            ["weight", "Weight-restricted bridges or roads"]
+        ]],
+        ["Growth and workload", [
+            ["growth", "New homes or developments being built on the route"],
+            ["capacity", "Route at or near capacity: running long, overtime, truck filling early"],
+            ["resequence", "Route split or resequence needed"]
+        ]],
+        ["Seasonal and calendar", [
+            ["seasonal", "Seasonal changes coming: leaf or yard waste season, holiday schedule shifts"],
+            ["winter", "Winter concerns: hills, unplowed alleys, icy back-ups"],
+            ["events", "Events or school zones that affect pickup times"]
+        ]],
+        ["Equipment and carts", [
+            ["truck", "Truck due for service or being replaced"],
+            ["carts", "Cart problems: damaged, missing or wrong-size carts in the area"]
+        ]],
+        ["People and customers", [
+            ["crew", "Crew changes: new driver or helper, training needed, vacations coming"],
+            ["customers", "Customers or areas needing attention: repeat complaints, borough or HOA requests, contract changes"]
+        ]]
+    ];
+
+    function buildConcerns() {
+        var box = document.getElementById("ra-concerns");
+        CONCERNS.forEach(function (group) {
+            box.appendChild(el("h3", "ra-recap-title", group[0]));
+            group[1].forEach(function (c) {
+                var id = "ra-fc-" + c[0];
+                var item = el("div", "ra-concern");
+                var label = el("label", "ra-concern-check");
+                var check = el("input");
+                check.type = "checkbox";
+                check.id = check.name = id;
+                label.appendChild(check);
+                label.appendChild(document.createTextNode(" " + c[1]));
+                item.appendChild(label);
+                var noteLabel = el("label", "visually-hidden", "Details: " + c[1]);
+                noteLabel.htmlFor = id + "-note";
+                var note = el("textarea", "ra-concern-note");
+                note.id = note.name = id + "-note";
+                note.rows = 2;
+                note.placeholder = "Details";
+                item.appendChild(noteLabel);
+                item.appendChild(note);
+                // The note shows while ticked, or while it has something in it
+                function sync() {
+                    var open = check.checked || !!note.value;
+                    note.hidden = noteLabel.hidden = !open;
+                    item.classList.toggle("is-checked", check.checked);
+                }
+                check.addEventListener("change", function () {
+                    sync();
+                    if (check.checked) note.focus();
+                });
+                note.addEventListener("input", sync);
+                sync();
+                box.appendChild(item);
+            });
+        });
+    }
+
+    buildConcerns();
 
     /* ---------- Recognition ---------- */
 

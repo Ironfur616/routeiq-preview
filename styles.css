@@ -5027,6 +5027,61 @@ label.cp-house-row {
     margin-top: 0.75rem;
 }
 
+/* Future Service Concerns: a checklist; a ticked concern opens its note */
+.ra-concerns {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+}
+
+.ra-concerns .ra-recap-title {
+    margin-top: 0.75rem;
+}
+
+.ra-concerns .ra-recap-title:first-child {
+    margin-top: 0;
+}
+
+.ra-concern {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    padding: 0.375rem 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+}
+
+.ra-concern.is-checked {
+    border-color: #EA580C;
+    border-left-width: 4px;
+}
+
+.emp-info .field .ra-concern-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    min-height: 32px;
+    color: var(--ink);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* Beats the full-width rule for inputs inside .field */
+.emp-info .field .ra-concern-check input {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    min-height: 0;
+    margin: 0.15rem 0 0;
+    padding: 0;
+    accent-color: #EA580C;
+}
+
+/* Beats the form's rule that shows every textarea in a .field */
+.emp-info .field .ra-concern-note[hidden] {
+    display: none;
+}
+
 /* Recognition entries: a green edge, good news */
 .ra-recognition .ra-aii-entry {
     border-left-color: var(--forest-green);

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-restore-checks>
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
@@ -196,6 +196,31 @@
                 <legend>RECOGNITION</legend>
                 <!-- Customers calling in to thank the crew: a Yes / No with up to 5 entries (route-audit.js) -->
                 <div class="field field-wide ra-aii ra-recognition" id="ra-recognition"></div>
+            </fieldset>
+
+            <fieldset class="emp-fields">
+                <legend>FUTURE SERVICE CONCERNS</legend>
+                <!-- Tick a concern to note it (route-audit.js builds the list) -->
+                <div class="field field-wide ra-concerns" id="ra-concerns"></div>
+
+                <div class="field field-wide">
+                    <span class="field-label" id="ra-risk-label">Overall risk to service</span>
+                    <div class="role-options" role="radiogroup" aria-labelledby="ra-risk-label">
+                        <label class="role-option"><input type="radio" name="ra-risk" value="low"> Low</label>
+                        <label class="role-option"><input type="radio" name="ra-risk" value="medium"> Medium</label>
+                        <label class="role-option"><input type="radio" name="ra-risk" value="high"> High</label>
+                    </div>
+                </div>
+
+                <div class="field field-wide">
+                    <label for="ra-actions">Recommended actions</label>
+                    <textarea id="ra-actions" name="ra-actions" rows="3"></textarea>
+                </div>
+
+                <div class="field">
+                    <label for="ra-actions-due">Due date (optional)</label>
+                    <input type="date" id="ra-actions-due" name="ra-actions-due">
+                </div>
             </fieldset>
 
             <datalist id="ra-routes"></datalist>

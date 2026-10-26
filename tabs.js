@@ -67,8 +67,11 @@
             var has = Object.prototype.hasOwnProperty.call(values, key);
             if (el.type === "checkbox" || el.type === "radio") {
                 el.checked = has;
-                // Lets the trainee form re-lock the sections for the restored Driver / Helper choice
-                if (el.type === "radio") el.dispatchEvent(new Event("change", { bubbles: true }));
+                // Lets the trainee form re-lock the sections for the restored Driver / Helper choice,
+                // and a page with data-restore-checks (Route Audit) re-open what a ticked box shows
+                if (el.type === "radio" || doc.documentElement.hasAttribute("data-restore-checks")) {
+                    el.dispatchEvent(new Event("change", { bubbles: true }));
+                }
             } else if (el.type === "hidden") {
                 var pad = el.closest("[data-signature]");
                 if (has && pad && pad.restoreSignature) pad.restoreSignature(values[key]);

@@ -886,6 +886,8 @@
         arrowGroup = L.layerGroup().addTo(map);
         endsGroup = L.layerGroup().addTo(map);
         namesGroup = L.layerGroup().addTo(map);
+        // Route Order: a tap on the map picks the stretch there
+        map.on("click", function (e) { if (orderOpen()) selectOrderAt(e.latlng); });
         // Moving the map by hand while navigating stops it following the truck
         map.on("dragstart", function () { if (nav && nav.follow) setFollow(false); });
         // Arrows are spaced on screen, so zooming re-spaces them
@@ -1793,6 +1795,8 @@
 
         mapEl.addEventListener("pointerdown", function (e) {
             pointers[e.pointerId] = true;
+            // With Route Order open the map is for picking stretches, not editing
+            if (orderOpen()) return;
             if (!ed || !ed.editing || ed.mode === "move") return;
             if (e.target.closest && e.target.closest(".leaflet-control, .leaflet-marker-icon.leaflet-interactive")) return;
             if (count() > 1) { cancel(); return; }
@@ -2594,7 +2598,11 @@
         if (message) say(message);
     }
 
-    /* ---- The panel ---- */
+    /* ---- The panel and the map ----
+       Map-first: while Route Order is open every stretch is drawn on the map with its number
+       (START and END marked), backing ones in amber, and the map pans and zooms freely. Tap a
+       stretch on the map, or a row in the list, to select it; the bar at the top of the panel
+       says which stretch it is (cross street to cross street) and holds the actions. */
 
     var orderPanel = document.getElementById("mlv-order");
     var orderList = document.getElementById("mlv-order-list");
@@ -2602,11 +2610,24 @@
     var orderLooseList = document.getElementById("mlv-order-loose-list");
     var orderNote = document.getElementById("mlv-order-note");
     var orderReset = document.getElementById("mlv-order-reset");
-    var orderFlash = null;
-    var orderPick = null; // the row picked to move: tap another row's number to put it there
+    var orderSelBox = document.getElementById("mlv-order-sel");
+    var orderSelTitle = document.getElementById("mlv-order-sel-title");
+    var orderSelWhere = document.getElementById("mlv-order-sel-where");
+    var orderBackBtn = document.getElementById("mlv-order-backing");
+    var orderMoveTo = document.getElementById("mlv-order-moveto");
+    var orderFlash = null, orderLayer = null;
+    var orderSel = null; // the selected row's index
+
+    function orderOpen() {
+        return !!(ed && orderPanel && !orderPanel.hidden);
+    }
 
     function compass(deg) {
         return ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"][Math.round(((deg % 360) + 360) % 360 / 45) % 8];
+    }
+
+    function currentOrder() {
+        return ed.draft.order && ed.draft.order.rows.length ? ed.draft.order : orderFromGps(ed.draft);
     }
 
     function rowGeometry(row) {
@@ -2621,87 +2642,137 @@
         return pts;
     }
 
-    function showRowOnMap(row) {
-        if (orderFlash) { map.removeLayer(orderFlash); orderFlash = null; }
-        var pts = rowGeometry(row);
-        if (pts.length < 2) return;
-        orderFlash = L.layerGroup([
-            L.polyline(pts, { color: "#FFFFFF", weight: 14, opacity: 1, interactive: false }),
-            L.polyline(pts, { color: row.back ? "#b45309" : "#043960", weight: 7, opacity: 1, interactive: false })
-        ]).addTo(map);
-        map.fitBounds(L.latLngBounds(pts), { padding: [60, 60], maxZoom: 18 });
+    // The point halfway along a line, for its number badge
+    function halfway(pts) {
+        var xy = localXY(pts[0][0]), G = pts.map(xy), cum = lengths(G), half = cum[cum.length - 1] / 2, j = 1;
+        while (j < G.length - 1 && cum[j] < half) j++;
+        var f = (half - cum[j - 1]) / ((cum[j] - cum[j - 1]) || 1);
+        return [pts[j - 1][0] + f * (pts[j][0] - pts[j - 1][0]), pts[j - 1][1] + f * (pts[j][1] - pts[j - 1][1])];
     }
 
-    function iconButton(label, title, onClick, extra) {
-        var b = el("button", "mlv-order-btn" + (extra ? " " + extra : ""), label);
-        b.type = "button";
-        b.title = title;
-        b.setAttribute("aria-label", title);
-        b.addEventListener("click", function (e) { e.stopPropagation(); onClick(); });
-        return b;
+    // The other street at a corner (highlighted or on the map), for "Glenn St → Spring St"
+    // "dead end" when no other street meets it there; "" when the corner isn't known
+    function crossStreet(pt, name) {
+        var key = nodeKey(pt), lines = routeLines(ed.draft), found = "", meets = 0;
+        Object.keys(lines).map(function (id) { return lines[id]; }).concat(ed.blocks || []).forEach(function (b) {
+            if (nodeKey(b.g[0]) !== key && nodeKey(b.g[b.g.length - 1]) !== key) return;
+            meets++;
+            if (!found && b.n && b.n !== name) found = b.n;
+        });
+        // Only the stretch itself (and its own copy among the map's streets) ends here
+        return found || (ed.blocks && meets <= 2 ? "dead end" : "");
+    }
+
+    function rowInfo(row) {
+        var lines = routeLines(ed.draft), first = resolveRef(ed.draft, row.items[0].ref);
+        var name = first ? lines[first].n || "" : "";
+        var pts = rowGeometry(row);
+        if (pts.length < 2) return null;
+        var xy = localXY(pts[0][0]), A = xy(pts[0]), Z = xy(pts[pts.length - 1]);
+        var from = crossStreet(pts[0], name), to = crossStreet(pts[pts.length - 1], name);
+        return { name: streetName(name), pts: pts, where: (from || "…") + " → " + (to || "…"),
+            heading: compass(Math.atan2(Z[0] - A[0], Z[1] - A[1]) * 180 / Math.PI), blocks: row.items.length };
+    }
+
+    function badge(text, cls) {
+        return L.divIcon({ className: "mlv-order-badge " + (cls || ""), html: "<span>" + text + "</span>", iconSize: [0, 0] });
+    }
+
+    function drawOrderOnMap(order, infos) {
+        if (orderLayer) { map.removeLayer(orderLayer); orderLayer = null; }
+        if (orderFlash) { map.removeLayer(orderFlash); orderFlash = null; }
+        if (!orderOpen()) return;
+        orderLayer = L.layerGroup().addTo(map);
+        var last = order.rows.length - 1;
+        order.rows.forEach(function (row, r) {
+            var info = infos[r];
+            if (!info) return;
+            orderLayer.addLayer(L.polyline(info.pts, { color: row.back ? "#b45309" : "#043960", weight: 4, opacity: 0.75, interactive: false }));
+            var label = r === 0 ? "START · 1" : r === last ? "END · " + (r + 1) : String(r + 1);
+            var cls = (r === 0 ? "is-start" : r === last ? "is-end" : "") + (row.back ? " is-back" : "") + (r === orderSel ? " is-selected" : "");
+            orderLayer.addLayer(L.marker(r === 0 ? info.pts[0] : r === last ? info.pts[info.pts.length - 1] : halfway(info.pts),
+                { icon: badge(label, cls), interactive: false, keyboard: false, zIndexOffset: r === orderSel ? 1000 : r === 0 || r === last ? 900 : 0 }));
+        });
+        var sel = orderSel != null && infos[orderSel];
+        if (sel) {
+            orderFlash = L.layerGroup([
+                L.polyline(sel.pts, { color: "#FFFFFF", weight: 14, opacity: 1, interactive: false }),
+                L.polyline(sel.pts, { color: order.rows[orderSel].back ? "#b45309" : "#1E90FF", weight: 8, opacity: 1, interactive: false })
+            ]).addTo(map);
+        }
+    }
+
+    function selectRow(r, pan) {
+        orderSel = r;
+        renderOrder();
+        var info = r != null && rowInfo(currentOrder().rows[r]);
+        if (pan && info) {
+            var b = L.latLngBounds(info.pts);
+            if (!map.getBounds().contains(b)) map.fitBounds(b, { padding: [60, 60], maxZoom: 18 });
+        }
+        var li = r != null && orderList.children[r];
+        if (li && li.scrollIntoView) li.scrollIntoView({ block: "nearest" });
+    }
+
+    // A tap on the map selects the stretch there; tapping again where stretches overlap (one driven
+    // twice) steps through them
+    function selectOrderAt(latlng) {
+        var order = currentOrder(), cp = map.latLngToContainerPoint(latlng), hits = [];
+        order.rows.forEach(function (row, r) {
+            var pts = rowGeometry(row);
+            for (var i = 1; i < pts.length; i++) {
+                var a = map.latLngToContainerPoint(pts[i - 1]), b = map.latLngToContainerPoint(pts[i]);
+                if (distToSegment(cp.x, cp.y, a.x, a.y, b.x, b.y) <= HIT_PX) { hits.push(r); return; }
+            }
+        });
+        if (!hits.length) return;
+        var at = hits.indexOf(orderSel);
+        selectRow(at >= 0 ? hits[(at + 1) % hits.length] : hits[0], false);
     }
 
     function renderOrder() {
-        if (!ed || orderPanel.hidden) return;
+        if (!orderOpen()) return;
         var manual = !!(ed.draft.order && ed.draft.order.rows.length);
-        var order = manual ? ed.draft.order : orderFromGps(ed.draft);
-        var lines = routeLines(ed.draft);
+        var order = currentOrder();
+        var lines = routeLines(ed.draft), last = order.rows.length - 1;
+        if (orderSel != null && orderSel > last) orderSel = last >= 0 ? last : null;
+        var infos = order.rows.map(rowInfo);
         orderNote.textContent = manual ? "Your order. Navigation drives it as listed." :
             "Following the GPS trail. Any change here makes it your own order.";
         orderReset.hidden = !manual;
+        orderUndo.disabled = !ed.undo.length;
+
+        // The selected stretch and what can be done with it
+        var sel = orderSel != null && infos[orderSel];
+        orderSelBox.hidden = !sel;
+        if (sel) {
+            var row = order.rows[orderSel];
+            orderSelTitle.textContent = (orderSel === 0 ? "START · " : orderSel === last ? "END · " : "") +
+                (orderSel + 1) + " of " + order.rows.length + " · " + sel.name;
+            orderSelWhere.textContent = sel.where + " · heading " + sel.heading + (sel.blocks > 1 ? " · " + sel.blocks + " blocks" : "") +
+                (row.back ? " · backed down" : "");
+            orderBackBtn.textContent = "Back up: " + (row.back ? "On" : "Off");
+            orderBackBtn.classList.toggle("is-on", !!row.back);
+            orderBackBtn.setAttribute("aria-pressed", String(!!row.back));
+            orderMoveTo.max = order.rows.length;
+            orderMoveTo.placeholder = String(orderSel + 1);
+        }
+
         orderList.textContent = "";
         order.rows.forEach(function (row, r) {
-            var pts = rowGeometry(row);
-            if (pts.length < 2) return;
-            var first = resolveRef(ed.draft, row.items[0].ref);
-            var name = streetName(first ? lines[first].n : "");
-            var li = el("li", "mlv-order-row" + (row.back ? " is-back" : "") + (orderPick === r ? " is-picked" : ""));
-            var num = iconButton(String(r + 1), orderPick === r ? "Picked: tap another row's number to move it there" : "Move this row: tap here, then the number of the row to put it before",
-                function () {
-                    if (orderPick == null) { orderPick = r; renderOrder(); return; }
-                    var from = orderPick;
-                    orderPick = null;
-                    if (from === r) { renderOrder(); return; }
-                    editOrder(function (o) {
-                        var moved = o.rows.splice(from, 1)[0];
-                        o.rows.splice(from < r ? r - 1 : r, 0, moved);
-                    }, "Row moved.");
-                }, "mlv-order-num");
-            li.appendChild(num);
+            var info = infos[r];
+            var li = el("li", "mlv-order-row" + (row.back ? " is-back" : "") + (r === orderSel ? " is-selected" : ""));
             var body = el("button", "mlv-order-body");
             body.type = "button";
-            var xy = localXY(pts[0][0]), A = xy(pts[0]), Z = xy(pts[pts.length - 1]);
-            body.appendChild(el("span", "mlv-order-name", name));
-            body.appendChild(el("span", "mlv-order-meta", (row.items.length > 1 ? row.items.length + " blocks · " : "") +
-                "heading " + compass(Math.atan2(Z[0] - A[0], Z[1] - A[1]) * 180 / Math.PI) + (r === 0 ? " · Start" : r === order.rows.length - 1 ? " · End" : "")));
-            body.addEventListener("click", function () { showRowOnMap(row); });
+            var top = el("span", "mlv-order-name");
+            top.appendChild(el("span", "mlv-order-num", String(r + 1)));
+            if (r === 0) top.appendChild(el("span", "mlv-order-tag is-start", "START"));
+            if (r === last) top.appendChild(el("span", "mlv-order-tag is-end", "END"));
+            top.appendChild(document.createTextNode(info ? info.name : "(missing)"));
+            body.appendChild(top);
+            if (info) body.appendChild(el("span", "mlv-order-meta", info.where + (row.back ? " · backed down" : "")));
+            body.addEventListener("click", function () { selectRow(r, true); });
             li.appendChild(body);
-            var tools = el("span", "mlv-order-tools");
-            tools.appendChild(iconButton("↑", "Move up", function () {
-                if (r) editOrder(function (o) { o.rows.splice(r - 1, 0, o.rows.splice(r, 1)[0]); });
-            }));
-            tools.appendChild(iconButton("↓", "Move down", function () {
-                if (r < order.rows.length - 1) editOrder(function (o) { o.rows.splice(r + 1, 0, o.rows.splice(r, 1)[0]); });
-            }));
-            tools.appendChild(iconButton("⇄", "Drive it the other way", function () {
-                editOrder(function (o) {
-                    var row2 = o.rows[r];
-                    row2.items = row2.items.reverse().map(function (it) { return { ref: it.ref, dir: -it.dir }; });
-                }, name + " flipped.");
-            }));
-            tools.appendChild(iconButton("+", "Repeat: drive this stretch again, the other way, right after", function () {
-                editOrder(function (o) {
-                    var row2 = o.rows[r];
-                    o.rows.splice(r + 1, 0, { back: false, items: row2.items.slice().reverse().map(function (it) { return { ref: it.ref, dir: -it.dir }; }) });
-                }, name + " repeated the other way. ⇄ flips it.");
-            }));
-            tools.appendChild(iconButton("R", row.back ? "Backing: on (tap for forward)" : "Backing: off (tap to back this stretch)", function () {
-                editOrder(function (o) { o.rows[r].back = !o.rows[r].back; }, name + (row.back ? ": driven forward." : ": backed down."));
-            }, "mlv-order-back" + (row.back ? " is-on" : "")));
-            tools.appendChild(iconButton("✕", "Take out of the order", function () {
-                editOrder(function (o) { o.rows.splice(r, 1); }, name + " taken out of the order. It's under Not in the order.");
-            }, "mlv-order-remove"));
-            li.appendChild(tools);
             orderList.appendChild(li);
         });
 
@@ -2715,35 +2786,114 @@
             var li = el("li", "mlv-order-row is-loose");
             var body = el("button", "mlv-order-body");
             body.type = "button";
+            var info = rowInfo({ items: [{ ref: refOf(ed.draft, id), dir: 1 }], back: false });
             body.appendChild(el("span", "mlv-order-name", streetName(lines[id].n)));
-            body.appendChild(el("span", "mlv-order-meta", lines[id].c === "g" ? "No collection area" : lines[id].c === "b" ? "Back up" : "Not driven in the order"));
-            body.addEventListener("click", function () { showRowOnMap({ items: [{ ref: refOf(ed.draft, id), dir: 1 }], back: false }); });
+            body.appendChild(el("span", "mlv-order-meta", (info ? info.where + " · " : "") +
+                (lines[id].c === "g" ? "No collection area" : lines[id].c === "b" ? "Back up" : "Not driven in the order")));
+            body.addEventListener("click", function () {
+                if (!info) return;
+                if (orderFlash) map.removeLayer(orderFlash);
+                orderFlash = L.layerGroup([L.polyline(info.pts, { color: "#FFFFFF", weight: 14, interactive: false }),
+                    L.polyline(info.pts, { color: "#16a34a", weight: 8, interactive: false })]).addTo(map);
+                map.fitBounds(L.latLngBounds(info.pts), { padding: [60, 60], maxZoom: 18 });
+            });
             li.appendChild(body);
-            var tools = el("span", "mlv-order-tools");
-            tools.appendChild(iconButton("Add", "Add to the end of the order", function () {
+            var add = el("button", "mlv-order-act", "Add");
+            add.type = "button";
+            add.addEventListener("click", function () {
                 editOrder(function (o) { o.rows.push({ back: lines[id].c === "b", items: [{ ref: refOf(ed.draft, id), dir: 1 }] }); },
-                    streetName(lines[id].n) + " added at the end. Move it into place.");
-            }, "mlv-order-add"));
-            li.appendChild(tools);
+                    streetName(lines[id].n) + " added as the last stretch. Use Move earlier or Move to # to put it in place.");
+                selectRow(currentOrder().rows.length - 1, true);
+            });
+            li.appendChild(add);
             orderLooseList.appendChild(li);
         });
+
+        drawOrderOnMap(order, infos);
     }
+
+    // The actions on the selected stretch
+    function onSelected(fn, message) {
+        if (orderSel == null) return;
+        var r = orderSel;
+        editOrder(function (o) { fn(o, r); }, message);
+    }
+
+    function moveSelected(to) {
+        var n = currentOrder().rows.length;
+        to = Math.max(0, Math.min(n - 1, to));
+        if (orderSel == null || to === orderSel) return;
+        var from = orderSel;
+        editOrder(function (o) { o.rows.splice(to, 0, o.rows.splice(from, 1)[0]); }, "Moved to " + (to + 1) + ".");
+        selectRow(to, true);
+    }
+
+    document.getElementById("mlv-order-prev").addEventListener("click", function () {
+        if (orderSel != null && orderSel > 0) selectRow(orderSel - 1, true);
+    });
+    document.getElementById("mlv-order-next").addEventListener("click", function () {
+        var n = currentOrder().rows.length;
+        selectRow(orderSel == null ? 0 : Math.min(n - 1, orderSel + 1), true);
+    });
+    document.getElementById("mlv-order-earlier").addEventListener("click", function () { if (orderSel != null) moveSelected(orderSel - 1); });
+    document.getElementById("mlv-order-later").addEventListener("click", function () { if (orderSel != null) moveSelected(orderSel + 1); });
+    document.getElementById("mlv-order-moveto-go").addEventListener("click", function () {
+        var n = parseInt(orderMoveTo.value, 10);
+        orderMoveTo.value = "";
+        if (n >= 1) moveSelected(n - 1);
+    });
+    document.getElementById("mlv-order-reverse").addEventListener("click", function () {
+        onSelected(function (o, r) {
+            o.rows[r].items = o.rows[r].items.reverse().map(function (it) { return { ref: it.ref, dir: -it.dir }; });
+        }, "Reversed: it's driven the other way now.");
+    });
+    document.getElementById("mlv-order-again").addEventListener("click", function () {
+        var r = orderSel;
+        onSelected(function (o, r2) {
+            o.rows.splice(r2 + 1, 0, { back: false, items: o.rows[r2].items.slice().reverse().map(function (it) { return { ref: it.ref, dir: -it.dir }; }) });
+        }, "Added: driven again the other way, right after. That's a turnaround unless you turn Back up on.");
+        if (r != null) selectRow(r + 1, false);
+    });
+    orderBackBtn.addEventListener("click", function () {
+        onSelected(function (o, r) { o.rows[r].back = !o.rows[r].back; }, "");
+    });
+    document.getElementById("mlv-order-remove").addEventListener("click", function () {
+        onSelected(function (o, r) { o.rows.splice(r, 1); }, "Taken out. It's listed under Not in the order, with Add.");
+    });
 
     function openOrder() {
         if (!ed || !ed.editing) return;
-        orderPick = null;
+        orderSel = null;
         orderPanel.hidden = false;
+        // The map shrinks to the space above the panel, so no stretch is hidden behind it
+        mapEl.parentNode.classList.add("has-order");
+        // The editing tools step aside while ordering (Done brings them back)
+        editTools.hidden = true;
+        moreEl.hidden = true;
+        // The map moves freely while picking stretches
+        map.dragging.enable();
+        mapEl.classList.remove("is-drawing");
         renderOrder();
         requestAnimationFrame(function () { map.invalidateSize(); });
+        say("Tap a stretch on the map, or a row in the list, to select it.");
     }
 
     function closeOrder() {
+        if (!orderPanel || orderPanel.hidden) return;
         orderPanel.hidden = true;
-        orderPick = null;
+        mapEl.parentNode.classList.remove("has-order");
+        if (ed && ed.editing) editTools.hidden = false;
+        orderSel = null;
         if (orderFlash) { map.removeLayer(orderFlash); orderFlash = null; }
+        if (orderLayer) { map.removeLayer(orderLayer); orderLayer = null; }
+        if (ed && ed.editing) setMode(ed.mode);
+        requestAnimationFrame(function () { map.invalidateSize(); });
     }
 
     document.getElementById("mlv-order-close").addEventListener("click", closeOrder);
+    // The toolbar is hidden while ordering, so the panel has its own Undo
+    var orderUndo = document.getElementById("mlv-order-undo");
+    orderUndo.addEventListener("click", function () { if (ed) undoRedo(ed.undo, ed.redo); });
     orderReset.addEventListener("click", function () {
         if (!ed || !ed.draft.order) return;
         ed.undo.push(snapshot());
@@ -2789,8 +2939,9 @@
             });
             if (at < 0) at = kept.length;
             o.rows = rowsFromItems(ed.draft, kept.slice(0, at).concat(traced, kept.slice(at)));
-        }, "Traced " + traced.length + " stretch" + (traced.length === 1 ? "" : "es") + " into the order.");
+        });
         openOrder();
+        say("Traced " + traced.length + " stretch" + (traced.length === 1 ? "" : "es") + " into the order. Check them on the map.");
     }
 
     /* ---------- Navigation ---------- */

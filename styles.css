@@ -1561,6 +1561,17 @@ body.shell {
     color: var(--on-accent);
 }
 
+/* MSW (trash can) / RCY (recycle) icon at the front of a reason pill */
+.mt-chip-reason:has(.mt-reason-icon) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.mt-reason-icon {
+    flex: none;
+}
+
 .mt-chip-repeat {
     border-color: var(--warn-ink);
     color: var(--warn-ink);

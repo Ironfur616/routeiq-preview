@@ -30,8 +30,13 @@
     var BULK_KEY = "fleetMgrBulkPickup";
 
     var SERVICES = ["Residential", "Recycling", "Yard Waste", "Bulk", "Commercial", "Other"];
+    // MSW (trash) and RCY (recycling) reasons are separate so each gets its own icon on the pill.
+    // Requests saved earlier with the combined "Trash / RCY ..." wording keep it.
     var REASONS = [
-        "Trash / RCY not out",
+        "MSW missed",
+        "RCY missed",
+        "MSW not out",
+        "RCY not out",
         "Trash / RCY out late",
         "Customer called in request for service",
         "Trash / RCY blocked / no access",
@@ -65,6 +70,25 @@
         '<path d="M8.5 8h7l1 3h-9zM6.9 13h10.2l1 3H5.9z" fill="#C2410C"/>' +
         '<rect x="2.5" y="18" width="19" height="3.5" rx="1.2" fill="currentColor"/></svg>';
     var YELLOW_TAG_REASON = "Customer issued a yellow tag";
+    var TRASH_ICON = '<svg class="mt-reason-icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">' +
+        '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2.2" ' +
+        'stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    // The recycle symbol from Material Design Icons (Apache License 2.0)
+    var RECYCLE_ICON = '<svg class="mt-reason-icon" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false">' +
+        '<path fill="currentColor" d="M21.82,15.42L19.32,19.75C18.83,20.61 17.92,21.06 17,21H15V23L12.5,18.5L15,14V16H17.82L15.6,12.15' +
+        'L19.93,9.65L21.73,12.77C22.25,13.54 22.32,14.57 21.82,15.42M9.21,3.06H14.21C15.19,3.06 16.04,3.63 16.45,4.45L17.45,6.19' +
+        'L19.18,5.19L16.54,9.6L11.39,9.69L13.12,8.69L11.71,6.24L9.5,10.09L5.16,7.59L6.96,4.47C7.37,3.64 8.22,3.06 9.21,3.06' +
+        'M5.05,19.76L2.55,15.43C2.06,14.58 2.13,13.56 2.64,12.79L3.64,11.06L1.91,10.06L7.05,10.14L9.7,14.56L7.97,13.56L6.56,16' +
+        'H11V21H7.4C6.5,21.08 5.56,20.63 5.05,19.76Z"/></svg>';
+
+    // A reason pill: a trash can for MSW reasons, the recycle symbol for RCY ones
+    function reasonChip(r) {
+        var chip = el("span", "mt-chip mt-chip-reason");
+        if (/^MSW\b/.test(r)) chip.innerHTML = TRASH_ICON;
+        else if (/^RCY\b/.test(r)) chip.innerHTML = RECYCLE_ICON;
+        chip.appendChild(document.createTextNode(r));
+        return chip;
+    }
 
     var form = document.getElementById("mt-form");
     var fields = {
@@ -498,7 +522,7 @@
         var chips = el("div", "mt-chips");
         // The yellow tag reason already gets its own badge above, so it's left out here to avoid repeating it
         (e.reasons || []).filter(function (r) { return r !== YELLOW_TAG_REASON; }).forEach(function (r) {
-            chips.appendChild(el("span", "mt-chip mt-chip-reason", r));
+            chips.appendChild(reasonChip(r));
         });
         chips.appendChild(el("span", "mt-chip", e.service));
         // From the route's county house list: where the cans go, or a house that isn't on the list
@@ -595,7 +619,7 @@
 
             var chips = el("div", "mt-chips");
             (p.reasons || []).filter(function (r) { return r !== YELLOW_TAG_REASON; }).forEach(function (r) {
-                chips.appendChild(el("span", "mt-chip mt-chip-reason", r));
+                chips.appendChild(reasonChip(r));
             });
             chips.appendChild(el("span", "mt-chip", p.service));
             if (hasYellowTag(p)) chips.appendChild(el("span", "mt-chip mt-chip-yellow-tag", "🏷 Yellow Tag"));

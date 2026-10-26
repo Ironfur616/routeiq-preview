@@ -4971,6 +4971,62 @@ label.cp-house-row {
     color: var(--ink);
 }
 
+/* Accident / Incident / Injury: a part per type, each entry in its own box */
+.ra-aii {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.ra-aii-type + .ra-aii-type {
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--line);
+}
+
+.ra-aii-type .field-label {
+    display: block;
+    margin-bottom: 0.375rem;
+}
+
+.ra-aii-entry {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+    padding: 0.75rem;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--danger);
+    border-radius: 4px;
+}
+
+.ra-aii-entry[hidden],
+.ra-aii-add[hidden] {
+    display: none;
+}
+
+.ra-aii-entry-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.ra-aii-entry-title {
+    color: var(--heading);
+    font-weight: 700;
+}
+
+.ra-aii-remove {
+    flex: none;
+    width: auto;
+}
+
+.ra-aii-add {
+    align-self: flex-start;
+    width: auto;
+    margin-top: 0.75rem;
+}
+
 /* Bulk pickups listed with a green edge (RCA cases are orange) */
 .ra-bulk-list li {
     border-left-color: var(--forest-green);

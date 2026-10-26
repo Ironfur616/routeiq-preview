@@ -18,6 +18,11 @@
    days, and bulk service failures in the last 30 days: Service Requests on the route whose
    Service is Bulk.
 
+   Accident / Incident / Injury: filled in by hand for a chosen period. Each type is a Yes / No;
+   Yes shows an entry (date, who, what happened, preventable, follow-up), and Add another shows
+   more, up to ENTRY_SLOTS. Every slot is built up front (hidden until used) so the tab's draft
+   can restore them; a slot shows when it has anything in it.
+
    Mapping Issues: route map accurate (No asks what's wrong); new customers added (Yes asks how many and the impact
    on the route, with the New Customers log's count for the route as a cross-check). */
 (function () {
@@ -330,6 +335,130 @@
             recapEl.appendChild(closedList);
         }
     }
+
+    /* ---------- Accident / Incident / Injury ---------- */
+
+    var ENTRY_SLOTS = 5;
+    var AII_TYPES = [["acc", "Accidents", "accident"], ["inc", "Incidents", "incident"], ["inj", "Injuries", "injury"]];
+    var aiiEl = document.getElementById("ra-aii");
+
+    function choiceRow(name, labelId, options) {
+        var row = el("div", "role-options");
+        row.setAttribute("role", "radiogroup");
+        row.setAttribute("aria-labelledby", labelId);
+        options.forEach(function (o) {
+            var label = el("label", "role-option");
+            var input = el("input");
+            input.type = "radio";
+            input.name = name;
+            input.value = o[0];
+            label.appendChild(input);
+            label.appendChild(document.createTextNode(" " + o[1]));
+            row.appendChild(label);
+        });
+        return row;
+    }
+
+    function textField(id, labelText, multi) {
+        var field = el("div", "field field-wide");
+        var label = el("label", null, labelText);
+        label.htmlFor = id;
+        var input = el(multi ? "textarea" : "input");
+        if (multi) input.rows = 2;
+        else { input.type = "date"; }
+        input.id = input.name = id;
+        field.appendChild(label);
+        field.appendChild(input);
+        return field;
+    }
+
+    function buildAiiType(t) {
+        var code = t[0], title = t[1], one = t[2];
+        var group = el("div", "ra-aii-type");
+        var qid = "ra-" + code + "-any-label";
+        var q = el("span", "field-label", "Any " + title.toLowerCase() + " on this route?");
+        q.id = qid;
+        group.appendChild(el("h3", "ra-recap-title", title));
+        group.appendChild(q);
+        group.appendChild(choiceRow("ra-" + code + "-any", qid, [["yes", "Yes"], ["no", "No"]]));
+
+        var slots = [];
+        for (var k = 1; k <= ENTRY_SLOTS; k++) {
+            var p = "ra-" + code + "-" + k + "-";
+            var slot = el("div", "ra-aii-entry");
+            slot.hidden = true;
+            var head = el("div", "ra-aii-entry-head");
+            head.appendChild(el("span", "ra-aii-entry-title", title.replace(/ies$/, "y").replace(/s$/, "") + " " + k));
+            if (k > 1) {
+                var remove = el("button", "mt-btn ra-aii-remove", "Remove");
+                remove.type = "button";
+                head.appendChild(remove);
+            }
+            slot.appendChild(head);
+            slot.appendChild(textField(p + "date", "Date"));
+            var whoField = el("div", "field field-wide");
+            var whoLabel = el("span", "field-label", "Who was involved");
+            whoLabel.id = p + "who-label";
+            whoField.appendChild(whoLabel);
+            whoField.appendChild(choiceRow(p + "who", p + "who-label", [["driver", "Driver"], ["helper", "Helper"], ["other", "Other"]]));
+            slot.appendChild(whoField);
+            slot.appendChild(textField(p + "what", "What happened", true));
+            var prevField = el("div", "field field-wide");
+            var prevLabel = el("span", "field-label", "Preventable");
+            prevLabel.id = p + "prev-label";
+            prevField.appendChild(prevLabel);
+            prevField.appendChild(choiceRow(p + "prev", p + "prev-label", [["yes", "Yes"], ["no", "No"], ["review", "Under review"]]));
+            slot.appendChild(prevField);
+            slot.appendChild(textField(p + "follow", "Follow-up / corrective action", true));
+            group.appendChild(slot);
+            slots.push(slot);
+        }
+        var add = el("button", "mt-btn ra-aii-add", "+ Add another " + one);
+        add.type = "button";
+        group.appendChild(add);
+
+        function used(slot) {
+            return Array.prototype.some.call(slot.querySelectorAll("input, textarea"), function (f) {
+                return f.type === "radio" ? f.checked : !!f.value;
+            });
+        }
+        function yes() {
+            return !!group.querySelector('input[name="ra-' + code + '-any"][value="yes"]:checked');
+        }
+        // Shown: the first entry once Yes is picked, any entry with something in it, and any added
+        function sync() {
+            var on = yes();
+            slots.forEach(function (slot, i) {
+                if (!on) { slot.hidden = true; return; }
+                if (i === 0 || used(slot)) slot.hidden = false;
+            });
+            var shown = slots.filter(function (s) { return !s.hidden; }).length;
+            add.hidden = !on || shown >= ENTRY_SLOTS;
+        }
+        add.addEventListener("click", function () {
+            var next = slots.filter(function (s) { return s.hidden; })[0];
+            if (next) { next.hidden = false; next.querySelector("input").focus(); }
+            sync();
+        });
+        slots.forEach(function (slot) {
+            var remove = slot.querySelector(".ra-aii-remove");
+            if (remove) remove.addEventListener("click", function () {
+                slot.querySelectorAll("input, textarea").forEach(function (f) {
+                    if (f.type === "radio") f.checked = false;
+                    else f.value = "";
+                    f.dispatchEvent(new Event("input", { bubbles: true }));
+                });
+                slot.hidden = true;
+                sync();
+            });
+        });
+        group.addEventListener("change", sync);
+        group.addEventListener("input", sync);
+        aiiEl.appendChild(group);
+        sync();
+    }
+
+    AII_TYPES.forEach(buildAiiType);
 
     /* ---------- Mapping Issues: the map ---------- */
 

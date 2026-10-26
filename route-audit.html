@@ -169,6 +169,23 @@
                 <div class="ra-recap" id="ra-bulk" aria-live="polite"></div>
             </fieldset>
 
+            <fieldset class="emp-fields">
+                <legend>ACCIDENT / INCIDENT / INJURY</legend>
+
+                <div class="field field-wide">
+                    <label for="ra-aii-period">Looking back</label>
+                    <select id="ra-aii-period" name="ra-aii-period">
+                        <option value="30">Last 30 days</option>
+                        <option value="60">Last 60 days</option>
+                        <option value="90">Last 90 days</option>
+                        <option value="since-last">Since the last audit</option>
+                    </select>
+                </div>
+
+                <!-- Accidents, Incidents and Injuries, each a Yes / No with up to 5 entries (route-audit.js) -->
+                <div class="field field-wide ra-aii" id="ra-aii"></div>
+            </fieldset>
+
             <datalist id="ra-routes"></datalist>
         </form>
     </section>

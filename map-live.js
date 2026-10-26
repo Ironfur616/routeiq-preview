@@ -1937,9 +1937,12 @@
        step; each new step starts with a turn worked out from the change in direction. Blocks the
        trail never confirmed aren't in the order (they still show on the map).
 
-       Each position fix finds the block the truck is on, looking ahead of the last one first so
-       a street driven twice doesn't send it back, and measures to the next step. Away from every
-       highlighted block for a while, it says so and names the nearest route street. Voice reads
+       Each position fix finds the block the truck is on, only from the last one forward, so a
+       street driven twice, or one already done that a detour passes, can't send it back. Where
+       a block is driven both ways (or backed down) the truck's heading picks the right one. A
+       jump of more than one block must hold for two fixes, and one past the look-ahead for
+       SKIP_S seconds (a street skipped on purpose). Off the route for a while, it says to return
+       to the street it was on and keeps the turn it was working toward. Voice reads
        each turn once well ahead and again close up (off by default). The screen is kept on, and
        Follow Me keeps the truck centered until the map is moved by hand. */
 
@@ -1947,6 +1950,7 @@
     var ON_ROUTE_M = 35, OFF_ROUTE_M = 70, OFF_ROUTE_S = 12;
     var SAY_AHEAD_M = 150, SAY_NOW_M = 40, SHOW_BEFORE_SAY_MS = 2000;
     var VIA_MAX_M = 600;  // how far to drive along highlighted streets between blocks that don't touch
+    var LOOK_AHEAD = 25, SKIP_S = 10, SHORT_SKIP_M = 100, AHEAD_DRIVEN_M = 30, WRONG_WAY_DEG = 120;
     var navBanner = document.getElementById("mlv-nav-banner");
     var navIcon = document.getElementById("mlv-nav-icon");
     var navMain = document.getElementById("mlv-nav-main");
@@ -2061,8 +2065,9 @@
             var a = prev.G[prev.G.length - 1], b = leg.G[0];
             var gap = Math.hypot(b[0] - a[0], b[1] - a[1]);
             var turn = turnBetween(bearingOf(prev.G, true), bearingOf(leg.G, false));
-            var same = leg.n && leg.n === prev.n;
-            if (same && gap < 60 && turn !== "uturn") {
+            // Unnamed pieces that join count as one street too, unless there's a real turn between
+            var same = leg.n === prev.n && (!!leg.n || gap < 60);
+            if (same && gap < 60 && turn !== "uturn" && (leg.n || /straight|slight/.test(turn))) {
                 leg.step = steps.length - 1;
                 return;
             }
@@ -2078,16 +2083,35 @@
         return { legs: legs, steps: steps, xy: xy };
     }
 
-    // Distance from a point to a leg, and how far along it the nearest spot is
+    // Distance from a point to a leg, how far along it the nearest spot is, and its direction there
     function onLeg(leg, p) {
-        var best = Infinity, along = 0;
+        var best = Infinity, along = 0, deg = null;
         for (var j = 1; j < leg.G.length; j++) {
             var ax = leg.G[j - 1][0], ay = leg.G[j - 1][1], dx = leg.G[j][0] - ax, dy = leg.G[j][1] - ay, l2 = dx * dx + dy * dy;
             var t = l2 ? Math.max(0, Math.min(1, ((p[0] - ax) * dx + (p[1] - ay) * dy) / l2)) : 0;
             var d = Math.hypot(ax + t * dx - p[0], ay + t * dy - p[1]);
-            if (d < best) { best = d; along = leg.cum[j - 1] + t * Math.sqrt(l2); }
+            if (d < best) { best = d; along = leg.cum[j - 1] + t * Math.sqrt(l2); if (l2) deg = Math.atan2(dx, dy) * 180 / Math.PI; }
         }
-        return { d: best, along: along };
+        return { d: best, along: along, deg: deg };
+    }
+
+    function angleApart(a, b) {
+        return Math.abs(((b - a + 540) % 360) - 180);
+    }
+
+    // The leg the truck is on among legs from..to: the nearest within reach, earlier ones winning
+    // near-ties. A leg pointing against the truck's heading counts only when nothing else fits:
+    // a street driven both ways, or backed down, has two legs on the same line.
+    function matchLeg(legs, p, near, heading, from, to) {
+        var best = null;
+        for (var i = Math.max(0, from); i <= to && i < legs.length; i++) {
+            var hit = onLeg(legs[i], p);
+            if (hit.d > near) continue;
+            var wrongWay = heading != null && hit.deg != null && angleApart(heading, hit.deg) > WRONG_WAY_DEG;
+            var score = hit.d + (wrongWay ? 50 : 0);
+            if (!best || score < best.score - 5) best = { i: i, d: hit.d, along: hit.along, score: score, wrongWay: wrongWay };
+        }
+        return best;
     }
 
     function nearestRouteStreet(p) {
@@ -2194,30 +2218,53 @@
             return;
         }
         var legs = nav.plan.legs, steps = nav.plan.steps, near = Math.max(ON_ROUTE_M, Math.min(accuracy, 60));
-        // Ahead of the last block first (a street driven twice mustn't pull it back), then anywhere
-        var best = null, from = Math.max(0, nav.idx - 2), to = Math.min(legs.length - 1, nav.idx + 25), i, hit;
-        for (i = from; i <= to; i++) {
-            hit = onLeg(legs[i], p);
-            if (hit.d <= near && (!best || hit.d < best.d - 5)) best = { i: i, d: hit.d, along: hit.along };
-        }
-        if (!best) {
-            for (i = 0; i < legs.length; i++) {
-                hit = onLeg(legs[i], p);
-                if (hit.d <= near && (!best || hit.d < best.d)) best = { i: i, d: hit.d, along: hit.along };
+        var heading = nav.heading, best, i;
+        if (!nav.started) {
+            best = matchLeg(legs, p, near, heading, 0, legs.length - 1);
+        } else {
+            // Only forward from the last block: one already done never pulls it back
+            best = matchLeg(legs, p, near, heading, nav.idx, nav.idx + LOOK_AHEAD);
+            // Skipping more than one block counts once the truck has driven that block the right way
+            // a little (not GPS drift, or waiting at a corner a later block starts from), unless
+            // what's skipped is short enough to have been driven since the last fix
+            var skipped = 0;
+            if (best) for (i = nav.idx + 1; i < best.i; i++) skipped += legs[i].len;
+            if (best && best.i > nav.idx + 1 && skipped > SHORT_SKIP_M) {
+                var a = nav.ahead;
+                var driven = a && !best.wrongWay && (best.i > a.i || best.along - a.along >= AHEAD_DRIVEN_M);
+                if (!driven) {
+                    if (!a || best.i < a.i) nav.ahead = { i: best.i, along: best.along };
+                    best = matchLeg(legs, p, near, heading, nav.idx, nav.idx + 1);
+                    if (!best) return;
+                } else nav.ahead = null;
+            } else nav.ahead = null;
+            // Past the look-ahead: a street skipped on purpose, once it's been driven a while
+            if (!best) {
+                var far = matchLeg(legs, p, near, heading, nav.idx + LOOK_AHEAD + 1, legs.length - 1);
+                if (far && !far.wrongWay) {
+                    if (!nav.skip || far.i < nav.skip.i || far.i > nav.skip.i + 3) nav.skip = { i: far.i, since: now };
+                    else if (now - nav.skip.since >= SKIP_S * 1000) best = far;
+                    else nav.skip.i = far.i;
+                } else nav.skip = null;
             }
         }
         if (!best) {
+            if (nav.done) return; // past the end: it stays at "End of route"
             if (!nav.offSince) nav.offSince = now;
-            var routeStreet = nearestRouteStreet(p);
-            var where = routeStreet ? streetName(routeStreet.n) + ", " + distText(routeStreet.d) : "";
             if (!nav.started) {
+                var routeStreet = nearestRouteStreet(p);
+                var where = routeStreet ? streetName(routeStreet.n) + ", " + distText(routeStreet.d) : "";
                 setBanner(TURN_ICONS.goto, "Head to the route", where ? "Nearest route street: " + where : "");
             } else if (now - nav.offSince > OFF_ROUTE_S * 1000) {
-                setBanner("!", "Off route", where ? "Nearest route street: " + where : "", true);
-                if (!nav.offSaid) { speak("Off route."); nav.offSaid = true; }
+                // Back to where it left off, keeping the turn it was working toward
+                var was = legs[nav.idx], wasStep = steps[was.step];
+                var then = wasStep.next != null ? "Then " + (TURN_ICONS[steps[wasStep.next].turn] || TURN_ICONS.straight) + "  " + stepText(steps[wasStep.next]) : "";
+                setBanner("!", "Return to " + streetName(was.n), "Off route", true, { dist: distText(onLeg(was, p).d), then: then });
+                if (!nav.offSaid) { speak("Off route. Return to " + streetName(was.n) + "."); nav.offSaid = true; }
             }
             return;
         }
+        nav.skip = null;
         nav.started = true;
         nav.offSince = null;
         nav.offSaid = false;
@@ -2230,6 +2277,7 @@
             var lastLeg = legs[legs.length - 1];
             var endAt = lastLeg.g[lastLeg.g.length - 1];
             if (left < 25) {
+                nav.done = true;
                 setBanner(TURN_ICONS.end, "End of route", "That's the last highlighted street.");
                 if (nav.said !== "end") { speak("You've reached the end of the route."); nav.said = "end"; }
             } else {

@@ -2823,10 +2823,13 @@
             case "left": return "Turn left onto " + name;
             case "right": return "Turn right onto " + name;
             case "uturn": return step.sameStreet ? "Turn around on " + name : "Turn around onto " + name;
-            case "backup": return step.sameStreet ? "Back up on " + name : "Back up onto " + name;
+            case "backup":
+                if (step.setup) return "Turn " + step.setup + " onto " + name + ", then back down " + name;
+                if (step.backSide) return "Back to the " + step.backSide + " down " + name;
+                return step.sameStreet ? "Back up on " + name : "Back up onto " + name;
             case "backin": return "Back into " + name;
             case "pullout": return "Pull forward out of " + name;
-            case "pullfwd": return "Pull forward on " + name;
+            case "pullfwd": return "Pull forward out of " + name;
             default: return name;
         }
     }
@@ -2897,6 +2900,20 @@
             // Driven both ways into a dead end: in, then back out the same way
             if (dir === 2 && deadEnd(g[g.length - 1]) && !deadEnd(g[0])) addLeg(id, g.slice().reverse(), true);
         });
+        function continuation(pt, name, notId, away) {
+            if (!name) return null;
+            var key = nodeKey(pt), found = null;
+            Object.keys(lines).forEach(function (id) {
+                var ln = lines[id];
+                if (found != null || id === notId || ln.n !== name || !passable(ln)) return;
+                var g = ln.g;
+                if (nodeKey(g[0]) !== key && nodeKey(g[g.length - 1]) !== key) return;
+                var G = (nodeKey(g[0]) === key ? g : g.slice().reverse()).map(xy);
+                var b = Math.atan2(G[1][0] - G[0][0], G[1][1] - G[0][1]) * 180 / Math.PI;
+                if (angleApart(b, away) > 120) found = b;
+            });
+            return found;
+        }
         // Into a dead end and straight back out the same way: the truck backs in and pulls out
         // forward, so backing in is its own step at the mouth (unless the end is a turnaround)
         function backsIn(i) {
@@ -2940,7 +2957,24 @@
             else if (blueTurn) turn = "pullfwd";
             else if (gap < 60 && blueOut) turn = "pullout";
             else if (gap < 60 && blueIn) turn = "backup";
-            steps.push({ first: i, name: leg.n, turn: gap >= 60 ? "goto" : turn, sameStreet: same, side: side, at: at, blue: blueIn || blueOut });
+            var step = { first: i, name: leg.n, turn: gap >= 60 ? "goto" : turn, sameStreet: same, side: side, at: at, blue: blueIn || blueOut };
+            // Backing into a different street: how the driver sets it up
+            if (step.turn === "backup" && !same) {
+                var facing = bearingOf(prev.G, true), intoDeg = bearingOf(leg.G, false);
+                if (last.turn === "pullfwd" || last.turn === "pullout") {
+                    // Just pulled forward out of one stretch: back into the next to one side
+                    var sideTurn = turnBetween(facing, intoDeg);
+                    if (/left|right/i.test(sideTurn)) step.backSide = /Left|left/.test(sideTurn) ? "left" : "right";
+                } else {
+                    // The street goes on across the corner: turn onto it, then back down this side
+                    var across = continuation(leg.g[0], leg.n, leg.id, intoDeg);
+                    if (across != null) {
+                        var setup = turnBetween(facing, across);
+                        if (/left|right/i.test(setup)) step.setup = /Left|left/.test(setup) ? "left" : "right";
+                    }
+                }
+            }
+            steps.push(step);
             last.next = steps.length - 1;
         });
         return { legs: legs, steps: steps, xy: xy };

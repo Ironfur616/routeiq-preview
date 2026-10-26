@@ -24,6 +24,15 @@
     var formEl = document.querySelector("form.emp-info");
     var TITLE = (formEl && formEl.getAttribute("data-title")) || document.title.split(" · ")[0].trim() || "Observation";
 
+    // A form with its own report layout names it: <form data-pdf-builder="RouteAuditPdf">. That
+    // object lays the report out (build), names the file (fileName), says who it's about for the
+    // email (subject), can stop a report that isn't ready (check) and may give its logo (logo).
+    // Everything else here (the buttons, Saved PDFs, Send) works the same for it.
+    function custom() {
+        var name = formEl && formEl.getAttribute("data-pdf-builder");
+        return name ? window[name] || null : null;
+    }
+
     var BOX = 9;
     var BOX_STEP = 21;
     var TEXT_X = M + 3 * BOX_STEP + 7;
@@ -66,6 +75,7 @@
     }
 
     function fileName() {
+        if (custom()) return custom().fileName();
         var parts = [TITLE, val("emp-name"), val("obs-date")].filter(Boolean).join(" - ");
         return parts.replace(/[\\/:*?"<>|]/g, "") + ".pdf";
     }
@@ -537,6 +547,7 @@
             alert("The PDF library did not load. Reload the page and try again.");
             return;
         }
+        if (custom() && custom().check && !custom().check()) return;
         var roleGroup = document.querySelector('input[name="role"]');
         if (roleGroup && !document.querySelector('input[name="role"]:checked')) {
             alert("Select Driver or Helper before continuing.");
@@ -548,9 +559,9 @@
         if (sendButton) sendButton.disabled = true;
         btn.textContent = busyText;
 
-        loadImage("assets/icons/ew-logo-192.png")
+        loadImage((custom() && custom().logo) || "assets/icons/ew-logo-192.png")
             .then(function (logo) {
-                done(build(window.jspdf.jsPDF, logo));
+                done(custom() ? custom().build(window.jspdf.jsPDF, logo) : build(window.jspdf.jsPDF, logo));
             })
             .catch(function (err) {
                 console.error(err);
@@ -603,7 +614,7 @@
 
     if (sendButton && dialog && sendForm) {
         sendButton.addEventListener("click", function () {
-            if (!val("emp-name")) {
+            if (!custom() && !val("emp-name")) {
                 alert("Enter the employee's name before sending. It is used in the email title.");
                 document.getElementById("emp-name").focus();
                 return;
@@ -640,8 +651,9 @@
             }
 
             rememberEmail(address);
-            var subject = TITLE + " - " + val("emp-name");
-            var body = "Please find the " + TITLE + " report for " + val("emp-name") + " attached.";
+            var about = custom() ? custom().subject() : val("emp-name");
+            var subject = TITLE + (about ? " - " + about : "");
+            var body = "Please find the " + TITLE + " report" + (about ? " for " + about : "") + " attached.";
 
             // No file sharing on this device: download the PDF, then open a draft to attach it to
             function fallback() {

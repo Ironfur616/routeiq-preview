@@ -239,13 +239,10 @@
         return el("h3", "ra-recap-title", text);
     }
 
-    function renderRecap() {
-        recapEl.textContent = "";
+    // The recap's figures, for the page and the PDF alike; null without a route
+    function recapData() {
         var key = route.value.trim().toLowerCase();
-        if (!key) {
-            recapEl.appendChild(el("p", "mt-hint", "Pick a route above to see its service issues."));
-            return;
-        }
+        if (!key) return null;
         var anchor = date.value || dateString(new Date());
         var requests = loadList(REQUESTS_KEY).filter(function (e) { return onRoute(e.route, key) && e.date && e.date <= anchor; });
         function within(n) {
@@ -253,8 +250,68 @@
             return requests.filter(function (e) { return e.date >= from; });
         }
         var w = { 7: within(7), 30: within(30), 60: within(60), 90: within(90) };
+        function count(list, test) {
+            return list.filter(function (e) { return has(e, test); }).length;
+        }
 
-        recapEl.appendChild(el("p", "ra-recap-note", "Route " + route.value.trim() + ", counting back from " + prettyDate(anchor) +
+        var reasons = {};
+        w[90].forEach(function (e) { (e.reasons || []).forEach(function (r) { reasons[r] = (reasons[r] || 0) + 1; }); });
+        var cases = loadList(RCA_KEY).filter(function (c) { return onRoute(c.route, key); });
+        var opened = function (c) { return "Opened " + prettyDate(dateString(new Date(c.created))); };
+
+        return {
+            route: route.value.trim(),
+            anchor: anchor,
+            table: [
+                ["MSW not out for collection", function (l) { return count(l, mswNotOut); }],
+                ["RCY not out for collection", function (l) { return count(l, rcyNotOut); }],
+                ["Yellow tags issued", function (l) { return count(l, function (r) { return r === YELLOW_TAG; }); }],
+                ["Repeat addresses", repeatAddresses]
+            ].map(function (row) { return { label: row[0], counts: [30, 60, 90].map(function (n) { return row[1](w[n]); }) }; }),
+            missed: {
+                msw: count(w[30], function (r) { return r === "MSW missed"; }),
+                rcy: count(w[30], function (r) { return r === "RCY missed"; })
+            },
+            windows: [7, 30, 60, 90].map(function (n) { return { name: "Last " + n + " days", value: w[n].length }; }),
+            reasons: Object.keys(reasons).map(function (r) { return { name: r, value: reasons[r] }; })
+                .sort(function (a, b) { return b.value - a.value || a.name.localeCompare(b.name); }),
+            legacy: requests.some(function (e) { return has(e, function (r) { return /^Trash \/ RCY/.test(r); }); }),
+            open: cases.filter(function (c) { return c.status !== "resolved"; }).map(function (c) {
+                return { title: c.title, meta: opened(c) + (c.status === "investigating" ? " · Investigating" : " · Open"),
+                    lines: c.description ? ["Reason: " + c.description] : [] };
+            }).concat(requests.filter(function (e) { return e.status === "rca"; }).map(function (e) {
+                return { title: e.address, meta: "Service Request " + prettyDate(e.date) + " · Under RCA Investigation",
+                    lines: ["Reason: " + (e.reasons || []).filter(function (r) { return r !== YELLOW_TAG; }).join(", ")] };
+            })),
+            closed: cases.filter(function (c) { return c.status === "resolved"; }).map(function (c) {
+                var outcome = [c.rootCause ? "Root cause: " + c.rootCause : "", c.correctiveAction ? "Corrective action: " + c.correctiveAction : ""].filter(Boolean);
+                return { title: c.title, meta: opened(c),
+                    lines: (c.description ? ["Reason: " + c.description] : []).concat(["Outcome: " + (outcome.length ? outcome.join(". ") : "not recorded")]) };
+            })
+        };
+    }
+
+    function itemList(items, className) {
+        var list = el("ul", "ra-rca-list" + (className ? " " + className : ""));
+        items.forEach(function (it) {
+            var li = el("li");
+            li.appendChild(el("strong", null, it.title));
+            if (it.meta) li.appendChild(el("span", "ra-rca-meta", it.meta));
+            (it.lines || []).forEach(function (line) { li.appendChild(el("span", "ra-rca-line", line)); });
+            if (it.after) li.appendChild(el("span", "ra-rca-meta", it.after));
+            list.appendChild(li);
+        });
+        return list;
+    }
+
+    function renderRecap() {
+        recapEl.textContent = "";
+        var d = recapData();
+        if (!d) {
+            recapEl.appendChild(el("p", "mt-hint", "Pick a route above to see its service issues."));
+            return;
+        }
+        recapEl.appendChild(el("p", "ra-recap-note", "Route " + d.route + ", counting back from " + prettyDate(d.anchor) +
             ". From Service Requests and the RCA tracker."));
 
         // 30 / 60 / 90 day counts
@@ -264,86 +321,37 @@
         thead.appendChild(hr);
         table.appendChild(thead);
         var tbody = el("tbody");
-        [
-            ["MSW not out for collection", function (l) { return l.filter(function (e) { return has(e, mswNotOut); }).length; }],
-            ["RCY not out for collection", function (l) { return l.filter(function (e) { return has(e, rcyNotOut); }).length; }],
-            ["Yellow tags issued", function (l) { return l.filter(function (e) { return has(e, function (r) { return r === YELLOW_TAG; }); }).length; }],
-            ["Repeat addresses", repeatAddresses]
-        ].forEach(function (row) {
+        d.table.forEach(function (row) {
             var tr = el("tr");
-            tr.appendChild(el("th", null, row[0]));
-            [30, 60, 90].forEach(function (n) { tr.appendChild(el("td", null, String(row[1](w[n])))); });
+            tr.appendChild(el("th", null, row.label));
+            row.counts.forEach(function (c) { tr.appendChild(el("td", null, String(c))); });
             tbody.appendChild(tr);
         });
         table.appendChild(tbody);
         recapEl.appendChild(table);
 
-        // Missed collections, last 30 days
         recapEl.appendChild(heading("Missed collections, last 30 days"));
         var missed = el("div", "ra-stats");
-        [["MSW", "MSW missed"], ["RCY", "RCY missed"]].forEach(function (pair) {
+        [["MSW missed", d.missed.msw], ["RCY missed", d.missed.rcy]].forEach(function (pair) {
             var stat = el("div", "ra-stat");
-            stat.appendChild(el("span", "ra-stat-num", String(w[30].filter(function (e) { return has(e, function (r) { return r === pair[1]; }); }).length)));
-            stat.appendChild(el("span", "ra-stat-label", pair[0] + " missed"));
+            stat.appendChild(el("span", "ra-stat-num", String(pair[1])));
+            stat.appendChild(el("span", "ra-stat-label", pair[0]));
             missed.appendChild(stat);
         });
         recapEl.appendChild(missed);
 
-        // All service issues over time
         recapEl.appendChild(heading("Service issues (all)"));
-        recapEl.appendChild(columnChart([7, 30, 60, 90].map(function (n) { return { name: "Last " + n + " days", value: w[n].length }; }), "Service issues"));
+        recapEl.appendChild(columnChart(d.windows, "Service issues"));
 
-        // Reasons, last 90 days
         recapEl.appendChild(heading("Reasons for service issues, last 90 days"));
-        var reasons = {};
-        w[90].forEach(function (e) { (e.reasons || []).forEach(function (r) { reasons[r] = (reasons[r] || 0) + 1; }); });
-        var reasonItems = Object.keys(reasons).map(function (r) { return { name: r, value: reasons[r] }; })
-            .sort(function (a, b) { return b.value - a.value || a.name.localeCompare(b.name); });
-        if (reasonItems.length) recapEl.appendChild(barChart(reasonItems));
+        if (d.reasons.length) recapEl.appendChild(barChart(d.reasons));
         else recapEl.appendChild(el("p", "mt-hint", "No service issues in the last 90 days."));
-        if (requests.some(function (e) { return has(e, function (r) { return /^Trash \/ RCY/.test(r); }); })) {
-            recapEl.appendChild(el("p", "mt-hint", "Requests saved with the older \"Trash / RCY\" wording count for both MSW and RCY."));
-        }
+        if (d.legacy) recapEl.appendChild(el("p", "mt-hint", "Requests saved with the older \"Trash / RCY\" wording count for both MSW and RCY."));
 
-        // RCA investigations on this route
-        var cases = loadList(RCA_KEY).filter(function (c) { return onRoute(c.route, key); });
-        var openCases = cases.filter(function (c) { return c.status !== "resolved"; });
-        var underRca = requests.filter(function (e) { return e.status === "rca"; });
-        recapEl.appendChild(heading("Open RCA investigations on this route: " + (openCases.length || underRca.length ? "Yes" : "No")));
-        if (openCases.length || underRca.length) {
-            var openList = el("ul", "ra-rca-list");
-            openCases.forEach(function (c) {
-                var li = el("li");
-                li.appendChild(el("strong", null, c.title));
-                li.appendChild(el("span", "ra-rca-meta", "Opened " + prettyDate(dateString(new Date(c.created))) + (c.status === "investigating" ? " · Investigating" : " · Open")));
-                if (c.description) li.appendChild(el("span", "ra-rca-line", "Reason: " + c.description));
-                openList.appendChild(li);
-            });
-            underRca.forEach(function (e) {
-                var li = el("li");
-                li.appendChild(el("strong", null, e.address));
-                li.appendChild(el("span", "ra-rca-meta", "Service Request " + prettyDate(e.date) + " · Under RCA Investigation"));
-                li.appendChild(el("span", "ra-rca-line", "Reason: " + (e.reasons || []).filter(function (r) { return r !== YELLOW_TAG; }).join(", ")));
-                openList.appendChild(li);
-            });
-            recapEl.appendChild(openList);
-        }
-
-        var closed = cases.filter(function (c) { return c.status === "resolved"; });
-        recapEl.appendChild(heading("Closed RCA investigations on this route" + (closed.length ? "" : ": None")));
-        if (closed.length) {
-            var closedList = el("ul", "ra-rca-list");
-            closed.forEach(function (c) {
-                var li = el("li");
-                li.appendChild(el("strong", null, c.title));
-                li.appendChild(el("span", "ra-rca-meta", "Opened " + prettyDate(dateString(new Date(c.created)))));
-                if (c.description) li.appendChild(el("span", "ra-rca-line", "Reason: " + c.description));
-                var outcome = [c.rootCause ? "Root cause: " + c.rootCause : "", c.correctiveAction ? "Corrective action: " + c.correctiveAction : ""].filter(Boolean);
-                li.appendChild(el("span", "ra-rca-line", "Outcome: " + (outcome.length ? outcome.join(". ") : "not recorded")));
-                closedList.appendChild(li);
-            });
-            recapEl.appendChild(closedList);
-        }
+        recapEl.appendChild(heading("Open RCA investigations on this route: " + (d.open.length ? "Yes" : "No")));
+        if (d.open.length) recapEl.appendChild(itemList(d.open));
+        recapEl.appendChild(heading("Closed RCA investigations on this route" + (d.closed.length ? "" : ": None")));
+        if (d.closed.length) recapEl.appendChild(itemList(d.closed));
     }
 
     /* ---------- Accident / Incident / Injury ---------- */
@@ -669,63 +677,56 @@
 
     /* ---------- Scheduled Bulk Pickups ---------- */
 
-    function renderBulk() {
-        bulkEl.textContent = "";
+    // The bulk pickup figures, for the page and the PDF alike; null without a route
+    function bulkData() {
         var key = route.value.trim().toLowerCase();
-        if (!key) {
-            bulkEl.appendChild(el("p", "mt-hint", "Pick a route above to see its bulk pickups."));
-            return;
-        }
+        if (!key) return null;
         var anchor = date.value || dateString(new Date());
         var pickups = loadList(BULK_KEY).filter(function (b) { return onRoute(b.route, key); });
-        var upcoming = pickups.filter(function (b) { return !b.pickupDate || b.pickupDate >= anchor; })
-            .sort(function (a, b) { return String(a.pickupDate).localeCompare(String(b.pickupDate)); });
         function completedWithin(n) {
             var from = windowStart(anchor, n);
             return pickups.filter(function (b) { return b.pickupDate && b.pickupDate < anchor && b.pickupDate >= from; }).length;
         }
+        var from30 = windowStart(anchor, 30);
+        return {
+            upcoming: pickups.filter(function (b) { return !b.pickupDate || b.pickupDate >= anchor; })
+                .sort(function (a, b) { return String(a.pickupDate).localeCompare(String(b.pickupDate)); })
+                .map(function (b) {
+                    return { title: (b.pickupDate ? prettyDate(b.pickupDate) : "No date") + " · " + b.address, lines: b.items ? [b.items] : [] };
+                }),
+            done: [30, 60, 90].map(completedWithin),
+            // Bulk service failures: Service Requests for Bulk on this route, last 30 days
+            failures: loadList(REQUESTS_KEY).filter(function (e) {
+                return onRoute(e.route, key) && e.service === "Bulk" && e.date && e.date >= from30 && e.date <= anchor;
+            }).sort(function (a, b) { return a.date < b.date ? 1 : -1; }).map(function (e) {
+                var reasons = (e.reasons || []).filter(function (r) { return r !== YELLOW_TAG; }).join(", ");
+                return { title: prettyDate(e.date) + " · " + e.address,
+                    lines: (reasons ? [reasons] : []).concat(e.notes ? ["Notes: " + e.notes] : []),
+                    after: e.status === "resolved" ? "Resolved" : "Not resolved" };
+            })
+        };
+    }
 
+    function renderBulk() {
+        bulkEl.textContent = "";
+        var d = bulkData();
+        if (!d) {
+            bulkEl.appendChild(el("p", "mt-hint", "Pick a route above to see its bulk pickups."));
+            return;
+        }
         var stats = el("div", "ra-stats");
-        [[String(upcoming.length), "Upcoming"], [String(completedWithin(30)), "Done, last 30 days"],
-            [String(completedWithin(60)), "Done, last 60 days"], [String(completedWithin(90)), "Done, last 90 days"]].forEach(function (pair) {
+        [[d.upcoming.length, "Upcoming"], [d.done[0], "Done, last 30 days"], [d.done[1], "Done, last 60 days"], [d.done[2], "Done, last 90 days"]].forEach(function (pair) {
             var stat = el("div", "ra-stat");
-            stat.appendChild(el("span", "ra-stat-num", pair[0]));
+            stat.appendChild(el("span", "ra-stat-num", String(pair[0])));
             stat.appendChild(el("span", "ra-stat-label", pair[1]));
             stats.appendChild(stat);
         });
         bulkEl.appendChild(stats);
 
-        bulkEl.appendChild(heading("Upcoming bulk pickups" + (upcoming.length ? "" : ": None")));
-        if (upcoming.length) {
-            var list = el("ul", "ra-rca-list ra-bulk-list");
-            upcoming.forEach(function (b) {
-                var li = el("li");
-                li.appendChild(el("strong", null, (b.pickupDate ? prettyDate(b.pickupDate) : "No date") + " · " + b.address));
-                if (b.items) li.appendChild(el("span", "ra-rca-line", b.items));
-                list.appendChild(li);
-            });
-            bulkEl.appendChild(list);
-        }
-
-        // Bulk service failures: Service Requests for Bulk on this route, last 30 days
-        var from30 = windowStart(anchor, 30);
-        var failures = loadList(REQUESTS_KEY).filter(function (e) {
-            return onRoute(e.route, key) && e.service === "Bulk" && e.date && e.date >= from30 && e.date <= anchor;
-        }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
-        bulkEl.appendChild(heading("Bulk service failures, last 30 days: " + (failures.length ? "Yes (" + failures.length + ")" : "No")));
-        if (failures.length) {
-            var failList = el("ul", "ra-rca-list");
-            failures.forEach(function (e) {
-                var li = el("li");
-                li.appendChild(el("strong", null, prettyDate(e.date) + " · " + e.address));
-                var reasons = (e.reasons || []).filter(function (r) { return r !== YELLOW_TAG; }).join(", ");
-                if (reasons) li.appendChild(el("span", "ra-rca-line", reasons));
-                if (e.notes) li.appendChild(el("span", "ra-rca-line", "Notes: " + e.notes));
-                li.appendChild(el("span", "ra-rca-meta", e.status === "resolved" ? "Resolved" : "Not resolved"));
-                failList.appendChild(li);
-            });
-            bulkEl.appendChild(failList);
-        }
+        bulkEl.appendChild(heading("Upcoming bulk pickups" + (d.upcoming.length ? "" : ": None")));
+        if (d.upcoming.length) bulkEl.appendChild(itemList(d.upcoming, "ra-bulk-list"));
+        bulkEl.appendChild(heading("Bulk service failures, last 30 days: " + (d.failures.length ? "Yes (" + d.failures.length + ")" : "No")));
+        if (d.failures.length) bulkEl.appendChild(itemList(d.failures));
         bulkEl.appendChild(el("p", "mt-hint", "Failures are Service Requests on this route with Service set to Bulk."));
     }
 
@@ -742,6 +743,9 @@
         if (ev.key === NEW_CUSTOMERS_KEY) syncNewCustomers();
         if (ev.key === BULK_KEY || ev.key === REQUESTS_KEY) renderBulk();
     });
+
+    // The figures the PDF prints (route-audit-pdf.js)
+    window.RouteAudit = { recap: recapData, bulk: bulkData };
 
     fillRoutesList();
     renderRecap();

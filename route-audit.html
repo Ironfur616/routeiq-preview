@@ -29,7 +29,7 @@
 <body>
     <!-- A form like the observations: what's filled in is kept as the tab's draft -->
     <section class="emp-info-section">
-        <form class="emp-info" id="ra-form" data-title="Route Audit">
+        <form class="emp-info" id="ra-form" data-title="Route Audit" data-pdf-builder="RouteAuditPdf">
             <fieldset class="emp-fields">
                 <legend>GENERAL INFORMATION</legend>
 
@@ -224,12 +224,46 @@
             </fieldset>
 
             <datalist id="ra-routes"></datalist>
+
+            <div class="form-actions">
+                <button type="button" class="generate-pdf" id="generate-pdf">Save Form</button>
+                <button type="button" class="send-email" id="send-email">Send</button>
+            </div>
         </form>
+
+        <dialog class="send-dialog" id="send-dialog" aria-labelledby="send-dialog-title">
+            <form class="send-form" id="send-form" novalidate>
+                <h2 id="send-dialog-title">Send Report</h2>
+                <p class="send-help">The PDF of this audit is created and attached for you.</p>
+
+                <div class="send-field">
+                    <label for="send-email-to">Email address</label>
+                    <input type="email" id="send-email-to" name="to" autocomplete="email" inputmode="email" required>
+                </div>
+
+                <div class="send-field">
+                    <span class="send-label">Attached</span>
+                    <p class="send-attachment" id="send-attachment"></p>
+                </div>
+
+                <p class="send-error" id="send-error" role="alert" hidden></p>
+
+                <div class="send-actions">
+                    <button type="button" class="send-cancel" id="send-cancel">Cancel</button>
+                    <button type="submit" class="send-submit">Create Email</button>
+                </div>
+            </form>
+        </dialog>
     </section>
 
     <script src="house-store.js" defer></script>
     <script src="route-lookup.js" defer></script>
     <script src="route-audit.js" defer></script>
+    <script src="brand.js" defer></script>
+    <script src="jspdf.umd.min.js" defer></script>
+    <script src="pdf-store.js" defer></script>
+    <script src="route-audit-pdf.js" defer></script>
+    <script src="generate-pdf.js" defer></script>
     <script src="pin-lock.js" defer></script>
     <script src="sw-register.js" defer></script>
 </body>

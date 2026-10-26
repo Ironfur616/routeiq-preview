@@ -14,11 +14,6 @@ each section. When an item is done, move it to **Done** at the bottom with the d
        Later: "Snap a Section" (box a run of drifted points, tap the street they belong on, all
        move onto it in order; one Undo), once navigation is reliable and stable.
 
-## Route Audit (new section, being planned)
-
-- [ ] **Details still being worked out** (noted 2026-10-25). Add them here as they firm up. It has
-      a menu spot (Route Management → Route Audit) and a placeholder page, route-audit.html.
-
 ## Map Lens (Routing → Map Lens)
 
 - [ ] **Road-test navigation.** Drive a route with Navigate and Voice on, tablet mounted. Note
@@ -66,7 +61,8 @@ each section. When an item is done, move it to **Done** at the bottom with the d
 
 - [ ] **Company branding as a setting, not in the code.** The app is Route IQ; the customer's name
       and logo should come from one branding setting (later a license/customer feature). Still
-      hard-coded as of 2026-10-25: "Earthwise Environmental Solutions" in PDF headers
+      hard-coded as of 2026-10-25 (brand.js now holds the name and logo; Route Audit's PDF reads it, the
+      older reports should move to it): "Earthwise Environmental Solutions" in PDF headers
       (generate-pdf.js, rca.js, route-streets.js, map-live.js prints), the logo files
       (assets/ew-logo.svg, assets/icons/ew-logo-192.png) on PDFs, the PIN screen (pin-lock.js) and the
       home screen, and "Earthwise Uniform" items on the observation forms.
@@ -77,6 +73,10 @@ each section. When an item is done, move it to **Done** at the bottom with the d
 
 ## Done
 
+- 2026-10-26: Route Audit (Route Management → Route Audit): General Information, Recap of Service
+  Issues and Scheduled Bulk Pickups (worked out from Service Requests, RCA, Bulk Pickup and New
+  Customers), Mapping Issues, Accident / Incident / Injury, Breakdown Report, Recognition, Future
+  Service Concerns; Save Form / Send make a PDF in the house format, kept in Saved PDFs.
 - 2026-10-25: Menu reorganized (KPI, Route Management with Observations / RCA / Route Audit, Services,
   Routing, Safety); app named Route IQ; repo made private (GitHub Pro); firebase-integration brought
   up to date with main. Service Requests: Open cards light red when collapsed, bulk pickups at the

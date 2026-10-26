@@ -3,7 +3,27 @@
 Things that still need deciding, testing in the field, or building. Newest notes at the end of
 each section. When an item is done, move it to **Done** at the bottom with the date.
 
-## Up next (parked 2026-10-25, to do after the rest)
+## Up next: third drive of M-1-2 (2026-10-26, in working order)
+
+The GPS trail used for M-1-2 was a construction-detour day, so parts of the driving order follow
+the detour. Re-importing a normal day (Replace GPS Trail) helps; these give control beyond that.
+
+1. [ ] **Route Order list** (Edit Map → ⋯ → Route Order): the route as rows (a stretch of street
+       each) in driving order; drag or ↑ / ↓ to reorder, ⇄ for direction, Repeat to drive a stretch
+       again, a Backing switch per row (amber "Back up…" in, "Pull forward…" out), a turnaround mark;
+       first row is Start, last is End; Reset to GPS order. Navigation runs the list exactly.
+       Test cases: Summerlea back-up that should be a right onto Wellington; Lark → turn around on
+       Liberty (green) → back down Lark → right onto Spring; Lawrence / Poplar sequence (right onto
+       Lawrence, back left down Poplar, pull out and turn left, back down Lawrence, continue).
+2. [ ] **Blue ignored or misplaced (bugs).** Blue on part of Lark, but navigation said to back down
+       Glenn; blue on G Alley (named) gave no back-up prompt. Likely the GPS reversal guess winning
+       over blue nearby, and short G Alley pieces skipped between fixes. Needs the M-1-2.route.json
+       (Publish → save a copy) to reproduce, ideally after a normal-day trail is imported.
+3. [ ] **Trace a section** (patch): drag along streets in the order they're driven for one stretch;
+       that stretch's order and directions are replaced, the rest kept; updates the Route Order list.
+4. [ ] *(later)* **Record Trail** from the tablet's GPS while driving, as a trail of its own.
+
+## Parked (2026-10-25)
 
 1. [ ] **Print areas:** drag one or more boxes (e.g. one per town); each prints as its own 11x17
        sheet, with an optional overview inset. Suggests boxes around clusters of highlighted

@@ -26,6 +26,9 @@
    Breakdown Report: the same kind of Yes / No with entries: date, truck / unit, type (Other
    asks what), resolution.
 
+   Recognition: customers who called in to thank the crew, the same way: date, customer /
+   address, who was recognized, what they said.
+
    Mapping Issues: route map accurate (No asks what's wrong); new customers added (Yes asks how many and the impact
    on the route, with the New Customers log's count for the route as a cross-check). */
 (function () {
@@ -518,6 +521,26 @@
     }
 
     buildEntryGroup(document.getElementById("ra-breakdowns"), "brk", "Breakdowns", "breakdown", breakdownFields);
+
+    /* ---------- Recognition ---------- */
+
+    function recognitionFields(slot, p) {
+        slot.appendChild(textField(p + "date", "Date"));
+        var whoField = el("div", "field field-wide");
+        var whoLabel = el("label", null, "Customer / address");
+        whoLabel.htmlFor = p + "customer";
+        var customer = el("input");
+        customer.type = "text";
+        customer.id = customer.name = p + "customer";
+        customer.autocomplete = "off";
+        whoField.appendChild(whoLabel);
+        whoField.appendChild(customer);
+        slot.appendChild(whoField);
+        slot.appendChild(choiceField(p, "crew", "Who was recognized", [["driver", "Driver"], ["helper", "Helper"], ["crew", "Whole crew"]]));
+        slot.appendChild(textField(p + "said", "What they said", true));
+    }
+
+    buildEntryGroup(document.getElementById("ra-recognition"), "rec", "Customer recognition", "recognition", recognitionFields);
 
     /* ---------- Mapping Issues: the map ---------- */
 

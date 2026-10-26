@@ -5027,6 +5027,11 @@ label.cp-house-row {
     margin-top: 0.75rem;
 }
 
+/* Recognition entries: a green edge, good news */
+.ra-recognition .ra-aii-entry {
+    border-left-color: var(--forest-green);
+}
+
 /* Bulk pickups listed with a green edge (RCA cases are orange) */
 .ra-bulk-list li {
     border-left-color: var(--forest-green);

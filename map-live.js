@@ -597,6 +597,26 @@
         return path;
     }
 
+    // A new trail for the whole route (Replace GPS Trail, or a recorded drive used as the whole
+    // trail): fixes made for the old one go, so the new day's driving reads clean. Reversals taken
+    // out (skip) and arrows set by hand (dm) are cleared; turnarounds stay, since they are about
+    // the place (a cul-de-sac is still one) and only show where the new trail reverses.
+    function freshTrail(draft) {
+        delete draft.skip;
+        Object.keys(draft.blocks || {}).forEach(function (id) {
+            if (draft.blocks[id].dm == null) return;
+            var nb = Object.assign({}, draft.blocks[id]);
+            delete nb.dm;
+            draft.blocks[id] = nb;
+        });
+        draft.strokes = (draft.strokes || []).map(function (s) {
+            if (s.dm == null) return s;
+            var ns = Object.assign({}, s);
+            delete ns.dm;
+            return ns;
+        });
+    }
+
     // Sets d (1 along the block's points, -1 against, 2 both) and t on every highlighted block.
     // Blocks are replaced, not changed, so undo snapshots keep their own copies.
     function computeDirections(draft) {
@@ -2261,7 +2281,7 @@
         var route = importRoute.value.trim();
         var existing = route && (draftFor(route) || lib.findLive(route));
         importNote.textContent = !existing ? "" : recordNew ? "Route " + route + " already has a map. Its map opens and records; at Finish you choose to replace the whole trail or just the part you drove."
-            : "Route " + route + " already has a map. This replaces its GPS trail and keeps the highlighted streets.";
+            : "Route " + route + " already has a map. This replaces its GPS trail and keeps the highlighted streets, names and notes. Reversals you deleted and arrows you set by hand are cleared, so the new trail reads clean.";
     }
     importRoute.addEventListener("input", updateImportNote);
 
@@ -2309,6 +2329,7 @@
             base.route = base.route || route;
             base.label = label;
             base.trail = t.trail;
+            freshTrail(base);
             base.show = base.show || Object.assign({}, DEFAULT_SHOW);
             if (base.endsAuto !== false) base.endsAuto = true;
             computeDirections(base);
@@ -3238,6 +3259,8 @@
             ed.redo = [];
             var t0 = pts[0][3];
             ed.draft.trail = pts.map(function (p) { return [p[0], p[1], p[2], p[3] - t0, p[4]]; });
+            freshTrail(ed.draft);
+            ed.draft.skip = {};
             if (ed.draft.endsAuto !== false) ed.draft.endsAuto = true;
             drawTrail();
             showTrail(true);

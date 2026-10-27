@@ -263,6 +263,7 @@
             blocks: blocks, strokes: (m.strokes || []).slice(), trail: (m.trail || []).slice(),
             start: m.start || null, end: m.end || null,
             turnarounds: listToSet(m.turnarounds),
+            skip: listToSet(m.skip),
             // Maps published before pins and arrows existed get the defaults
             show: m.show ? { markers: !!m.show.markers, arrows: !!m.show.arrows } : Object.assign({}, DEFAULT_SHOW)
         };
@@ -504,7 +505,9 @@
        blocks in between: points 30 seconds apart skip right over short blocks, especially at
        speed. The shortest way between them along the highlighted blocks (up to PATH_MAX_M) gets
        those blocks credited, in that direction, at the times in between.
-       Arrows mode sets a direction by hand (dm), which wins over the trail's (d). */
+       Arrows mode sets a direction by hand (dm), which wins over the trail's (d). Its reversal
+       markers go Back up, Turn around, then Not driven here: the stretch the reversal goes out
+       and back along is left out of the order (draft.skip) though it stays highlighted. */
 
     var NEAR_M = 20, END_M = 12, AGREE = 0.64; // cos 50°
     var PATH_MAX_M = 800, PATH_MAX_S = 600, W_PATH = 0.5;
@@ -1072,13 +1075,14 @@
         var plan = buildPlan(ed.draft);
         if (!plan) return;
         var seen = {};
-        plan.steps.forEach(function (step) {
+        plan.steps.forEach(function (step, k) {
             if ((step.turn !== "backup" && step.turn !== "uturn" && step.turn !== "pullout") || step.blue || seen[step.at]) return;
             seen[step.at] = true;
             var turn = step.turn === "uturn";
             var m = L.marker(plan.legs[step.first].g[0], {
                 keyboard: false, zIndexOffset: 800,
-                title: (turn ? "Turn around on " : step.turn === "pullout" ? "Back into " : "Back up on ") + streetName(step.name) + ". Tap to change.",
+                title: (turn ? "Turn around on " : step.turn === "pullout" ? "Back into " : "Back up on ") + streetName(step.name) +
+                    (turn ? ". Tap if it isn't driven like this at all." : ". Tap to make it a turnaround."),
                 icon: L.divIcon({ className: "mlv-reverse" + (turn ? " is-turnaround" : ""),
                     html: "<span>" + (turn ? TURN_ICONS.uturn : TURN_ICONS.backup) + "</span>", iconSize: [30, 30], iconAnchor: [15, 15] })
             });
@@ -1086,13 +1090,39 @@
                 ed.undo.push(snapshot());
                 ed.redo = [];
                 ed.draft.turnarounds = Object.assign({}, ed.draft.turnarounds);
-                if (turn) delete ed.draft.turnarounds[step.at];
-                else ed.draft.turnarounds[step.at] = true;
+                if (!turn) {
+                    ed.draft.turnarounds[step.at] = true;
+                    changed();
+                    say("Turn around on " + streetName(step.name) + " here (cul-de-sac or wide street). Tap again if it isn't driven like this at all.");
+                    return;
+                }
+                // Not driven like this: the stretch driven out and back again comes out of the order
+                delete ed.draft.turnarounds[step.at];
+                var out = reversalStretch(plan, k);
+                ed.draft.skip = Object.assign({}, ed.draft.skip);
+                out.forEach(function (id) { ed.draft.skip[id] = true; });
                 changed();
-                say(turn ? "Back up on " + streetName(step.name) + " here." : "Turn around on " + streetName(step.name) + " here (cul-de-sac or wide street).");
+                say(out.length ? streetName(step.name) + " there is taken out of the driving order, so there's no reversal. It stays highlighted; Undo puts it back."
+                    : "Back up on " + streetName(step.name) + " here.");
             });
             arrowGroup.addLayer(m);
         });
+    }
+
+    // The stretch a reversal goes out and back along: the legs after it on the same street, and
+    // the ones before it they retrace. Their streets (not the ways driven to reach them) come out.
+    function reversalStretch(plan, k) {
+        var legs = plan.legs, step = plan.steps[k], i = step.first, name = legs[i].n, back = [];
+        for (var j = i; j < legs.length && legs[j].n === name; j++) back.push(legs[j].id);
+        var out = [];
+        for (var o = i - 1; o >= 0 && back.indexOf(legs[o].id) >= 0; o--) out.push(legs[o]);
+        var ids = {};
+        back.forEach(function (id, n) {
+            var leg = legs[i + n];
+            if (!leg.via) ids[id] = true;
+        });
+        out.forEach(function (leg) { if (!leg.via) ids[leg.id] = true; });
+        return Object.keys(ids);
     }
 
     function syncMenu() {
@@ -1216,6 +1246,7 @@
             ed.draft.legend = ed.draft.legend || { b: "", g: "" };
             ed.draft.show = ed.draft.show || { markers: false, arrows: false };
             ed.draft.turnarounds = ed.draft.turnarounds || {};
+            ed.draft.skip = ed.draft.skip || {};
             // Route Order lists (removed) left on a map are dropped, so nothing unseen steers navigation
             delete ed.draft.order;
             if (ed.draft.show.markers && !ed.draft.start) autoEnds(ed.draft);
@@ -1449,7 +1480,7 @@
         return {
             blocks: Object.assign({}, ed.draft.blocks), strokes: ed.draft.strokes.slice(),
             start: ed.draft.start, end: ed.draft.end, endsAuto: ed.draft.endsAuto,
-            show: Object.assign({}, ed.draft.show), turnarounds: Object.assign({}, ed.draft.turnarounds),
+            show: Object.assign({}, ed.draft.show), turnarounds: Object.assign({}, ed.draft.turnarounds), skip: Object.assign({}, ed.draft.skip),
             trail: ed.draft.trail, routeDraw: ed.draft.routeDraw || null
         };
     }
@@ -1462,6 +1493,7 @@
         ed.draft.endsAuto = s.endsAuto;
         ed.draft.show = Object.assign({}, s.show);
         ed.draft.turnarounds = Object.assign({}, s.turnarounds);
+        ed.draft.skip = Object.assign({}, s.skip);
         if (s.trail !== ed.draft.trail) {
             ed.draft.trail = s.trail;
             drawTrail();
@@ -2413,6 +2445,7 @@
             '  "start": ' + JSON.stringify(d.start || null) + ",\n" +
             '  "end": ' + JSON.stringify(d.end || null) + ",\n" +
             '  "turnarounds": ' + JSON.stringify(Object.keys(d.turnarounds || {}).sort()) + ",\n" +
+            '  "skip": ' + JSON.stringify(Object.keys(d.skip || {}).sort()) + ",\n" +
             '  "blocks": [\n' + blocks.join(",\n") + (blocks.length ? "\n" : "") + "  ],\n" +
             '  "strokes": [\n' + strokes.join(",\n") + (strokes.length ? "\n" : "") + "  ]\n}\n";
     }
@@ -2926,9 +2959,10 @@
     // The driving order: legs (one block each, turned the way it was driven) and steps (runs of legs)
     function buildPlan(draft) {
         var lines = routeLines(draft);
+        var skip = draft.skip || {};
         var ids = Object.keys(lines).filter(function (id) {
             var b = lines[id];
-            return b.t != null && directionOf(b) && passable(b);
+            return b.t != null && directionOf(b) && passable(b) && !skip[id];
         }).sort(function (a, b) { return lines[a].t - lines[b].t; });
         if (!ids.length) return null;
         var xy = localXY(lines[ids[0]].g[0][0]);

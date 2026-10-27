@@ -102,6 +102,13 @@ the detour. Re-importing a normal day (Replace GPS Trail) helps; these give cont
 
 ## Done
 
+- 2026-10-26: Navigation reads M-1-2's drawn trail the way it's driven: turnarounds partway down a
+  block (and ones reached through another street, like Liberty off Lark), a blue line drawn over the
+  start of a block speaks for that stretch, back-ups say how they're set up ("Turn right onto
+  Lawrence, then back down Lawrence", "Back to the left down Poplar", "Pull forward out of …"), and
+  Draw Route's Finish replaces the visit that was redrawn. Arrows mode: tap an R to switch back-up /
+  turnaround; press and hold for a menu with Delete (not driven here), which takes the stray stretch
+  out of the order and its trip out of the trail.
 - 2026-10-26: Navigation: a turn 100 ft or less after the one before is announced with it ("…, then
   turn left onto …", Then line highlighted, arrow through both corners); green is a fixed "No
   collection area" (driven through, banner says "No collection — keep going"); street note bubbles

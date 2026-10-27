@@ -5285,6 +5285,43 @@ label.cp-house-row {
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
 }
 
+/* The press-and-hold menu on a reversal */
+.mlv-rev-popup .leaflet-popup-content {
+    margin: 0.5rem;
+}
+
+.mlv-rev-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    min-width: 13rem;
+}
+
+.mlv-rev-menu-title {
+    margin: 0 0 0.25rem;
+    color: #043960;
+    font-weight: 800;
+}
+
+.mlv-rev-menu-btn {
+    min-height: 40px;
+    padding: 0 0.75rem;
+    border: 1px solid #b8c4d0;
+    border-radius: 4px;
+    background-color: #FFFFFF;
+    color: #043960;
+    font: inherit;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+}
+
+.mlv-rev-menu-btn.is-danger {
+    border-color: #B3261E;
+    background-color: #B3261E;
+    color: #FFFFFF;
+}
+
 .mlv-reverse.is-turnaround span {
     background-color: #043960;
 }

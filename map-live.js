@@ -506,8 +506,9 @@
        speed. The shortest way between them along the highlighted blocks (up to PATH_MAX_M) gets
        those blocks credited, in that direction, at the times in between.
        Arrows mode sets a direction by hand (dm), which wins over the trail's (d). Its reversal
-       markers go Back up, Turn around, then Not driven here: the stretch the reversal goes out
-       and back along is left out of the order (draft.skip) though it stays highlighted. */
+       markers switch Back up / Turn around on a tap; pressed and held they open a menu with
+       Delete (not driven here): the stretch the reversal goes out and back along is left out of
+       the order (draft.skip, it stays highlighted) and that trip is cut from the trail. */
 
     var NEAR_M = 20, END_M = 12, AGREE = 0.64; // cos 50°
     var PATH_MAX_M = 800, PATH_MAX_S = 600, W_PATH = 0.5;
@@ -1079,49 +1080,137 @@
             if ((step.turn !== "backup" && step.turn !== "uturn" && step.turn !== "pullout") || step.blue || seen[step.at]) return;
             seen[step.at] = true;
             var turn = step.turn === "uturn";
+            var name = streetName(step.name);
             var m = L.marker(plan.legs[step.first].g[0], {
                 keyboard: false, zIndexOffset: 800,
-                title: (turn ? "Turn around on " : step.turn === "pullout" ? "Back into " : "Back up on ") + streetName(step.name) +
-                    (turn ? ". Tap if it isn't driven like this at all." : ". Tap to make it a turnaround."),
+                title: (turn ? "Turn around on " : step.turn === "pullout" ? "Back into " : "Back up on ") + name +
+                    ". Tap to switch back-up / turnaround; press and hold for more.",
                 icon: L.divIcon({ className: "mlv-reverse" + (turn ? " is-turnaround" : ""),
                     html: "<span>" + (turn ? TURN_ICONS.uturn : TURN_ICONS.backup) + "</span>", iconSize: [30, 30], iconAnchor: [15, 15] })
             });
-            m.on("click", function () {
+            function setTurnaround(on) {
                 ed.undo.push(snapshot());
                 ed.redo = [];
                 ed.draft.turnarounds = Object.assign({}, ed.draft.turnarounds);
-                if (!turn) {
-                    ed.draft.turnarounds[step.at] = true;
-                    changed();
-                    say("Turn around on " + streetName(step.name) + " here (cul-de-sac or wide street). Tap again if it isn't driven like this at all.");
-                    return;
-                }
-                // Not driven like this: the stretch driven out and back again comes out of the order
-                delete ed.draft.turnarounds[step.at];
+                if (on) ed.draft.turnarounds[step.at] = true;
+                else delete ed.draft.turnarounds[step.at];
+                changed();
+                say(on ? "Turn around on " + name + " here (cul-de-sac or wide street)." : "Back up on " + name + " here.");
+            }
+            // A stray: the stretch it goes out and back along comes out of the order, and that trip
+            // comes out of the trail, which then runs straight on to the next turn
+            function deleteReversal() {
                 var out = reversalStretch(plan, k);
+                ed.undo.push(snapshot());
+                ed.redo = [];
+                ed.draft.turnarounds = Object.assign({}, ed.draft.turnarounds);
+                delete ed.draft.turnarounds[step.at];
                 ed.draft.skip = Object.assign({}, ed.draft.skip);
                 out.forEach(function (id) { ed.draft.skip[id] = true; });
+                var cut = collapseTrail(out);
                 changed();
-                say(out.length ? streetName(step.name) + " there is taken out of the driving order, so there's no reversal. It stays highlighted; Undo puts it back."
-                    : "Back up on " + streetName(step.name) + " here.");
+                say(out.length ? "Deleted: " + name + " there is out of the driving order" + (cut ? " and its trip is out of the trail" : "") +
+                    ", so the route goes straight on to the next turn. It stays highlighted; Undo puts it back."
+                    : "Nothing to take out here.");
+            }
+            // Tap: back up or turn around. Press and hold (or right-click): the menu, with Delete.
+            var held = false, timer = null;
+            m.on("add", function () {
+                var node = m.getElement();
+                if (!node) return;
+                node.addEventListener("pointerdown", function () {
+                    held = false;
+                    clearTimeout(timer);
+                    timer = setTimeout(function () { held = true; openReversalMenu(m, turn, name, setTurnaround, deleteReversal); }, LONG_PRESS_MS);
+                });
+                ["pointerup", "pointercancel", "pointerleave"].forEach(function (type) {
+                    node.addEventListener(type, function () { clearTimeout(timer); });
+                });
+                node.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+            });
+            m.on("contextmenu", function () {
+                clearTimeout(timer);
+                held = true;
+                openReversalMenu(m, turn, name, setTurnaround, deleteReversal);
+            });
+            m.on("click", function () {
+                if (held) { held = false; return; }
+                setTurnaround(!turn);
             });
             arrowGroup.addLayer(m);
         });
     }
 
-    // The stretch a reversal goes out and back along: the legs after it on the same street, and
-    // the ones before it they retrace. Their streets (not the ways driven to reach them) come out.
-    function reversalStretch(plan, k) {
-        var legs = plan.legs, step = plan.steps[k], i = step.first, name = legs[i].n, back = [];
-        for (var j = i; j < legs.length && legs[j].n === name; j++) back.push(legs[j].id);
-        var out = [];
-        for (var o = i - 1; o >= 0 && back.indexOf(legs[o].id) >= 0; o--) out.push(legs[o]);
-        var ids = {};
-        back.forEach(function (id, n) {
-            var leg = legs[i + n];
-            if (!leg.via) ids[id] = true;
+    var LONG_PRESS_MS = 600;
+    var reversalMenu = null;
+
+    function openReversalMenu(marker, turn, name, setTurnaround, deleteReversal) {
+        if (reversalMenu) map.closePopup(reversalMenu);
+        var box = el("div", "mlv-rev-menu");
+        box.appendChild(el("p", "mlv-rev-menu-title", (turn ? "Turn around on " : "Back up on ") + name));
+        function item(text, cls, fn) {
+            var b = el("button", "mlv-rev-menu-btn" + (cls ? " " + cls : ""), text);
+            b.type = "button";
+            b.addEventListener("click", function () {
+                map.closePopup(reversalMenu);
+                reversalMenu = null;
+                fn();
+            });
+            box.appendChild(b);
+        }
+        if (turn) item("Back up here instead", "", function () { setTurnaround(false); });
+        else item("Turn around here instead", "", function () { setTurnaround(true); });
+        item("Delete: not driven here", "is-danger", deleteReversal);
+        item("Cancel", "", function () {});
+        // Lifting the finger after the hold counts as a map tap, which would close it: only its
+        // buttons (or another tool) close it
+        reversalMenu = L.popup({ closeButton: false, closeOnClick: false, autoClose: true, autoPan: true, className: "mlv-rev-popup", offset: [0, -12] })
+            .setLatLng(marker.getLatLng()).setContent(box).openOn(map);
+    }
+
+    // Takes the trip along these lines out of the trail: each run of trail points on them that
+    // includes when one of them was driven (its t) is dropped, so the trail goes straight from
+    // before the trip to after it. Returns how many points came out.
+    function collapseTrail(ids) {
+        var trail = ed.draft.trail || [];
+        if (!trail.length || !ids.length) return 0;
+        var lines = routeLines(ed.draft), xy = localXY(trail[0][0]);
+        var shapes = ids.filter(function (id) { return lines[id]; }).map(function (id) {
+            var G = lines[id].g.map(xy);
+            return { G: G, cum: lengths(G), t: lines[id].t };
         });
-        out.forEach(function (leg) { if (!leg.via) ids[leg.id] = true; });
+        var on = trail.map(function (p) {
+            var P = xy(p);
+            return shapes.some(function (sh) { return onLeg(sh, P).d <= NEAR_M; });
+        });
+        var keep = [], cut = 0;
+        for (var i = 0; i < trail.length;) {
+            if (!on[i]) { keep.push(trail[i]); i++; continue; }
+            var j = i;
+            while (j < trail.length && on[j]) j++;
+            var t0 = trail[i][3], t1 = trail[j - 1][3];
+            // Only the visit that put them in the order (a later, real visit stays)
+            var stray = shapes.some(function (sh) { return sh.t != null && sh.t >= t0 - 30 && sh.t <= t1 + 30; });
+            if (stray) cut += j - i;
+            else for (var n = i; n < j; n++) keep.push(trail[n]);
+            i = j;
+        }
+        if (cut) {
+            ed.draft.trail = keep;
+            drawTrail();
+        }
+        return cut;
+    }
+
+    // The stretch a reversal goes out and back along: going outward from the reversal, each leg
+    // before it that the leg after it retraces, on the street it reverses on. Only what's driven
+    // twice there comes out: not the street carried on along afterward, and not a street (Lark)
+    // driven out and back only to reach it.
+    function reversalStretch(plan, k) {
+        var legs = plan.legs, i = plan.steps[k].first, name = legs[i].n, ids = {};
+        for (var n = 0; i - 1 - n >= 0 && i + n < legs.length && legs[i - 1 - n].id === legs[i + n].id && legs[i + n].n === name; n++) {
+            ids[legs[i + n].id] = true;
+        }
         return Object.keys(ids);
     }
 
@@ -1432,6 +1521,7 @@
     }
 
     function setMode(mode) {
+        if (reversalMenu) { map.closePopup(reversalMenu); reversalMenu = null; }
         if (mode !== "line") finishLine();
         ed.mode = mode;
         dialog.querySelectorAll("[data-mode]").forEach(function (b) {
@@ -1892,7 +1982,7 @@
         mapEl.addEventListener("pointerdown", function (e) {
             pointers[e.pointerId] = true;
             if (!ed || !ed.editing || ed.mode === "move") return;
-            if (e.target.closest && e.target.closest(".leaflet-control, .leaflet-marker-icon.leaflet-interactive")) return;
+            if (e.target.closest && e.target.closest(".leaflet-control, .leaflet-marker-icon.leaflet-interactive, .leaflet-popup")) return;
             if (count() > 1) { cancel(); return; }
             if (e.pointerType === "mouse" && e.button !== 0) return;
             begin(e);

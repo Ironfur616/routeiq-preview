@@ -30,7 +30,9 @@
    navigation and are labeled on the map and on prints, since the map tiles can't show them.
 
    Draw Route (⋯) draws the route the way it's really driven, tap by tap along the highlighted
-   streets, and splices it into the GPS trail (see Draw Route below).
+   streets, and splices it into the GPS trail (see Draw Route below). Record My Drive (⋯, or
+   Record a Drive on the list for a new route) makes the trail from the tablet's own GPS while
+   the route is driven (see Record My Drive below).
 
    Drawn lines (Draw and Line) are part of the driving order like blocks ("s:<index>"): they get
    a direction and time from the trail and the name of the street they start from.
@@ -933,7 +935,10 @@
         endsGroup = L.layerGroup().addTo(map);
         namesGroup = L.layerGroup().addTo(map);
         // Moving the map by hand while navigating stops it following the truck
-        map.on("dragstart", function () { if (nav && nav.follow) setFollow(false); });
+        map.on("dragstart", function () {
+            if (nav && nav.follow) setFollow(false);
+            if (rec && rec.follow) setRecFollow(false);
+        });
         // Arrows are spaced on screen, so zooming re-spaces them
         map.on("zoomend", function () {
             if (ed && ((ed.draft.show || {}).arrows || (ed.editing && ed.mode === "arrows"))) syncExtras();
@@ -1301,6 +1306,7 @@
     function open(route, options) {
         options = options || {};
         stopNav();
+        stopRecording(true);
         var token = ++openToken;
         setupMap();
         if (!dialog.open) {
@@ -1350,6 +1356,8 @@
             drawTrail();
             if ((state.draft && !state.draft.published) || options.edit) startEditing();
             else setView();
+            var saved = loadRecording(ed.route);
+            if (saved || options.record) startRecording(!!saved && !options.record);
         }).catch(function (err) {
             // Never stuck on "Loading…": say what went wrong, so it can be reported
             console.error(err);
@@ -2079,6 +2087,7 @@
             else if (what === "note") { if (ed.editing) setMode("note"); }
             else if (what === "trace") { if (ed.editing) setMode("trace"); }
             else if (what === "route") { if (ed.editing) setMode("route"); }
+            else if (what === "record") startRecording(false);
             else if (what === "delete") deleteMap(ed.route);
             else if (what === "markers" || what === "arrows") {
                 ed.undo.push(snapshot());
@@ -2110,6 +2119,7 @@
 
     dialog.addEventListener("close", function () {
         stopNav();
+        stopRecording(true);
         openToken++;
         flushSave();
         if (ed && map) clearLayers();
@@ -2142,9 +2152,35 @@
     var pendingImport = null;
     var importFor = null; // Replace GPS Trail: the route whose trail is being replaced
 
+    var importTitle = document.getElementById("mlv-import-title");
+    var importSubmit = document.getElementById("mlv-import-submit");
+    var recordNew = false; // the dialog is naming a route for Record a Drive, not an import
+
+    function importMode(record) {
+        recordNew = record;
+        importTitle.textContent = record ? "Record a Drive" : "Import GPS Trail";
+        importSubmit.textContent = record ? "Start Recording" : "Import";
+    }
+
     document.getElementById("mlv-import-open").addEventListener("click", function () {
         importFor = null;
         fileInput.click();
+    });
+
+    document.getElementById("mlv-record-open").addEventListener("click", function () {
+        importMode(true);
+        importFor = null;
+        pendingImport = null;
+        importRoute.value = "";
+        importRoute.readOnly = false;
+        importLabel.value = "";
+        importFileLabel = "";
+        importLabelTouched = false;
+        importSummary.textContent = "Name the route, then drive it with this tablet. Its GPS breadcrumbs become the map's trail. Keep the screen on and Route IQ in front while you drive.";
+        importNote.textContent = "";
+        messageEl.textContent = "";
+        if (importDialog) importDialog.open();
+        else importDialogEl.showModal();
     });
 
     function timeText(d) {
@@ -2165,6 +2201,7 @@
             names = nameFromFile(file.name);
             return current(importFor || names.route);
         }).then(function (state) {
+            importMode(false);
             pendingImport = t;
             importRoute.value = importFor || names.route;
             importRoute.readOnly = !!importFor;
@@ -2223,7 +2260,8 @@
     function updateImportNote() {
         var route = importRoute.value.trim();
         var existing = route && (draftFor(route) || lib.findLive(route));
-        importNote.textContent = existing ? "Route " + route + " already has a map. This replaces its GPS trail and keeps the highlighted streets." : "";
+        importNote.textContent = !existing ? "" : recordNew ? "Route " + route + " already has a map. Its map opens and records; at Finish you choose to replace the whole trail or just the part you drove."
+            : "Route " + route + " already has a map. This replaces its GPS trail and keeps the highlighted streets.";
     }
     importRoute.addEventListener("input", updateImportNote);
 
@@ -2243,6 +2281,21 @@
     document.getElementById("mlv-import-form").addEventListener("submit", function (e) {
         e.preventDefault();
         var route = cleanRoute(importRoute.value);
+        if (route && recordNew) {
+            var newLabel = importLabel.value.trim();
+            if (importDialog) importDialog.close();
+            else importDialogEl.close();
+            current(route).then(function (state) {
+                if (!state.draft && !state.lib) {
+                    var base = { route: route, label: newLabel, legend: { b: "", g: "" }, blocks: {}, strokes: [], trail: [],
+                        show: Object.assign({}, DEFAULT_SHOW), endsAuto: true, updated: Date.now() };
+                    if (!saveDraft(route, base)) return;
+                    renderList();
+                }
+                open(state.draft ? state.draft.route : state.lib ? state.lib.route : route, { edit: true, record: true });
+            });
+            return;
+        }
         if (!route || !pendingImport) return;
         var label = importLabel.value.trim();
         var t = pendingImport;
@@ -2876,9 +2929,12 @@
         say(how + " Undo puts the old trail back. Publish to keep it.");
     }
 
-    // Puts a path (Draw Route's, or a traced one) into the GPS trail; says what it did
-    function spliceIntoTrail(path, what) {
+    // Puts a path (Draw Route's, a traced one, or a recorded drive) into the GPS trail; says what
+    // it did. asTrail(t0, t1) gives the path as trail points timed from t0 to t1 (t1 null: its own
+    // pace); a drawing is sampled at collection speed.
+    function spliceIntoTrail(path, what, asTrail) {
         var trail = ed.draft.trail || [];
+        asTrail = asTrail || function (t0, t1) { return routeAsTrail(path, t0, t1); };
         var xy = localXY(path[0][0]);
         // Every time the trail passes near a point: the nearest trail point of each pass by it
         function visits(pt) {
@@ -2918,19 +2974,19 @@
         var next, how;
         if (iS < 0 && iE < 0) {
             // Nowhere near the recorded trail (or there's none): the drawing is the trail
-            next = routeAsTrail(path, 0, null);
+            next = asTrail(0, null);
             how = trail.length ? "Your " + what + " is nowhere near the recorded trail, so it is now this map's whole trail."
                 : "Your " + what + " is now this map's trail.";
         } else if (iS < 0 || iE < 0) {
             // Only one end is on the trail (the other runs onto streets the truck didn't drive):
             // the drawing goes in there and nothing is taken out
             var at = iS >= 0 ? iS : iE, t = trail[at][3];
-            var put = routeAsTrail(path, t, t + 1);
+            var put = asTrail(t, t + 1);
             next = trail.slice(0, at).concat(put, trail.slice(at));
             how = "Only one end of your " + what + " is on the trail, so it was added there and nothing was replaced.";
         } else {
             var iA = Math.min(iS, iE), iB = Math.max(iS, iE);
-            var drawn = routeAsTrail(path, trail[iA][3], trail[iB][3]);
+            var drawn = asTrail(trail[iA][3], trail[iB][3]);
             next = trail.slice(0, iA).concat(drawn, trail.slice(iB + 1));
             how = iA === 0 && iB === trail.length - 1 ? "Your " + what + " replaced the whole trail."
                 : "Your " + what + " replaced the part of the trail between its start and end; the rest is kept.";
@@ -2940,7 +2996,7 @@
         ed.draft.trail = next;
         if (what === "drawing") ed.draft.routeDraw = null;
         if (ed.draft.endsAuto !== false) ed.draft.endsAuto = true;
-        setMode("blocks");
+        if (ed.editing) setMode("blocks");
         drawTrail();
         showTrail(true);
         ed.trailChoice = true;
@@ -2955,6 +3011,313 @@
         saveRouteDrawing(null);
         setMode("blocks");
         say("Drawing thrown away. The trail is unchanged.");
+    });
+
+    /* ---------- Record My Drive ----------
+       The route manager drives the route with the tablet, and its own GPS breadcrumbs become the
+       trail: for a new route (Record a Drive on the list) or one that has changed, without a Lytx
+       export. A point is kept every RECORD_STEP_M meters (none while standing still, none from a
+       poor fix) as [lat, lng, mph, seconds from the start, heading], the same as an import, only
+       closer together. The screen is kept on: a web page stops getting locations once the screen
+       goes off or another app is in front. The recording is saved as it goes, on its own
+       (fleetMgrRouteRecordings, so it is in backups but never in a published map), and a closed
+       app or map picks it back up, paused.
+       Finish uses it as the whole trail, or in place of just the part of the trail it covers
+       (the same splice as Draw Route), then downloads the streets along it. */
+
+    var RECORD_STEP_M = 6, RECORD_ACCURACY_M = 35, RECORD_SAVE_MS = 5000, MPH_PER_MS = 2.23694;
+    var recBar = document.getElementById("mlv-rec-bar");
+    var recText = document.getElementById("mlv-rec-text");
+    var recDot = document.getElementById("mlv-rec-dot");
+    var recTools = document.getElementById("mlv-rec-tools");
+    var recChoice = document.getElementById("mlv-rec-choice");
+    var recPauseBtn = document.getElementById("mlv-rec-pause");
+    var recFollowBtn = document.getElementById("mlv-rec-follow");
+    var RECORDINGS_KEY = "fleetMgrRouteRecordings";
+    var rec = null;
+
+    function recording() {
+        return rec ? rec.data : null;
+    }
+
+    function loadRecording(route) {
+        try {
+            return JSON.parse(localStorage.getItem(RECORDINGS_KEY) || "{}")[routeKey(route)] || null;
+        } catch (e) { return null; }
+    }
+
+    function storeRecording(route, data) {
+        try {
+            var all = JSON.parse(localStorage.getItem(RECORDINGS_KEY) || "{}");
+            if (data) all[routeKey(route)] = data;
+            else delete all[routeKey(route)];
+            localStorage.setItem(RECORDINGS_KEY, JSON.stringify(all));
+        } catch (e) {
+            say("This device's storage is full, so the recording couldn't be saved. Finish it now to keep it.");
+        }
+    }
+
+    function recDistance(pts) {
+        if (pts.length < 2) return 0;
+        var len = lengths(pts.map(localXY(pts[0][0])));
+        return len[len.length - 1];
+    }
+
+    function syncRecBar() {
+        if (!rec || !recording()) return;
+        var r = recording(), mins = r.pts.length > 1 ? Math.round((r.pts[r.pts.length - 1][3] - r.pts[0][3]) / 60) : 0;
+        var where = rec.lastFix ? (rec.poor ? " Weak GPS signal; waiting for a better one." : "") : " Finding your location…";
+        recText.textContent = (rec.paused ? "Paused: " : "Recording: ") + (rec.dist < 15 ? "0 ft" : distText(rec.dist)) + ", " + mins + " min, " +
+            r.pts.length + " point" + (r.pts.length === 1 ? "" : "s") + "." + where;
+        recDot.classList.toggle("is-paused", rec.paused);
+        recPauseBtn.textContent = rec.paused ? "Resume" : "Pause";
+        recFollowBtn.setAttribute("aria-pressed", String(rec.follow));
+    }
+
+    function saveRecording(now) {
+        if (!rec || !ed) return;
+        if (!now && Date.now() - rec.savedAt < RECORD_SAVE_MS) return;
+        rec.savedAt = Date.now();
+        storeRecording(ed.route, rec.data);
+    }
+
+    function recKeepAwake() {
+        if (!rec || rec.wake || !navigator.wakeLock || document.visibilityState !== "visible") return;
+        navigator.wakeLock.request("screen").then(function (lock) {
+            if (!rec) { lock.release(); return; }
+            rec.wake = lock;
+            lock.addEventListener("release", function () { if (rec && rec.wake === lock) rec.wake = null; });
+        }).catch(function () { /* not allowed here; the screen may dim */ });
+    }
+    document.addEventListener("visibilitychange", function () {
+        if (!rec) return;
+        if (document.visibilityState === "visible") recKeepAwake();
+        else saveRecording(true);
+    });
+
+    function setRecFollow(on) {
+        if (!rec) return;
+        rec.follow = on;
+        if (on && rec.me) map.setView(rec.me.getLatLng(), Math.max(map.getZoom(), 17));
+        syncRecBar();
+    }
+
+    function onRecFix(pos) {
+        if (!rec || !ed || !recording()) return;
+        var c = pos.coords, ll = [c.latitude, c.longitude];
+        rec.lastFix = Date.now();
+        if (!rec.me) {
+            rec.me = L.marker(ll, { interactive: false, keyboard: false, zIndexOffset: 1000,
+                icon: L.divIcon({ className: "mlv-me", html: ME_ICON, iconSize: [44, 44], iconAnchor: [22, 22] }) }).addTo(map);
+        } else {
+            rec.me.setLatLng(ll);
+        }
+        var cone = rec.me.getElement() && rec.me.getElement().querySelector(".mlv-me-cone");
+        var heading = c.heading != null && !isNaN(c.heading) && (c.speed == null || c.speed > 1) ? c.heading : null;
+        if (cone) {
+            cone.style.display = heading == null ? "none" : "";
+            if (heading != null) cone.style.transform = "rotate(" + heading.toFixed(0) + "deg)";
+        }
+        if (rec.follow) {
+            // Zoomed in on the first fix, not animated (the next fix would stop it partway), and
+            // again until it takes: a view change still settling from opening the map can undo it
+            if (!rec.zoomed) {
+                map.setView(ll, Math.max(map.getZoom(), 17), { animate: false });
+                rec.zoomed = map.getZoom() >= 16;
+            } else {
+                map.panTo(ll, { animate: false });
+            }
+        }
+        rec.poor = c.accuracy > RECORD_ACCURACY_M;
+        if (rec.paused || rec.poor) { syncRecBar(); return; }
+        var r = recording(), pts = r.pts, last = pts[pts.length - 1];
+        var t = Math.round((pos.timestamp || Date.now()) / 1000 - r.started), d = 0;
+        if (last) {
+            var xy = localXY(last[0]), A = xy(last), B = xy(ll);
+            d = Math.hypot(B[0] - A[0], B[1] - A[1]);
+            if (d < RECORD_STEP_M) { syncRecBar(); return; }
+        }
+        var mph = c.speed != null && !isNaN(c.speed) ? c.speed * MPH_PER_MS
+            : last && t > last[3] ? d / (t - last[3]) * MPH_PER_MS : 0;
+        pts.push([round5(ll[0]), round5(ll[1]), Math.round(mph), Math.max(t, last ? last[3] : 0), heading == null ? -1 : Math.round(heading)]);
+        rec.dist += d;
+        rec.line.addLatLng(ll);
+        rec.halo.addLatLng(ll);
+        saveRecording(false);
+        syncRecBar();
+    }
+
+    // Starts (or picks back up) the recording. A recording found on opening comes back paused.
+    function startRecording(paused) {
+        if (!ed || rec) return;
+        if (!navigator.geolocation) {
+            say("This device can't share its location.");
+            return;
+        }
+        stopNav();
+        finishLine();
+        flushSave();
+        toggleMore(false);
+        if (routeLayer) { map.removeLayer(routeLayer); routeLayer = null; }
+        routeBar.hidden = true;
+        var data = loadRecording(ed.route) || { started: Math.round(Date.now() / 1000), pts: [] };
+        var pts = data.pts.map(function (p) { return [p[0], p[1]]; });
+        rec = {
+            data: data, wasEditing: ed.editing, paused: !!paused, follow: true, dist: recDistance(data.pts),
+            watch: null, wake: null, me: null, lastFix: 0, poor: false, savedAt: 0,
+            halo: L.polyline(pts, { color: "#FFFFFF", weight: 8, opacity: 0.9, interactive: false }).addTo(map),
+            line: L.polyline(pts, { color: "#DC2626", weight: 4, opacity: 1, interactive: false }).addTo(map)
+        };
+        ed.editing = false;
+        ed.action = null;
+        editTools.hidden = viewTools.hidden = true;
+        legendRow.hidden = true;
+        dialog.classList.add("is-recording");
+        map.dragging.enable();
+        mapEl.classList.remove("is-drawing");
+        showTrail(false);
+        syncExtras();
+        syncStreets();
+        recTools.hidden = false;
+        recChoice.hidden = true;
+        recBar.hidden = false;
+        syncRecBar();
+        say(paused ? "A drive was being recorded on this map. Resume to keep going, or Finish to use it." :
+            "Recording your drive. Keep the screen on and Route IQ in front; Finish when you're done.");
+        saveRecording(true);
+        recKeepAwake();
+        rec.watch = navigator.geolocation.watchPosition(onRecFix, function (err) {
+            if (!rec) return;
+            if (err.code === 1) say("Location is turned off for Route IQ. Allow location for this site in the browser's settings, then try again.");
+        }, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
+        requestAnimationFrame(function () { map.invalidateSize(); });
+    }
+
+    // Stops listening; keep leaves the recording with the draft (closing the map mid-drive)
+    function stopRecording(keep) {
+        if (!rec) return;
+        var r = rec;
+        rec = null;
+        if (r.watch != null) navigator.geolocation.clearWatch(r.watch);
+        if (r.wake) r.wake.release().catch(function () {});
+        [r.me, r.line, r.halo].forEach(function (layer) { if (layer && map) map.removeLayer(layer); });
+        recBar.hidden = true;
+        dialog.classList.remove("is-recording");
+        if (ed) storeRecording(ed.route, keep ? r.data : null);
+        return r;
+    }
+
+    function leaveRecording(r) {
+        if (!ed || !dialog.open) return;
+        if (r.wasEditing) startEditing();
+        else setView();
+    }
+
+    function finishRecording() {
+        var r = recording();
+        if (!rec || !r) return;
+        if (r.pts.length < 2) {
+            say("Nothing recorded yet. Drive a little first (the GPS needs a good signal).");
+            return;
+        }
+        if (!(ed.draft.trail || []).length) { useRecording(true); return; }
+        rec.paused = true;
+        syncRecBar();
+        recTools.hidden = true;
+        recChoice.hidden = false;
+        recText.textContent = "Use this drive (" + distText(rec.dist) + ") as the whole trail, or in place of just the part of the trail it covers?";
+    }
+
+    // The recording into the trail; then the map is edited with it, and the streets along it load
+    function useRecording(whole) {
+        var pts = recording().pts.slice();
+        var r = stopRecording(false);
+        var how;
+        if (whole) {
+            ed.undo.push(snapshot());
+            ed.redo = [];
+            var t0 = pts[0][3];
+            ed.draft.trail = pts.map(function (p) { return [p[0], p[1], p[2], p[3] - t0, p[4]]; });
+            if (ed.draft.endsAuto !== false) ed.draft.endsAuto = true;
+            drawTrail();
+            showTrail(true);
+            ed.trailChoice = true;
+            changed();
+            how = "Your drive is now this map's trail.";
+        } else {
+            var path = pts.map(function (p) { return [p[0], p[1]]; });
+            how = spliceIntoTrail(path, "drive", function (t0, t1) {
+                // Kept as driven; only the clock moves to fit where it goes in
+                var a = pts[0][3], span = pts[pts.length - 1][3] - a || 1;
+                var scale = t1 != null && t1 > t0 ? (t1 - t0) / span : 1;
+                return pts.map(function (p) { return [p[0], p[1], p[2], Math.round(t0 + (p[3] - a) * scale), p[4]]; });
+            });
+        }
+        r.wasEditing = true;
+        leaveRecording(r);
+        showTrail(true);
+        say(how + " Undo puts the old trail back. Highlight the streets along it, then Publish.");
+        streetsAlong(pts);
+    }
+
+    // The streets around a new trail, added to the ones already downloaded
+    function streetsAlong(pts) {
+        var slow = pts.filter(function (p) { return p[2] <= SLOW_MPH; });
+        if (slow.length < 2) slow = pts;
+        var route = ed.route, token = openToken;
+        var clock = downloadClock("Downloading the streets along your drive");
+        Promise.resolve(ed.streetsPromise).catch(function () {}).then(function () {
+            return overpass(cellsQuery(slow));
+        }).then(function (json) {
+            clock.stop();
+            if (token !== openToken || !ed) return;
+            ed.ways = ed.ways || {};
+            compactWays(json).forEach(function (w) { ed.ways[w.id] = w; });
+            var ways = Object.keys(ed.ways).map(function (id) { return ed.ways[id]; });
+            ed.blocks = buildBlocks(ways);
+            markDeadEnds();
+            renameDrawnLines();
+            resetStreetsLayer();
+            ed.streetsPromise = Promise.resolve();
+            cacheWays(route, ways);
+            streetsNote("");
+        }).catch(function (err) {
+            clock.stop();
+            console.error(err);
+            if (token === openToken && ed) streetsNote("Streets along the drive couldn't be downloaded. Check the signal, then use ⋯ → Load Streets Here.");
+        });
+    }
+
+    recPauseBtn.addEventListener("click", function () {
+        if (!rec) return;
+        rec.paused = !rec.paused;
+        syncRecBar();
+        saveRecording(true);
+    });
+    recFollowBtn.addEventListener("click", function () { if (rec) setRecFollow(!rec.follow); });
+    document.getElementById("mlv-rec-finish").addEventListener("click", finishRecording);
+    document.getElementById("mlv-rec-whole").addEventListener("click", function () { if (rec) useRecording(true); });
+    document.getElementById("mlv-rec-part").addEventListener("click", function () { if (rec) useRecording(false); });
+    document.getElementById("mlv-rec-back").addEventListener("click", function () {
+        if (!rec) return;
+        rec.paused = false;
+        recTools.hidden = false;
+        recChoice.hidden = true;
+        syncRecBar();
+    });
+    document.getElementById("mlv-rec-cancel").addEventListener("click", function () {
+        if (!rec) return;
+        function drop() {
+            var r = stopRecording(false);
+            if (r) leaveRecording(r);
+            say("Recording thrown away. The trail is unchanged.");
+        }
+        if (recording().pts.length < 2 || !window.TrackerDialog) { drop(); return; }
+        TrackerDialog.confirmDelete({
+            title: "Throw away this recording?",
+            message: "The " + distText(rec.dist) + " recorded so far is deleted. The map's trail stays as it was.",
+            confirmLabel: "Throw away"
+        }, drop);
     });
 
     /* ---------- Navigation ---------- */
@@ -3578,7 +3941,7 @@
     }
 
     function startNav() {
-        if (!ed || nav) return;
+        if (!ed || nav || rec) return;
         if (!navigator.geolocation) {
             say("This device can't share its location.");
             return;

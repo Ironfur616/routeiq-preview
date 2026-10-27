@@ -31,6 +31,7 @@
     <section class="emp-info-section mt-section">
         <div class="form-actions">
             <button type="button" class="generate-pdf" id="mlv-import-open">Import Lytx GPS Export</button>
+            <button type="button" class="send-email" id="mlv-record-open">Record a Drive</button>
         </div>
         <input type="file" id="mlv-import-file" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" hidden>
         <p class="mt-message" id="mlv-message" role="status" aria-live="polite"></p>
@@ -93,6 +94,20 @@
                     <button type="button" class="ml-tool" id="mlv-route-cancel">Cancel</button>
                 </span>
             </div>
+            <div class="mlv-route-bar mlv-rec-bar" id="mlv-rec-bar" role="status" aria-live="polite" hidden>
+                <span class="mlv-route-bar-text"><span class="mlv-rec-dot" id="mlv-rec-dot" aria-hidden="true"></span><span id="mlv-rec-text"></span></span>
+                <span class="mlv-route-bar-tools" id="mlv-rec-tools">
+                    <button type="button" class="ml-tool" id="mlv-rec-pause">Pause</button>
+                    <button type="button" class="ml-tool" id="mlv-rec-follow" aria-pressed="true">Follow Me</button>
+                    <button type="button" class="ml-tool ml-tool-accent" id="mlv-rec-finish">Finish</button>
+                    <button type="button" class="ml-tool" id="mlv-rec-cancel">Cancel</button>
+                </span>
+                <span class="mlv-route-bar-tools" id="mlv-rec-choice" hidden>
+                    <button type="button" class="ml-tool ml-tool-accent" id="mlv-rec-whole">Whole trail</button>
+                    <button type="button" class="ml-tool" id="mlv-rec-part">Just that part</button>
+                    <button type="button" class="ml-tool" id="mlv-rec-back">Keep recording</button>
+                </span>
+            </div>
             <div class="mlv-more" id="mlv-more" hidden>
                 <button type="button" class="ml-tool" data-more="fit">Fit to Route</button>
                 <button type="button" class="ml-tool" data-more="navigate">Navigate</button>
@@ -104,6 +119,7 @@
                 <button type="button" class="ml-tool" data-more="note">Street Note</button>
                 <button type="button" class="ml-tool" data-more="trace">Trace a Section</button>
                 <button type="button" class="ml-tool ml-tool-accent" data-more="route">Draw Route</button>
+                <button type="button" class="ml-tool" data-more="record">Record My Drive</button>
                 <button type="button" class="ml-tool mlv-more-danger" data-more="delete">Delete Map</button>
                 <button type="button" class="ml-tool" data-more="streets">Load Streets Here</button>
                 <button type="button" class="ml-tool" data-more="reimport">Replace GPS Trail</button>
@@ -177,7 +193,7 @@
             </fieldset>
             <div class="form-actions mt-dialog-actions">
                 <button type="button" class="send-email" data-dialog-close>Cancel</button>
-                <button type="submit" class="generate-pdf">Import</button>
+                <button type="submit" class="generate-pdf" id="mlv-import-submit">Import</button>
             </div>
         </form>
     </dialog>

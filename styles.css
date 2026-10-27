@@ -4864,6 +4864,44 @@ label.cp-house-row {
     gap: 0.375rem;
 }
 
+.mlv-route-bar-tools[hidden] {
+    display: none;
+}
+
+/* Record My Drive: red, with a dot that pulses while recording */
+.mlv-rec-bar {
+    background-color: #7f1d1d;
+}
+
+.mlv-rec-dot {
+    display: inline-block;
+    width: 0.75rem;
+    height: 0.75rem;
+    margin-right: 0.5rem;
+    border: 2px solid #FFFFFF;
+    border-radius: 50%;
+    background-color: #ef4444;
+    vertical-align: -1px;
+    animation: mlv-rec-pulse 1.4s ease-in-out infinite;
+}
+
+.mlv-rec-dot.is-paused {
+    background-color: transparent;
+    animation: none;
+}
+
+@keyframes mlv-rec-pulse {
+    50% {
+        opacity: 0.35;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mlv-rec-dot {
+        animation: none;
+    }
+}
+
 /* Navigating: full screen, without the map's title bar */
 .mlv-editor.is-navigating .ml-bar {
     display: none;

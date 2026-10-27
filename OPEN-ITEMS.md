@@ -45,6 +45,12 @@ the detour. Re-importing a normal day (Replace GPS Trail) helps; these give cont
 
 ## Map Lens (Routing → Map Lens)
 
+- [ ] **Simplify the Edit Map tools** (next update). The ⋯ menu and toolbar have grown cluttered;
+  regroup them so the everyday tools are up front and the rarely used ones are tucked away.
+- [ ] **Edit a map while driving** (next update), so a correction (a back-up, a missed street, a
+  note) can be made on the route without stopping. Record My Drive (2026-10-27) is the first piece.
+- [ ] **Road-test Record My Drive** on the tablet: screen stays on, the red line follows the truck,
+  Pause / Resume, closing and reopening the map mid-drive, Finish with Whole trail and Just that part.
 - [ ] **Road-test navigation.** Drive a route with Navigate and Voice on, tablet mounted. Note
       missed or wrong turns, prompts too early or late, and whether "Head to … on the right"
       makes sense. First drive 2026-10-25 on M-1-2: its fixes are in Done; drive again to check them.
@@ -102,6 +108,11 @@ the detour. Re-importing a normal day (Replace GPS Trail) helps; these give cont
 
 ## Done
 
+- 2026-10-27: Record My Drive (Edit Map → ⋯, or Record a Drive on the Map Lens page for a new
+  route): the tablet's own GPS breadcrumbs become the trail, with no Lytx export. Pause / Resume,
+  Follow Me, Finish (whole trail, or just the part it covers) and Cancel; the recording is saved as
+  it goes and comes back paused if the map or app is closed; streets along the drive download at
+  Finish.
 - 2026-10-26: Navigation reads M-1-2's drawn trail the way it's driven: turnarounds partway down a
   block (and ones reached through another street, like Liberty off Lark), a blue line drawn over the
   start of a block speaks for that stretch, back-ups say how they're set up ("Turn right onto

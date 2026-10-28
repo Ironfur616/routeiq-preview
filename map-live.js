@@ -3480,7 +3480,9 @@
                 if (step.setup) return "Turn " + step.setup + " onto " + name + ", then back down " + name;
                 if (step.backSide) return "Back to the " + step.backSide + " down " + name;
                 return step.sameStreet ? "Back up on " + name : "Back up onto " + name;
-            case "backin": return "Back into " + name;
+            case "backin":
+                if (step.backSide) return (step.passFirst ? "Pull past " + name + ", then back" : "Back") + " to the " + step.backSide + " down " + name;
+                return "Back into " + name;
             case "pullout": return "Pull forward out of " + name;
             case "pullfwd": return "Pull forward out of " + name;
             default: return name;
@@ -3665,6 +3667,15 @@
                         var setup = turnBetween(facing, across);
                         if (/left|right/i.test(setup)) step.setup = /Left|left/.test(setup) ? "left" : "right";
                     }
+                }
+            }
+            // Backing into a side street (a dead end): the truck pulls past it, then backs down it on
+            // the side it's on (M-1-2's Lark at Glenn: "pull past Lark, back down it on the left")
+            if (step.turn === "backin" && !same) {
+                var sideIn = turnBetween(bearingOf(prev.G, true), bearingOf(leg.G, false));
+                if (/left|right/i.test(sideIn)) {
+                    step.backSide = /Left|left/.test(sideIn) ? "left" : "right";
+                    step.passFirst = last.turn !== "pullfwd" && last.turn !== "pullout";
                 }
             }
             steps.push(step);

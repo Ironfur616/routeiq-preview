@@ -37,8 +37,9 @@
             doc.querySelectorAll("form.emp-info input, form.emp-info textarea, form.emp-info select"),
             function (el) {
                 if (el.type === "file" || el.type === "button" || el.type === "submit" || el.type === "reset") return false;
-                // Read-only fields under the signatures are copies of other fields and rebuild themselves
-                return !el.hasAttribute("data-mirror");
+                // Read-only fields under the signatures are copies of other fields and rebuild themselves;
+                // data-no-draft fields keep their own values elsewhere (Incident Report's photo captions)
+                return !el.hasAttribute("data-mirror") && !el.hasAttribute("data-no-draft");
             }
         );
     }

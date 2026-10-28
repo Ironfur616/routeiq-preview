@@ -56,6 +56,9 @@
         <form class="emp-info" id="ir-form" data-title="Incident Report" data-pdf-builder="IncidentReportPdf">
             <fieldset class="emp-fields">
                 <legend>GENERAL INFORMATION</legend>
+                <!-- This report's own id, kept with the draft: its photos are filed under it (incident-photos.js) -->
+                <input type="text" id="ir-report-id" name="ir-report-id" hidden>
+                <input type="text" id="ir-photo-count" name="ir-photo-count" hidden>
 
                 <div class="field">
                     <label for="ir-date">Date of Accident</label>
@@ -98,6 +101,11 @@
 
             <fieldset class="emp-fields">
                 <legend>A. DRIVER INFORMATION</legend>
+
+                <div class="field field-wide ir-scan-row">
+                    <button type="button" class="ir-scan-btn" data-scan="license" data-who="own">Scan Driver's License</button>
+                    <p class="ir-note">A photo of the <strong>back</strong> of the license: its barcode fills in the name, license number and expiration.</p>
+                </div>
 
                 <div class="field field-wide">
                     <label for="emp-name">Driver Name</label>
@@ -180,6 +188,10 @@
                 <!-- What's on the truck's insurance card -->
                 <div class="field field-wide ir-group">
                     <p class="ir-group-title">Vehicle 1 insurance information</p>
+                    <div class="ir-scan-row">
+                        <button type="button" class="ir-scan-btn" data-scan="insurance" data-who="own">Scan Insurance Card</button>
+                        <p class="ir-note">A photo of the card, flat and in good light. You check what it read before it's filled in.</p>
+                    </div>
                     <div class="ir-grid">
                         <div class="field">
                             <label for="ir-ins-company">Insurance Company</label>
@@ -583,7 +595,25 @@
             </fieldset>
 
             <fieldset class="emp-fields">
-                <legend>J. STATEMENTS AND SIGNATURES</legend>
+                <legend>J. SCENE PHOTOS</legend>
+
+                <div class="field field-wide">
+                    <div class="ir-photo-actions">
+                        <button type="button" class="ir-scan-btn" id="ir-photo-take">Take Photo</button>
+                        <button type="button" class="ir-scan-btn" id="ir-photo-pick">Add Photos</button>
+                    </div>
+                    <input type="file" id="ir-photo-camera" accept="image/*" capture="environment" hidden>
+                    <input type="file" id="ir-photo-gallery" accept="image/*" multiple hidden>
+                    <p class="ir-note">The vehicles, the damage, the street and signs, from a few sides. They're kept with this report and printed in its PDF.</p>
+                    <p class="ir-note ir-photos-note" id="ir-photos-note" aria-live="polite"></p>
+                </div>
+
+                <!-- The photos, each with its caption (incident-photos.js) -->
+                <div class="field field-wide ir-photos" id="ir-photos"></div>
+            </fieldset>
+
+            <fieldset class="emp-fields">
+                <legend>K. STATEMENTS AND SIGNATURES</legend>
 
                 <div class="field field-wide">
                     <p class="ir-statement"><strong>Driver's Statement.</strong> As the driver of the vehicle described in this report, I acknowledge that all information provided is true and accurate to the best of my knowledge.</p>
@@ -659,6 +689,8 @@
     </section>
 
     <script src="incident-report.js" defer></script>
+    <script src="incident-scan.js" defer></script>
+    <script src="incident-photos.js" defer></script>
     <script src="signature-pad.js" defer></script>
     <script src="brand.js" defer></script>
     <script src="jspdf.umd.min.js" defer></script>

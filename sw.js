@@ -1,11 +1,14 @@
 // Service worker for Route IQ.
 // Bump CACHE_NAME whenever a precached file changes so old caches get
 // cleaned up on the next activate.
-var CACHE_NAME = "fleet-mgr-v237";
+var CACHE_NAME = "fleet-mgr-v239";
 // Spreadsheets shared to the app wait here until Route Sheets imports them (never cleared on update)
 var SHARE_INBOX = "routeiq-share-inbox";
 // OpenStreetMap streets downloaded for live route maps (map-live.js): slow to fetch, so kept across updates
 var STREETS = "routeiq-streets";
+// The card and license readers (vendor/: Tesseract OCR, ZXing barcodes, about 7 MB): fetched the
+// first time a scan is used, then kept across updates so they work offline and aren't downloaded again
+var READERS = "routeiq-readers";
 
 var PRECACHE_URLS = [
     "./",
@@ -34,6 +37,8 @@ var PRECACHE_URLS = [
     "./incident-report.html",
     "./incident-report.js",
     "./incident-report-pdf.js",
+    "./incident-scan.js",
+    "./incident-photos.js",
     "./brand.js",
     "./service-assist.html",
     "./service-assist.js",
@@ -102,7 +107,7 @@ self.addEventListener("activate", function (event) {
                 return Promise.all(
                     keys
                         .filter(function (key) {
-                            return key !== CACHE_NAME && key !== SHARE_INBOX && key !== STREETS;
+                            return key !== CACHE_NAME && key !== SHARE_INBOX && key !== STREETS && key !== READERS;
                         })
                         .map(function (key) {
                             return caches.delete(key);
@@ -131,6 +136,23 @@ self.addEventListener("fetch", function (event) {
 
     // Other sites (Google sign-in and Drive, the county's map data) go straight to the network
     if (new URL(request.url).origin !== self.location.origin) {
+        return;
+    }
+
+    // The readers (vendor/): cache-first in their own cache. They never change at a path (a new
+    // version gets a new file name), so there's nothing to check the network for once they're kept.
+    if (new URL(request.url).pathname.indexOf("/vendor/") !== -1) {
+        event.respondWith(
+            caches.open(READERS).then(function (cache) {
+                return cache.match(request, { ignoreSearch: true }).then(function (cached) {
+                    if (cached) return cached;
+                    return fetch(request).then(function (response) {
+                        if (response && response.ok) cache.put(request, response.clone());
+                        return response;
+                    });
+                });
+            })
+        );
         return;
     }
 

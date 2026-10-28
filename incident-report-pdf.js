@@ -401,9 +401,35 @@
         bar("I. OTHER INFORMATION");
         long("Other information the driver feels is important", text("ir-other-info"));
 
-        /* ---- J. Statements and signatures, side by side ---- */
-        bar("J. STATEMENTS AND SIGNATURES");
-        ensure(150);
+        /* ---- J. Scene photos: two across, each with its number, time and caption ---- */
+        var photos = window.IncidentPhotos ? window.IncidentPhotos.list() : [];
+        var cellW = (CONTENT_W - 14) / 2, cellH = cellW * 0.75, capH = 24;
+        if (photos.length) ensure(cellH + capH + 30);
+        bar("J. SCENE PHOTOS");
+        if (!photos.length) para("No photos.", 8.5, "italic", GRAY);
+        for (var ph = 0; ph < photos.length; ph += 2) {
+            ensure(cellH + capH + 6);
+            photos.slice(ph, ph + 2).forEach(function (p, j) {
+                var x = M + j * (cellW + 14);
+                color("setFillColor", TINT);
+                doc.rect(x, y, cellW, cellH, "F");
+                // Fit inside the cell, keeping the photo's shape
+                var scale = Math.min(cellW / p.w, cellH / p.h), iw = p.w * scale, ih = p.h * scale;
+                doc.addImage(p.dataUrl, "JPEG", x + (cellW - iw) / 2, y + (cellH - ih) / 2, iw, ih, undefined, "FAST");
+                font("bold", 7.5, NAVY);
+                var when = new Date(p.taken).toLocaleString([], { month: "numeric", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+                doc.text("Photo " + (ph + j + 1) + "  ·  " + when, x, y + cellH + 10);
+                if (p.caption) {
+                    font("normal", 7.5, INK);
+                    doc.text(doc.splitTextToSize(p.caption, cellW)[0], x, y + cellH + 19);
+                }
+            });
+            y += cellH + capH + 6;
+        }
+
+        /* ---- K. Statements and signatures, side by side (the heading stays with them) ---- */
+        ensure(180);
+        bar("K. STATEMENTS AND SIGNATURES");
         var colW = (CONTENT_W - 18) / 2, top = y;
         function signer(x, heading, statement, extra, title, sigName, name, date) {
             var sy = top;

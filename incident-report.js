@@ -59,11 +59,25 @@
         return f;
     }
 
-    function slot(title, when, fields) {
+    // An other vehicle's scan buttons (incident-scan.js reads the photo into this slot's fields)
+    function scanRow(who) {
+        var row = el("div", "ir-scan-row");
+        [["license", "Scan Driver's License"], ["insurance", "Scan Insurance Card"]].forEach(function (s) {
+            var b = el("button", "ir-scan-btn", s[1]);
+            b.type = "button";
+            b.setAttribute("data-scan", s[0]);
+            b.setAttribute("data-who", who);
+            row.appendChild(b);
+        });
+        return row;
+    }
+
+    function slot(title, when, fields, top) {
         var box = el("div", "ir-slot");
         box.setAttribute("data-when", when);
         box.hidden = true;
         box.appendChild(el("p", "ir-group-title", title));
+        if (top) box.appendChild(top);
         var grid = el("div", "ir-grid");
         fields.forEach(function (f) { grid.appendChild(f); });
         box.appendChild(grid);
@@ -109,7 +123,7 @@
             field(vp + "owner-address", "Owner's Address"),
             field(vp + "owner-day", "Owner's Day Phone", { type: "tel" }),
             field(vp + "owner-eve", "Owner's Evening Phone", { type: "tel" })
-        ]));
+        ], scanRow("v" + v)));
     }
 
     // Fill every Color list (Vehicle 1's on the page, and the slots above)

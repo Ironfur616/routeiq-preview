@@ -43,6 +43,14 @@ the detour. Re-importing a normal day (Replace GPS Trail) helps; these give cont
        Later: "Snap a Section" (box a run of drifted points, tap the street they belong on, all
        move onto it in order; one Undo), once navigation is reliable and stable.
 
+## Incident Report (Safety → Incident Report)
+
+- [ ] **Road-test the scans on the tablet.** License: the back's barcode, read by Android's own reader
+  (only the backup reader could be tested here). Insurance card: the first scan downloads the
+  reader (about 7 MB) and needs a signal; after that it works offline. Try a few real cards.
+- [ ] **Scene photos stay on the tablet** (not in backups) until 7 days after their report is saved
+  or closed; the PDF carries them. If photos must be kept longer, they'd need a home (Drive).
+
 ## Playbook (Routing → Playbook; called Map Lens until 2026-10-27)
 
 - [ ] **Simplify the Edit Map tools** (next update). The ⋯ menu and toolbar have grown cluttered;
@@ -108,6 +116,10 @@ the detour. Re-importing a normal day (Replace GPS Trail) helps; these give cont
 
 ## Done
 
+- 2026-10-27: Incident Report scans and photos. Scan Driver's License (the barcode on the back) fills the
+  name, license number, expiration (and address for another driver); Scan Insurance Card reads the
+  card's text and offers each field to check before filling. Scene photos (camera or gallery, with
+  captions) are kept with the report's draft and printed two across in its PDF. All on the tablet.
 - 2026-10-27: Incident Report (Safety → Incident Report): the paper vehicle accident report as a form.
   Driver, vehicle (damage areas), passengers and other vehicles (up to 4 each, as counted), the
   accident (follow-ups only when they apply), injuries and damage, description, a diagram drawn

@@ -98,9 +98,9 @@ the detour. Re-importing a normal day (Replace GPS Trail) helps; these give cont
       and logo should come from one branding setting (later a license/customer feature). Still
       hard-coded as of 2026-10-25 (brand.js now holds the name and logo; Route Audit's PDF reads it, the
       older reports should move to it): "Earthwise Environmental Solutions" in PDF headers
-      (generate-pdf.js, rca.js, route-streets.js, map-live.js prints), the logo files
-      (assets/ew-logo.svg, assets/icons/ew-logo-192.png) on PDFs, the PIN screen (pin-lock.js) and the
-      home screen, and "Earthwise Uniform" items on the observation forms.
+      (generate-pdf.js, rca.js, route-streets.js, map-live.js prints), the logo on PDFs
+      (assets/icons/ew-logo-192.png), and "Earthwise Uniform" items on the observation forms. Outside
+      PDFs the app shows only the Route IQ logo since 2026-10-27 (home screen, PIN / sign-in screen).
 - [ ] **Shared data across tablets (Firestore).** On hold while only one tablet runs the app.
       Would let published maps, and later Service Requests and Route Sheets, sync to every tablet.
 - [ ] **Google Drive sign-in is in Testing mode** in the Cloud project: anyone else who backs up or
@@ -108,6 +108,8 @@ the detour. Re-importing a normal day (Replace GPS Trail) helps; these give cont
 
 ## Done
 
+- 2026-10-27: Route IQ logo instead of Earthwise's on the home screen (faint, with all tabs closed;
+  navy on light, white on dark) and the PIN screen. PDFs keep the Earthwise logo.
 - 2026-10-27: Blue always means back up: a blue street the GPS never caught being backed down (the
   truck only seen stopped at its corner) still goes in the driving order, backed into on first
   reaching that corner. M-1-2 with the driver's 10-27 run: Lark at Glenn, and Lawrence then Poplar

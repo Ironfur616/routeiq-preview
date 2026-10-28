@@ -1,7 +1,7 @@
 // Service worker for Route IQ.
 // Bump CACHE_NAME whenever a precached file changes so old caches get
 // cleaned up on the next activate.
-var CACHE_NAME = "fleet-mgr-v223";
+var CACHE_NAME = "fleet-mgr-v225";
 // Spreadsheets shared to the app wait here until Route Sheets imports them (never cleared on update)
 var SHARE_INBOX = "routeiq-share-inbox";
 // OpenStreetMap streets downloaded for live route maps (map-live.js): slow to fetch, so kept across updates
@@ -64,7 +64,8 @@ var PRECACHE_URLS = [
     "./tracker-dialog.js",
     "./recycle-calendar.js",
     "./manifest.webmanifest",
-    "./assets/ew-logo.svg",
+    "./assets/routeiq-logo.png",
+    "./assets/routeiq-logo-ink.png",
     "./assets/icons/ew-logo-192.png",
     "./assets/icons/icon-192.png",
     "./assets/icons/icon-512.png",

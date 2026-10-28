@@ -93,7 +93,7 @@
 
         overlay.innerHTML =
             '<div class="pin-lock-card">' +
-                '<img class="pin-lock-logo" src="assets/ew-logo.svg" alt="Earthwise" width="130" height="82">' +
+                '<img class="pin-lock-logo" src="assets/routeiq-logo.png" alt="Route IQ" width="130" height="120">' +
                 '<h2 id="pin-lock-title">Enter PIN</h2>' +
                 '<div class="pin-lock-dots" id="pin-lock-dots" role="status" aria-live="polite" aria-label="0 of ' + PIN_LENGTH + ' digits entered">' + dots + "</div>" +
                 '<p class="pin-lock-error" id="pin-lock-error" aria-live="assertive"></p>' +

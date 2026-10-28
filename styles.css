@@ -82,9 +82,9 @@
     background-color: #FFFFFF;
 }
 
-/* The navy logo artwork would vanish on dark: the start-screen watermark is drawn in white */
+/* On dark, the start-screen watermark is the logo as on the app icon (white R and "Route") */
 :root[data-theme="dark"] .tab-empty::before {
-    filter: brightness(0) invert(1);
+    background-image: url("assets/routeiq-logo.png");
     opacity: 0.06;
 }
 
@@ -944,13 +944,12 @@ html.pin-locked body > *:not(#pin-lock-overlay) {
     text-align: center;
 }
 
-/* The navy logo artwork, drawn in white */
+/* The Route IQ logo, in its own colors on the navy lock screen */
 .pin-lock-logo {
     display: block;
     width: 6rem;
     height: auto;
     margin: 0 auto 1.25rem;
-    filter: brightness(0) invert(1);
 }
 
 .pin-lock-card h2 {
@@ -1212,14 +1211,16 @@ body.shell {
     display: none;
 }
 
-/* Faint Earthwise logo filling the empty area before any form is open. It hangs off
-   .tab-empty, so it goes away with it as soon as the first tab opens. */
+/* Faint Route IQ logo filling the empty area before any form is open (the app's own logo, never
+   a customer's: those belong on reports). Its white parts are navy here (routeiq-logo-ink.png),
+   so they show on the light page. It hangs off .tab-empty, so it goes away with it as soon as
+   the first tab opens. */
 .tab-empty::before {
     content: "";
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: url("assets/ew-logo.svg") center / min(75%, 560px) auto no-repeat;
+    background: url("assets/routeiq-logo-ink.png") center / min(60%, 440px) auto no-repeat;
     opacity: 0.08;
     pointer-events: none;
 }

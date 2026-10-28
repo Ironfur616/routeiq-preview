@@ -72,6 +72,13 @@
         return answer && detail ? answer + " (" + detail + ")" : answer;
     }
 
+    // A Color list's answer: the color, or what was typed for Other
+    function colorOf(id) {
+        var sel = byId(id);
+        if (!sel || !shown(sel) || !sel.value) return "";
+        return sel.value === "other" ? text(id + "-other") || "Other" : sel.value;
+    }
+
     function signature(name) {
         var input = document.querySelector('input[name="' + name + '"]');
         return input ? input.value : "";
@@ -222,9 +229,15 @@
 
         /* ---- B. Vehicle ---- */
         bar("B. VEHICLE INVOLVED (VEHICLE 1)");
-        pairs([["Make / Model", text("ir-make")], ["Year", text("ir-year")], ["License Plate", text("ir-plate")],
-            ["Mileage", text("ir-mileage")], ["VIN", text("ir-vin")]]);
+        pairs([["Make / Model", text("ir-make")], ["Year", text("ir-year")], ["Color", colorOf("ir-color")],
+            ["License Plate", text("ir-plate")], ["Mileage", text("ir-mileage")], ["VIN", text("ir-vin")]]);
         drawDamage();
+        sub("Vehicle 1 insurance information");
+        pairs([
+            ["Insurance Company", text("ir-ins-company")], ["Policy Number", text("ir-ins-policy")], ["Named Insured", text("ir-ins-insured")],
+            ["Effective Date", text("ir-ins-effective")], ["Expiration Date", text("ir-ins-expires")], ["NAIC Number", text("ir-ins-naic")],
+            ["Agent / Agency", text("ir-ins-agent")], ["Agent Phone", text("ir-ins-agent-phone")], ["Claims Phone", text("ir-ins-claims")]
+        ]);
 
         // The truck from above, front to the right, with the damaged areas shaded
         function drawDamage() {
@@ -267,29 +280,36 @@
         }
 
         /* ---- C. Passengers ---- */
-        bar("C. PASSENGERS");
         var passengers = Number(byId("ir-pass-count").value) || 0;
+        // The heading goes with the first passenger (and D's with the first vehicle)
+        if (passengers) ensure(115);
+        bar("C. PASSENGERS");
         if (!passengers) para("No passengers.", 8.5, "italic", GRAY);
         for (var p = 1; p <= passengers; p++) {
             var pp = "ir-p" + p + "-";
+            ensure(90);
             sub("Passenger " + p);
             pairs([["Name", text(pp + "name")], ["Address", text(pp + "address")],
                 ["Home Phone", text(pp + "home")], ["Cell Phone", text(pp + "cell")]], 2);
         }
 
         /* ---- D. Other vehicles ---- */
-        bar("D. OTHER VEHICLES AND DRIVERS");
         var vehicles = Number(byId("ir-veh-count").value) || 1;
+        if (vehicles > 1) ensure(245);
+        bar("D. OTHER VEHICLES AND DRIVERS");
         if (vehicles < 2) para("No other vehicles were involved.", 8.5, "italic", GRAY);
         for (var v = 2; v <= vehicles; v++) {
             var vp = "ir-v" + v + "-";
+            // A vehicle's details stay together on one page
+            ensure(220);
             sub("Vehicle " + v);
             pairs([
                 ["License Plate", text(vp + "plate")], ["State of Plate", text(vp + "state")], ["Plate Expiration", text(vp + "plate-exp")],
-                ["Year and Make", text(vp + "yearmake")], ["Model (Body Type)", text(vp + "model")], ["Insurance Company", text(vp + "ins")],
-                ["Policy Number", text(vp + "policy")], ["Agent's Name and Address", text(vp + "agent")], ["Driver's Name", text(vp + "driver")],
-                ["Driver's License Number", text(vp + "dl")], ["License Expiration", text(vp + "dl-exp")], ["Driver's Address", text(vp + "address")],
-                ["Day Phone", text(vp + "day")], ["Evening Phone", text(vp + "eve")], ["Email", text(vp + "email")]
+                ["Year and Make", text(vp + "yearmake")], ["Model (Body Type)", text(vp + "model")], ["Color", colorOf(vp + "color")],
+                ["Insurance Company", text(vp + "ins")], ["Policy Number", text(vp + "policy")], ["Agent's Name and Address", text(vp + "agent")],
+                ["Driver's Name", text(vp + "driver")], ["Driver's License Number", text(vp + "dl")], ["License Expiration", text(vp + "dl-exp")],
+                ["Driver's Address", text(vp + "address")], ["Day Phone", text(vp + "day")], ["Evening Phone", text(vp + "eve")],
+                ["Email", text(vp + "email")]
             ]);
             var owner = text(vp + "owner");
             if (owner || text(vp + "owner-address")) {

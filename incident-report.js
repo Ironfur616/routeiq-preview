@@ -11,6 +11,9 @@
     if (!form) return;
 
     var MAX_PASSENGERS = 4, MAX_OTHER_VEHICLES = 3;
+    // Every vehicle's Color list; Other opens a box to type one in
+    var COLORS = ["White", "Black", "Silver", "Gray", "Red", "Blue", "Green", "Yellow", "Orange",
+        "Brown", "Tan / Beige", "Gold", "Maroon", "Purple"];
 
     function el(tag, cls, text) {
         var n = document.createElement(tag);
@@ -32,6 +35,27 @@
         if (opts.placeholder) input.placeholder = opts.placeholder;
         f.appendChild(l);
         f.appendChild(input);
+        return f;
+    }
+
+    function colorField(id) {
+        var f = el("div", "field");
+        var l = el("label", null, "Color");
+        l.htmlFor = id;
+        var sel = el("select");
+        sel.id = id;
+        sel.name = id;
+        sel.setAttribute("data-colors", "");
+        f.appendChild(l);
+        f.appendChild(sel);
+        return f;
+    }
+
+    // Shown when its Color list is on Other
+    function otherColorField(id) {
+        var f = field(id + "-other", "Other Color");
+        f.setAttribute("data-when", id + "=other");
+        f.hidden = true;
         return f;
     }
 
@@ -69,6 +93,8 @@
             field(vp + "plate-exp", "Plate Expiration Date", { type: "date" }),
             field(vp + "yearmake", "Year and Make"),
             field(vp + "model", "Model (Body Type)", { placeholder: "Sedan, minivan, pickup…" }),
+            colorField(vp + "color"),
+            otherColorField(vp + "color"),
             field(vp + "ins", "Insurance Company"),
             field(vp + "policy", "Policy Number"),
             field(vp + "agent", "Agent's Name and Address", { wide: true }),
@@ -86,9 +112,17 @@
         ]));
     }
 
+    // Fill every Color list (Vehicle 1's on the page, and the slots above)
+    form.querySelectorAll("select[data-colors]").forEach(function (sel) {
+        sel.appendChild(new Option("Select…", ""));
+        COLORS.forEach(function (c) { sel.appendChild(new Option(c, c)); });
+        sel.appendChild(new Option("Other", "other"));
+    });
+
     /* ---------- Follow-up questions ----------
        data-when="name=value": a radio or checkbox of that name with that value is ticked
-       ("name=*": any of them); "id>=n": that select's number is at least n. "a|b": either. */
+       ("name=*": any of them), or the select with that id is on that value; "id>=n": that
+       select's number is at least n. "a|b": either. */
 
     function holds(cond) {
         var m = /^([\w-]+)(>=|=)(.+)$/.exec(cond.trim());
@@ -97,6 +131,8 @@
             var sel = document.getElementById(m[1]);
             return !!sel && Number(sel.value) >= Number(m[3]);
         }
+        var list = document.getElementById(m[1]);
+        if (list && list.tagName === "SELECT") return list.value === m[3];
         if (m[3] === "*") return !!form.querySelector('input[name="' + m[1] + '"]:checked');
         return !!form.querySelector('input[name="' + m[1] + '"][value="' + m[3] + '"]:checked');
     }

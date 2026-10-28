@@ -139,6 +139,17 @@
                 </div>
 
                 <div class="field">
+                    <label for="ir-color">Color</label>
+                    <!-- The colors are filled in by incident-report.js (one list for every vehicle) -->
+                    <select id="ir-color" name="ir-color" data-colors></select>
+                </div>
+
+                <div class="field" data-when="ir-color=other" hidden>
+                    <label for="ir-color-other">Other Color</label>
+                    <input type="text" id="ir-color-other" name="ir-color-other" autocomplete="off">
+                </div>
+
+                <div class="field">
                     <label for="ir-plate">License Plate Number</label>
                     <input type="text" id="ir-plate" name="ir-plate" autocomplete="off">
                 </div>
@@ -163,6 +174,49 @@
                         <label class="role-option"><input type="checkbox" name="ir-damage" value="roof"> Roof</label>
                         <label class="role-option"><input type="checkbox" name="ir-damage" value="under"> Undercarriage</label>
                         <label class="role-option"><input type="checkbox" name="ir-damage" value="none"> No damage</label>
+                    </div>
+                </div>
+
+                <!-- What's on the truck's insurance card -->
+                <div class="field field-wide ir-group">
+                    <p class="ir-group-title">Vehicle 1 insurance information</p>
+                    <div class="ir-grid">
+                        <div class="field">
+                            <label for="ir-ins-company">Insurance Company</label>
+                            <input type="text" id="ir-ins-company" name="ir-ins-company" autocomplete="off">
+                        </div>
+                        <div class="field">
+                            <label for="ir-ins-policy">Policy Number</label>
+                            <input type="text" id="ir-ins-policy" name="ir-ins-policy" autocomplete="off">
+                        </div>
+                        <div class="field field-wide">
+                            <label for="ir-ins-insured">Named Insured</label>
+                            <input type="text" id="ir-ins-insured" name="ir-ins-insured" autocomplete="off" placeholder="As printed on the card">
+                        </div>
+                        <div class="field">
+                            <label for="ir-ins-effective">Effective Date</label>
+                            <input type="date" id="ir-ins-effective" name="ir-ins-effective">
+                        </div>
+                        <div class="field">
+                            <label for="ir-ins-expires">Expiration Date</label>
+                            <input type="date" id="ir-ins-expires" name="ir-ins-expires">
+                        </div>
+                        <div class="field">
+                            <label for="ir-ins-naic">NAIC Number</label>
+                            <input type="text" id="ir-ins-naic" name="ir-ins-naic" inputmode="numeric" autocomplete="off">
+                        </div>
+                        <div class="field">
+                            <label for="ir-ins-agent">Agent / Agency</label>
+                            <input type="text" id="ir-ins-agent" name="ir-ins-agent" autocomplete="off">
+                        </div>
+                        <div class="field">
+                            <label for="ir-ins-agent-phone">Agent Phone</label>
+                            <input type="tel" id="ir-ins-agent-phone" name="ir-ins-agent-phone" autocomplete="off">
+                        </div>
+                        <div class="field">
+                            <label for="ir-ins-claims">Claims Phone</label>
+                            <input type="tel" id="ir-ins-claims" name="ir-ins-claims" autocomplete="off">
+                        </div>
                     </div>
                 </div>
             </fieldset>

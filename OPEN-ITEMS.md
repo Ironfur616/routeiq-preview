@@ -108,6 +108,11 @@ the detour. Re-importing a normal day (Replace GPS Trail) helps; these give cont
 
 ## Done
 
+- 2026-10-27: Incident Report (Safety → Incident Report): the paper vehicle accident report as a form.
+  Driver, vehicle (damage areas), passengers and other vehicles (up to 4 each, as counted), the
+  accident (follow-ups only when they apply), injuries and damage, description, a diagram drawn
+  over a street template, other information, driver and supervisor statements with signatures. Its
+  PDF is in the house format and goes to Saved PDFs. The paper form's fax fields were left out.
 - 2026-10-27: Route IQ logo instead of Earthwise's on the home screen (faint, with all tabs closed;
   navy on light, white on dark) and the PIN screen. PDFs keep the Earthwise logo.
 - 2026-10-27: Blue always means back up: a blue street the GPS never caught being backed down (the

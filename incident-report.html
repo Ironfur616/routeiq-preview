@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en" data-restore-checks>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
+    <script src="theme.js"></script>
+    <script>
+        (function () {
+            try {
+                if (sessionStorage.getItem("fleetMgrUnlocked") !== "yes") {
+                    document.documentElement.classList.add("pin-locked");
+                }
+            } catch (e) {
+                document.documentElement.classList.add("pin-locked");
+            }
+        })();
+    </script>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+    <meta name="theme-color" content="#046635">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Route IQ">
+    <title>Incident Report · Route IQ</title>
+</head>
+
+<body>
+    <!-- The vehicle accident report (the paper form, made a form like the observations): what's
+         filled in is kept as the tab's draft. Fields marked data-when show only when they apply
+         (incident-report.js); passenger and other-vehicle slots are built there too. -->
+    <section class="emp-info-section">
+        <details class="ir-guide">
+            <summary>If you're in an accident…</summary>
+            <ol>
+                <li>Remain calm and check the area for the safety of you and others.</li>
+                <li>Call the police if:
+                    <ul>
+                        <li>A person is injured.</li>
+                        <li>There is more than $1,000 damage to the vehicle(s).</li>
+                        <li>Your vehicle has been vandalized or hit (a hit and run) or stolen.</li>
+                        <li>The other driver is uninsured or driving with a suspended license.</li>
+                        <li>The other driver is impaired.</li>
+                    </ul>
+                </li>
+                <li>Contact your supervisor as soon as you can to report the accident.</li>
+                <li>Within 24 hours of the accident, complete and sign this report and give it to your supervisor.</li>
+                <li>Do not take responsibility for the accident.</li>
+                <li>Use the witness information cards in the accident reporting envelope.</li>
+                <li>Take pictures if a camera is available.</li>
+                <li>Get a copy of the police report and give it to your supervisor.</li>
+            </ol>
+        </details>
+
+        <form class="emp-info" id="ir-form" data-title="Incident Report" data-pdf-builder="IncidentReportPdf">
+            <fieldset class="emp-fields">
+                <legend>GENERAL INFORMATION</legend>
+
+                <div class="field">
+                    <label for="ir-date">Date of Accident</label>
+                    <input type="date" id="ir-date" name="ir-date" required>
+                </div>
+
+                <div class="field">
+                    <label for="ir-time">Time</label>
+                    <input type="time" id="ir-time" name="ir-time">
+                </div>
+
+                <div class="field">
+                    <label for="ir-report-date">Date of Report</label>
+                    <input type="date" id="ir-report-date" name="ir-report-date">
+                </div>
+
+                <div class="field">
+                    <label for="ir-unit">Truck / Unit Number</label>
+                    <input type="text" id="ir-unit" name="ir-unit" autocomplete="off">
+                </div>
+
+                <div class="field field-wide">
+                    <label for="ir-location">Location</label>
+                    <input type="text" id="ir-location" name="ir-location" autocomplete="off" placeholder="Street address, or the streets at the intersection">
+                </div>
+
+                <div class="field">
+                    <label for="ir-route">Route</label>
+                    <input type="text" id="ir-route" name="ir-route" autocomplete="off">
+                </div>
+
+                <div class="field">
+                    <span class="field-label" id="ir-use-label">Vehicle Being Used For</span>
+                    <div class="role-options" role="radiogroup" aria-labelledby="ir-use-label">
+                        <label class="role-option"><input type="radio" name="ir-use" value="business" checked> Business</label>
+                        <label class="role-option"><input type="radio" name="ir-use" value="personal"> Personal</label>
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset class="emp-fields">
+                <legend>A. DRIVER INFORMATION</legend>
+
+                <div class="field field-wide">
+                    <label for="emp-name">Driver Name</label>
+                    <input type="text" id="emp-name" name="emp-name" autocomplete="off" required>
+                </div>
+
+                <div class="field">
+                    <label for="ir-dl">Driver's License Number</label>
+                    <input type="text" id="ir-dl" name="ir-dl" autocomplete="off">
+                </div>
+
+                <div class="field">
+                    <label for="ir-dl-exp">License Expiration Date</label>
+                    <input type="date" id="ir-dl-exp" name="ir-dl-exp">
+                </div>
+
+                <div class="field">
+                    <label for="ir-home-phone">Home Phone</label>
+                    <input type="tel" id="ir-home-phone" name="ir-home-phone" autocomplete="off">
+                </div>
+
+                <div class="field">
+                    <label for="ir-cell-phone">Cell Phone</label>
+                    <input type="tel" id="ir-cell-phone" name="ir-cell-phone" autocomplete="off">
+                </div>
+            </fieldset>
+
+            <fieldset class="emp-fields">
+                <legend>B. VEHICLE INVOLVED</legend>
+
+                <div class="field">
+                    <label for="ir-make">Make / Model</label>
+                    <input type="text" id="ir-make" name="ir-make" autocomplete="off">
+                </div>
+
+                <div class="field">
+                    <label for="ir-year">Year</label>
+                    <input type="text" id="ir-year" name="ir-year" inputmode="numeric" autocomplete="off">
+                </div>
+
+                <div class="field">
+                    <label for="ir-plate">License Plate Number</label>
+                    <input type="text" id="ir-plate" name="ir-plate" autocomplete="off">
+                </div>
+
+                <div class="field">
+                    <label for="ir-mileage">Mileage</label>
+                    <input type="text" id="ir-mileage" name="ir-mileage" inputmode="numeric" autocomplete="off">
+                </div>
+
+                <div class="field field-wide">
+                    <label for="ir-vin">VIN Number</label>
+                    <input type="text" id="ir-vin" name="ir-vin" autocomplete="off">
+                </div>
+
+                <div class="field field-wide">
+                    <span class="field-label" id="ir-damage-label">Damage (tick each area)</span>
+                    <div class="role-options ir-checks" role="group" aria-labelledby="ir-damage-label">
+                        <label class="role-option"><input type="checkbox" name="ir-damage" value="front"> Front</label>
+                        <label class="role-option"><input type="checkbox" name="ir-damage" value="rear"> Rear</label>
+                        <label class="role-option"><input type="checkbox" name="ir-damage" value="driver"> Driver side</label>
+                        <label class="role-option"><input type="checkbox" name="ir-damage" value="passenger"> Passenger side</label>
+                        <label class="role-option"><input type="checkbox" name="ir-damage" value="roof"> Roof</label>
+                        <label class="role-option"><input type="checkbox" name="ir-damage" value="under"> Undercarriage</label>
+                        <label class="role-option"><input type="checkbox" name="ir-damage" value="none"> No damage</label>
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset class="emp-fields">
+                <legend>C. PASSENGERS</legend>
+
+                <div class="field field-wide">
+                    <label for="ir-pass-count">Number of Passengers (not including the driver)</label>
+                    <select id="ir-pass-count" name="ir-pass-count">
+                        <option value="0" selected>0</option>
+                        <option value="1">1</option>
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                        <option value="4">4</option>
+                    </select>
+                </div>
+                <!-- A slot per passenger (incident-report.js) -->
+                <div class="field field-wide ir-slots" id="ir-passengers"></div>
+            </fieldset>
+
+            <fieldset class="emp-fields">
+                <legend>D. OTHER VEHICLES AND DRIVERS</legend>
+
+                <div class="field field-wide">
+                    <label for="ir-veh-count">Total Number of Vehicles Involved (including yours)</label>
+                    <select id="ir-veh-count" name="ir-veh-count">
+                        <option value="1" selected>1 (only yours)</option>
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                        <option value="4">4</option>
+                    </select>
+                </div>
+                <!-- A slot per other vehicle (incident-report.js) -->
+                <div class="field field-wide ir-slots" id="ir-vehicles"></div>
+            </fieldset>
+
+            <fieldset class="emp-fields">
+                <legend>E. THE ACCIDENT</legend>
+
+                <div class="field field-wide">
+                    <span class="field-label" id="ir-light-label">Light Conditions</span>
+                    <div class="role-options ir-checks" role="radiogroup" aria-labelledby="ir-light-label">
+                        <label class="role-option"><input type="radio" name="ir-light" value="dawn"> Dawn</label>
+                        <label class="role-option"><input type="radio" name="ir-light" value="day"> Day</label>
+                        <label class="role-option"><input type="radio" name="ir-light" value="dusk"> Dusk</label>
+                        <label class="role-option"><input type="radio" name="ir-light" value="dark"> Dark</label>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="ir-weather">Weather at Time of Accident</label>
+                    <input type="text" id="ir-weather" name="ir-weather" autocomplete="off">
+                </div>
+
+                <div class="field">
+                    <label for="ir-surface">Type of Road Surface</label>
+                    <input type="text" id="ir-surface" name="ir-surface" autocomplete="off" placeholder="Asphalt, concrete, gravel…">
+                </div>
+
+                <div class="field field-wide">
+                    <label for="ir-road-cond">Road Condition</label>
+                    <input type="text" id="ir-road-cond" name="ir-road-cond" autocomplete="off" placeholder="Dry, wet, snow, ice…">
+                </div>
+
+                <div class="field field-wide">
+                    <span class="field-label" id="ir-alcohol-label">Had You Consumed Any Alcohol?</span>
+                    <div class="role-options" role="radiogroup" aria-labelledby="ir-alcohol-label">
+                        <label class="role-option"><input type="radio" name="ir-alcohol" value="yes"> Yes</label>
+                        <label class="role-option"><input type="radio" name="ir-alcohol" value="no"> No</label>
+                    </div>
+                </div>
+
+                <div class="field" data-when="ir-alcohol=yes" hidden>
+                    <label for="ir-alcohol-much">If So, How Much</label>
+                    <input type="text" id="ir-alcohol-much" name="ir-alcohol-much" autocomplete="off">
+                </div>
+
+                <div class="field" data-when="ir-alcohol=yes" hidden>
+                    <label for="ir-alcohol-when">When</label>
+                    <input type="text" id="ir-alcohol-when" name="ir-alcohol-when" autocomplete="off">
+                </div>
+
+                <div class="field field-wide">
+                    <span class="field-label" id="ir-belt-label">Were You Wearing a Seatbelt?</span>
+                    <div class="role-options" role="radiogroup" aria-labelledby="ir-belt-label">
+                        <label class="role-option"><input type="radio" name="ir-belt" value="yes"> Yes</label>
+                        <label class="role-option"><input type="radio" name="ir-belt" value="no"> No</label>
+                    </div>
+                </div>
+
+                <div class="field field-wide" data-when="ir-pass-count>=1" hidden>
+                    <span class="field-label" id="ir-pass-belt-label">Was the Passenger Wearing a Seatbelt?</span>
+                    <div class="role-options" role="radiogroup" aria-labelledby="ir-pass-belt-label">
+                        <label class="role-option"><input type="radio" name="ir-pass-belt" value="yes"> Yes</label>
+                        <label class="role-option"><input type="radio" name="ir-pass-belt" value="no"> No</label>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="ir-dir">Direction of Your Travel</label>
+                    <input type="text" id="ir-dir" name="ir-dir" autocomplete="off" placeholder="North, south…">
+                </div>
+
+                <div class="field">
+                    <label for="ir-road">On What Road?</label>
+                    <input type="text" id="ir-road" name="ir-road" autocomplete="off">
+                </div>
+
+                <div class="field">
+                    <label for="ir-side">What Side of the Road?</label>
+                    <input type="text" id="ir-side" name="ir-side" autocomplete="off">
+                </div>
+
+                <div class="field">
+                    <label for="ir-speed">Your Speed (mph)</label>
+                    <input type="text" id="ir-speed" name="ir-speed" inputmode="numeric" autocomplete="off">
+                </div>
+
+                <div class="field">
+                    <label for="ir-signals">What Traffic Signals Were Present?</label>
+                    <input type="text" id="ir-signals" name="ir-signals" autocomplete="off" placeholder="Stop sign, traffic light, yield…">
+                </div>
+
+                <div class="field">
+                    <label for="ir-limit">Posted Speed Limit (mph)</label>
+                    <input type="text" id="ir-limit" name="ir-limit" inputmode="numeric" autocomplete="off">
+                </div>
+
+                <div class="field">
+                    <span class="field-label" id="ir-warn-label">Did You Give a Warning Signal?</span>
+                    <div class="role-options" role="radiogroup" aria-labelledby="ir-warn-label">
+                        <label class="role-option"><input type="radio" name="ir-warn" value="yes"> Yes</label>
+                        <label class="role-option"><input type="radio" name="ir-warn" value="no"> No</label>
+                    </div>
+                </div>
+
+                <div class="field" data-when="ir-warn=yes" hidden>
+                    <label for="ir-warn-kind">What Kind?</label>
+                    <input type="text" id="ir-warn-kind" name="ir-warn-kind" autocomplete="off" placeholder="Horn, turn signal…">
+                </div>
+
+                <div class="field field-wide">
+                    <label for="ir-lights">Which Lights Did You Have On (if any)?</label>
+                    <input type="text" id="ir-lights" name="ir-lights" autocomplete="off">
+                </div>
+
+                <!-- The other vehicle's side of it, when there is one -->
+                <div class="field field-wide ir-group" data-when="ir-veh-count>=2" hidden>
+                    <p class="ir-group-title">The other vehicle</p>
+                    <div class="ir-grid">
+                        <div class="field">
+                            <label for="ir-o-dir">Its Direction of Travel</label>
+                            <input type="text" id="ir-o-dir" name="ir-o-dir" autocomplete="off">
+                        </div>
+                        <div class="field">
+                            <label for="ir-o-road">On What Road?</label>
+                            <input type="text" id="ir-o-road" name="ir-o-road" autocomplete="off">
+                        </div>
+                        <div class="field">
+                            <label for="ir-o-side">What Side of the Road?</label>
+                            <input type="text" id="ir-o-side" name="ir-o-side" autocomplete="off">
+                        </div>
+                        <div class="field">
+                            <label for="ir-o-speed">Approximate Speed (mph)</label>
+                            <input type="text" id="ir-o-speed" name="ir-o-speed" inputmode="numeric" autocomplete="off">
+                        </div>
+                        <div class="field field-wide">
+                            <span class="field-label" id="ir-o-drink-label">Did the Other Driver Appear to Have Been Drinking?</span>
+                            <div class="role-options" role="radiogroup" aria-labelledby="ir-o-drink-label">
+                                <label class="role-option"><input type="radio" name="ir-o-drink" value="yes"> Yes</label>
+                                <label class="role-option"><input type="radio" name="ir-o-drink" value="no"> No</label>
+                            </div>
+                        </div>
+                        <div class="field field-wide" data-when="ir-o-drink=yes" hidden>
+                            <label for="ir-o-drink-details">Give Any Details</label>
+                            <input type="text" id="ir-o-drink-details" name="ir-o-drink-details" autocomplete="off">
+                        </div>
+                        <div class="field field-wide">
+                            <span class="field-label" id="ir-o-belt-label">Was the Other Driver Wearing a Seatbelt?</span>
+                            <div class="role-options ir-checks" role="radiogroup" aria-labelledby="ir-o-belt-label">
+                                <label class="role-option"><input type="radio" name="ir-o-belt" value="yes"> Yes</label>
+                                <label class="role-option"><input type="radio" name="ir-o-belt" value="no"> No</label>
+                                <label class="role-option"><input type="radio" name="ir-o-belt" value="unknown"> Unknown</label>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <span class="field-label" id="ir-o-warn-label">Did the Other Driver Give a Warning Signal?</span>
+                            <div class="role-options" role="radiogroup" aria-labelledby="ir-o-warn-label">
+                                <label class="role-option"><input type="radio" name="ir-o-warn" value="yes"> Yes</label>
+                                <label class="role-option"><input type="radio" name="ir-o-warn" value="no"> No</label>
+                            </div>
+                        </div>
+                        <div class="field" data-when="ir-o-warn=yes" hidden>
+                            <label for="ir-o-warn-kind">What Kind?</label>
+                            <input type="text" id="ir-o-warn-kind" name="ir-o-warn-kind" autocomplete="off">
+                        </div>
+                        <div class="field field-wide">
+                            <span class="field-label" id="ir-o-lights-label">Did the Other Driver Have Their Headlights On?</span>
+                            <div class="role-options" role="radiogroup" aria-labelledby="ir-o-lights-label">
+                                <label class="role-option"><input type="radio" name="ir-o-lights" value="yes"> Yes</label>
+                                <label class="role-option"><input type="radio" name="ir-o-lights" value="no"> No</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="field field-wide">
+                    <span class="field-label" id="ir-prop-label">Property Damaged (tick any)</span>
+                    <div class="role-options ir-checks" role="group" aria-labelledby="ir-prop-label">
+                        <label class="role-option"><input type="checkbox" name="ir-prop" value="fence"> Fence</label>
+                        <label class="role-option"><input type="checkbox" name="ir-prop" value="guardrail"> Guardrail</label>
+                        <label class="role-option"><input type="checkbox" name="ir-prop" value="home"> Home</label>
+                        <label class="role-option"><input type="checkbox" name="ir-prop" value="automobile"> Automobile</label>
+                        <label class="role-option"><input type="checkbox" name="ir-prop" value="building"> Building</label>
+                        <label class="role-option"><input type="checkbox" name="ir-prop" value="other"> Other</label>
+                    </div>
+                </div>
+
+                <div class="field field-wide" data-when="ir-prop=other" hidden>
+                    <label for="ir-prop-other">Other Property</label>
+                    <input type="text" id="ir-prop-other" name="ir-prop-other" autocomplete="off">
+                </div>
+
+                <div class="field field-wide ir-group" data-when="ir-prop=*" hidden>
+                    <p class="ir-group-title">Property owner</p>
+                    <div class="ir-grid">
+                        <div class="field">
+                            <label for="ir-prop-owner">Owner's Name</label>
+                            <input type="text" id="ir-prop-owner" name="ir-prop-owner" autocomplete="off">
+                        </div>
+                        <div class="field">
+                            <label for="ir-prop-address">Address</label>
+                            <input type="text" id="ir-prop-address" name="ir-prop-address" autocomplete="off">
+                        </div>
+                        <div class="field">
+                            <label for="ir-prop-day">Daytime Phone</label>
+                            <input type="tel" id="ir-prop-day" name="ir-prop-day" autocomplete="off">
+                        </div>
+                        <div class="field">
+                            <label for="ir-prop-cell">Cell Phone</label>
+                            <input type="tel" id="ir-prop-cell" name="ir-prop-cell" autocomplete="off">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <span class="field-label" id="ir-reported-label">Has the Accident Been Reported to Police?</span>
+                    <div class="role-options" role="radiogroup" aria-labelledby="ir-reported-label">
+                        <label class="role-option"><input type="radio" name="ir-reported" value="yes"> Yes</label>
+                        <label class="role-option"><input type="radio" name="ir-reported" value="no"> No</label>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <span class="field-label" id="ir-attended-label">Did Police Attend the Scene?</span>
+                    <div class="role-options" role="radiogroup" aria-labelledby="ir-attended-label">
+                        <label class="role-option"><input type="radio" name="ir-attended" value="yes"> Yes</label>
+                        <label class="role-option"><input type="radio" name="ir-attended" value="no"> No</label>
+                    </div>
+                </div>
+
+                <div class="field field-wide ir-group" data-when="ir-reported=yes|ir-attended=yes" hidden>
+                    <p class="ir-group-title">Police</p>
+                    <div class="ir-grid">
+                        <div class="field">
+                            <label for="ir-agency">Law Enforcement Agency</label>
+                            <input type="text" id="ir-agency" name="ir-agency" autocomplete="off">
+                        </div>
+                        <div class="field">
+                            <label for="ir-officer">Police Officer's Name</label>
+                            <input type="text" id="ir-officer" name="ir-officer" autocomplete="off">
+                        </div>
+                        <div class="field">
+                            <label for="ir-police-phone">Police Phone</label>
+                            <input type="tel" id="ir-police-phone" name="ir-police-phone" autocomplete="off">
+                        </div>
+                        <div class="field">
+                            <label for="ir-police-file">Police File Number</label>
+                            <input type="text" id="ir-police-file" name="ir-police-file" autocomplete="off">
+                        </div>
+                        <div class="field field-wide">
+                            <span class="field-label" id="ir-charged-label">Have the Police Charged Anyone?</span>
+                            <div class="role-options" role="radiogroup" aria-labelledby="ir-charged-label">
+                                <label class="role-option"><input type="radio" name="ir-charged" value="yes"> Yes</label>
+                                <label class="role-option"><input type="radio" name="ir-charged" value="no"> No</label>
+                            </div>
+                        </div>
+                        <div class="field" data-when="ir-charged=yes" hidden>
+                            <label for="ir-charged-name">Name of Person Charged</label>
+                            <input type="text" id="ir-charged-name" name="ir-charged-name" autocomplete="off">
+                        </div>
+                        <div class="field" data-when="ir-charged=yes" hidden>
+                            <label for="ir-charge">Nature of Charge</label>
+                            <input type="text" id="ir-charge" name="ir-charge" autocomplete="off">
+                        </div>
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset class="emp-fields">
+                <legend>F. INJURIES AND DAMAGE</legend>
+
+                <div class="field field-wide">
+                    <label for="ir-veh-damage">Nature of Damage to Vehicles</label>
+                    <textarea id="ir-veh-damage" name="ir-veh-damage" rows="3"></textarea>
+                </div>
+
+                <div class="field field-wide">
+                    <label for="ir-injuries">Nature of Injuries to Drivers or Passengers</label>
+                    <textarea id="ir-injuries" name="ir-injuries" rows="3"></textarea>
+                </div>
+
+                <div class="field field-wide">
+                    <label for="ir-prop-damage">Nature of Damage to Property</label>
+                    <textarea id="ir-prop-damage" name="ir-prop-damage" rows="3"></textarea>
+                </div>
+            </fieldset>
+
+            <fieldset class="emp-fields">
+                <legend>G. HOW IT HAPPENED</legend>
+
+                <div class="field field-wide">
+                    <label for="ir-description">Driver's Detailed Description of How the Accident, Loss or Mechanical Damage Occurred</label>
+                    <textarea id="ir-description" name="ir-description" rows="8"></textarea>
+                </div>
+            </fieldset>
+
+            <fieldset class="emp-fields">
+                <legend>H. DIAGRAM</legend>
+
+                <div class="field field-wide">
+                    <label for="ir-diagram-template">Start From</label>
+                    <select id="ir-diagram-template" name="ir-diagram-template">
+                        <option value="blank" selected>Blank</option>
+                        <option value="cross">Four-way intersection</option>
+                        <option value="tee">T intersection</option>
+                        <option value="straight">Straight road</option>
+                        <option value="curve">Curve</option>
+                    </select>
+                    <p class="ir-note">Draw each vehicle as a box: 1 is your vehicle, 2 the other vehicle, 3 any others. Show the street names, arrows for the direction of travel, and an X where they made contact.</p>
+                </div>
+
+                <!-- The drawing is a signature pad (signature-pad.js keeps it, the draft saves it);
+                     the street template is drawn on the canvas under it (incident-report.js) -->
+                <div class="signature-field field-wide ir-diagram" data-signature>
+                    <label id="ir-diagram-label">Diagram</label>
+                    <div class="ir-diagram-box">
+                        <canvas class="signature-pad ir-diagram-pad" role="img" aria-labelledby="ir-diagram-label"></canvas>
+                        <canvas class="ir-diagram-bg" aria-hidden="true"></canvas>
+                    </div>
+                    <input type="hidden" name="ir-diagram">
+                    <button type="button" class="signature-clear">Clear Drawing</button>
+                </div>
+            </fieldset>
+
+            <fieldset class="emp-fields">
+                <legend>I. OTHER INFORMATION</legend>
+
+                <div class="field field-wide">
+                    <label for="ir-other-info">Other Information You Feel Is Important</label>
+                    <textarea id="ir-other-info" name="ir-other-info" rows="4"></textarea>
+                </div>
+            </fieldset>
+
+            <fieldset class="emp-fields">
+                <legend>J. STATEMENTS AND SIGNATURES</legend>
+
+                <div class="field field-wide">
+                    <p class="ir-statement"><strong>Driver's Statement.</strong> As the driver of the vehicle described in this report, I acknowledge that all information provided is true and accurate to the best of my knowledge.</p>
+                </div>
+
+                <div class="signature-field field-wide" data-signature>
+                    <label id="ir-sig-driver-label">Signature of Driver (required)</label>
+                    <canvas class="signature-pad" role="img" aria-labelledby="ir-sig-driver-label"></canvas>
+                    <input type="hidden" name="ir-sig-driver">
+                    <button type="button" class="signature-clear">Clear</button>
+                </div>
+
+                <div class="field">
+                    <label for="ir-sig-driver-date">Date</label>
+                    <input type="date" id="ir-sig-driver-date" name="ir-sig-driver-date">
+                </div>
+
+                <div class="field field-wide">
+                    <p class="ir-statement"><strong>Scope of Employment Statement.</strong> As the supervisor of this position, I affirm that the driver named above was operating the vehicle within their authorized scope of employment at the time of the accident.</p>
+                    <div class="role-options" role="radiogroup" aria-label="Within the scope of employment">
+                        <label class="role-option"><input type="radio" name="ir-scope" value="yes"> Yes</label>
+                        <label class="role-option"><input type="radio" name="ir-scope" value="no"> No</label>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="ir-supervisor">Supervisor Name</label>
+                    <input type="text" id="ir-supervisor" name="ir-supervisor" autocomplete="off">
+                </div>
+
+                <div class="field">
+                    <label for="ir-sig-sup-date">Date</label>
+                    <input type="date" id="ir-sig-sup-date" name="ir-sig-sup-date">
+                </div>
+
+                <div class="signature-field field-wide" data-signature>
+                    <label id="ir-sig-sup-label">Signature of Supervisor (required)</label>
+                    <canvas class="signature-pad" role="img" aria-labelledby="ir-sig-sup-label"></canvas>
+                    <input type="hidden" name="ir-sig-sup">
+                    <button type="button" class="signature-clear">Clear</button>
+                </div>
+            </fieldset>
+
+            <div class="form-actions">
+                <button type="button" class="generate-pdf" id="generate-pdf">Save Form</button>
+                <button type="button" class="send-email" id="send-email">Send</button>
+            </div>
+        </form>
+
+        <dialog class="send-dialog" id="send-dialog" aria-labelledby="send-dialog-title">
+            <form class="send-form" id="send-form" novalidate>
+                <h2 id="send-dialog-title">Send Report</h2>
+                <p class="send-help">The PDF of this report is created and attached for you.</p>
+
+                <div class="send-field">
+                    <label for="send-email-to">Email address</label>
+                    <input type="email" id="send-email-to" name="to" autocomplete="email" inputmode="email" required>
+                </div>
+
+                <div class="send-field">
+                    <span class="send-label">Attached</span>
+                    <p class="send-attachment" id="send-attachment"></p>
+                </div>
+
+                <p class="send-error" id="send-error" role="alert" hidden></p>
+
+                <div class="send-actions">
+                    <button type="button" class="send-cancel" id="send-cancel">Cancel</button>
+                    <button type="submit" class="send-submit">Create Email</button>
+                </div>
+            </form>
+        </dialog>
+    </section>
+
+    <script src="incident-report.js" defer></script>
+    <script src="signature-pad.js" defer></script>
+    <script src="brand.js" defer></script>
+    <script src="jspdf.umd.min.js" defer></script>
+    <script src="pdf-store.js" defer></script>
+    <script src="incident-report-pdf.js" defer></script>
+    <script src="generate-pdf.js" defer></script>
+    <script src="pin-lock.js" defer></script>
+    <script src="sw-register.js" defer></script>
+</body>
+</html>

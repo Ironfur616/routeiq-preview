@@ -5589,3 +5589,131 @@ label.cp-house-row {
     border-color: var(--danger);
     color: var(--danger);
 }
+
+
+/* ---------- Incident Report (incident-report.html) ---------- */
+
+/* "If you're in an accident…": the paper form's instructions, folded away above the form */
+.ir-guide {
+    margin-bottom: 1rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--danger);
+    border-radius: 4px;
+    background-color: var(--surface);
+    color: var(--ink);
+}
+
+.ir-guide summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    color: var(--heading);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.ir-guide ol {
+    margin: 0.5rem 0 0;
+    padding-left: 1.25rem;
+    line-height: 1.5;
+}
+
+.ir-guide ul {
+    margin: 0.25rem 0;
+    padding-left: 1.25rem;
+}
+
+/* Choices that need more room than one row: they wrap */
+.ir-checks {
+    flex-wrap: wrap;
+}
+
+.ir-checks .role-option {
+    flex: 1 1 8rem;
+}
+
+/* A passenger, another vehicle, or a group of follow-ups: a card of its own fields */
+.ir-slots {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.ir-slot,
+.ir-group {
+    padding: 0.75rem;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--sky-blue);
+    border-radius: 4px;
+}
+
+.ir-slot[hidden],
+.ir-group[hidden],
+.emp-info .field[hidden] {
+    display: none;
+}
+
+.ir-group-title {
+    margin: 0 0 0.5rem;
+    color: var(--heading);
+    font-weight: 700;
+}
+
+.ir-grid .field + .field {
+    margin-top: 0.75rem;
+}
+
+.ir-note,
+.ir-statement {
+    margin: 0.5rem 0 0;
+    color: var(--ink);
+    font-size: 0.9375rem;
+    line-height: 1.45;
+}
+
+.ir-statement + .role-options {
+    margin-top: 0.75rem;
+}
+
+/* A field right after a signature pad (its date) clears the pad's Clear button */
+.emp-info .signature-field + .field {
+    margin-top: 1rem;
+}
+
+/* The diagram: the drawing pad over the street template, both the same 2:1 box */
+.ir-diagram-box {
+    position: relative;
+    aspect-ratio: 2 / 1;
+}
+
+.ir-diagram-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 4px;
+}
+
+.ir-diagram-box .ir-diagram-pad {
+    position: relative;
+    z-index: 1;
+    height: 100%;
+    background-color: transparent;
+}
+
+:root[data-theme="dark"] .ir-diagram-box .ir-diagram-pad {
+    background-color: transparent;
+}
+
+@media (min-width: 48em) {
+    .ir-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem 1.5rem;
+    }
+
+    .ir-grid .field + .field {
+        margin-top: 0;
+    }
+}

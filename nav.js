@@ -67,7 +67,10 @@
                     link("map-lens.html", "Playbook") +
                 "</ul>") +
             section("Safety",
-                '<ul class="nav-link-list">' + link("safety-lane-ck.html", "Safety Lane") + "</ul>") +
+                '<ul class="nav-link-list">' +
+                    link("safety-lane-ck.html", "Safety Lane") +
+                    link("incident-report.html", "Incident Report") +
+                "</ul>") +
         "</nav>" +
         '<div class="nav-scrim" id="nav-scrim"></div>';
 

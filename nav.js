@@ -64,7 +64,7 @@
             section("Routing",
                 '<ul class="nav-link-list">' +
                     link("route-streets.html", "Route Sheets") +
-                    link("map-lens.html", "Map Lens") +
+                    link("map-lens.html", "Playbook") +
                 "</ul>") +
             section("Safety",
                 '<ul class="nav-link-list">' + link("safety-lane-ck.html", "Safety Lane") + "</ul>") +

@@ -31,8 +31,8 @@
    opens the edit dialog at the Map link field. A map opens outside Route IQ (the browser or the
    Maps app), so Back returns here.
 
-   Routes with a map in the Map Lens library (map-library.js) also get a Route Map button, which
-   opens the traced handout map in Map Lens. Once that map's trace is published, the map icon
+   Routes with a map in the Playbook library (map-library.js) also get a Route Map button, which
+   opens the traced handout map in Playbook. Once that map's trace is published, the map icon
    opens it too, in place of the map link. */
 (function () {
     "use strict";
@@ -348,7 +348,7 @@
         button.textContent = "County Houses";
     }
 
-    // The traced handout map lives in Map Lens; inside the app it opens in its own tab
+    // The traced handout map lives in Playbook; inside the app it opens in its own tab
     function openRouteMap(route) {
         var href = "map-lens.html?route=" + encodeURIComponent(route);
         var tabs = null;
@@ -362,7 +362,7 @@
         'stroke-width="2" stroke-linejoin="round"/></svg>';
 
     // Opens the route's map, or (no map yet) the edit dialog at the Map link field
-    // Once the route's traced map is published in Map Lens, the icon opens that instead
+    // Once the route's traced map is published in Playbook, the icon opens that instead
     function mapButton(r) {
         var has = !!r.mapUrl;
         var traced = false;
@@ -1052,8 +1052,8 @@
                 })).then(function (items) {
                     items = items.filter(Boolean);
                     if (!items.length) return;
-                    // A GPS export (latitude / longitude columns) is Map Lens' to import: it's left
-                    // in the inbox and Map Lens is opened to pick it up
+                    // A GPS export (latitude / longitude columns) is Playbook's to import: it's left
+                    // in the inbox and Playbook is opened to pick it up
                     return loadXlsx().then(function () {
                         return Promise.all(items.map(function (i) {
                             return window.MapLibrary ? MapLibrary.isGpsFile(i.file) : false;

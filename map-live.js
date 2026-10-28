@@ -1,4 +1,4 @@
-/* Live route maps in Map Lens (map-lens.html): a route's streets highlighted on OpenStreetMap,
+/* Live route maps in Playbook (map-lens.html): a route's streets highlighted on OpenStreetMap,
    built from a Lytx GPS export instead of screenshots.
 
    Import: a Lytx location-history export (.xlsx or .csv: date, time, type, latitude, longitude,
@@ -2302,7 +2302,7 @@
     }
 
     // A GPS export shared to Route IQ from another app: the service worker keeps shared files in
-    // its inbox, Route Sheets takes the route spreadsheets and opens Map Lens for a GPS export
+    // its inbox, Route Sheets takes the route spreadsheets and opens Playbook for a GPS export
     // (latitude / longitude columns). The first one waiting is imported.
     var SHARE_INBOX = "routeiq-share-inbox";
     function checkSharedGps() {
@@ -4710,7 +4710,7 @@
         return card;
     }
 
-    // Opened from a route's card on Route Sheets: map-lens.html?route=M-1-2, or, with Map Lens
+    // Opened from a route's card on Route Sheets: map-lens.html?route=M-1-2, or, with Playbook
     // already open in a tab, the shell's "routeiq-open" event carrying that address
     function showFromQuery(query) {
         var m = /[?&]route=([^&]*)/.exec(query || "");

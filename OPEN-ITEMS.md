@@ -43,7 +43,7 @@ the detour. Re-importing a normal day (Replace GPS Trail) helps; these give cont
        Later: "Snap a Section" (box a run of drifted points, tap the street they belong on, all
        move onto it in order; one Undo), once navigation is reliable and stable.
 
-## Map Lens (Routing → Map Lens)
+## Playbook (Routing → Playbook; called Map Lens until 2026-10-27)
 
 - [ ] **Simplify the Edit Map tools** (next update). The ⋯ menu and toolbar have grown cluttered;
   regroup them so the everyday tools are up front and the rarely used ones are tucked away.

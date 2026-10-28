@@ -4430,7 +4430,7 @@ label.cp-house-row {
     margin: 0.375rem 0.375rem 0 0;
 }
 
-/* ---------- Map Lens: the map editor's frame, tool buttons and route cards ---------- */
+/* ---------- Playbook: the map editor's frame, tool buttons and route cards ---------- */
 /* Route cards: the left border turns green once the route has a map */
 .ml-card {
     border-left-color: var(--line);

@@ -334,7 +334,7 @@
 
         tab.frame = document.createElement("iframe");
         tab.frame.className = "tab-frame";
-        // Map Lens navigation goes full screen
+        // Playbook navigation goes full screen
         tab.frame.allow = "fullscreen";
         tab.frame.id = "panel-" + id;
         tab.frame.setAttribute("role", "tabpanel");
@@ -407,7 +407,7 @@
     if (latestDraft) activate(latestDraft, false);
     else if (tabs.length) activate(tabs[0], false);
 
-    // Lets a page open another one in a tab (Route Sheets' Route Map button opens Map Lens at a
+    // Lets a page open another one in a tab (Route Sheets' Route Map button opens Playbook at a
     // route). A tab already showing that page is reused: it gets a "routeiq-open" event with the
     // full href (query included) instead of being reloaded.
     window.RouteIQTabs = {

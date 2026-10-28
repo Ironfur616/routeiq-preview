@@ -1,4 +1,4 @@
-/* Map Lens library: the published route maps that ship with the app, in assets/Maps/.
+/* Playbook library: the published route maps that ship with the app, in assets/Maps/.
 
    A route map is built on the tablet from a Lytx GPS export (map-live.js) and drawn on
    OpenStreetMap. Once published, its file is committed here and its name listed in LIVE:

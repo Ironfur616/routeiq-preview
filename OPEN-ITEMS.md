@@ -108,6 +108,10 @@ the detour. Re-importing a normal day (Replace GPS Trail) helps; these give cont
 
 ## Done
 
+- 2026-10-27: Blue always means back up: a blue street the GPS never caught being backed down (the
+  truck only seen stopped at its corner) still goes in the driving order, backed into on first
+  reaching that corner. M-1-2 with the driver's 10-27 run: Lark at Glenn, and Lawrence then Poplar
+  as set up before. Replace GPS Trail now clears deleted reversals and hand-set arrows.
 - 2026-10-27: Record My Drive (Edit Map → ⋯, or Record a Drive on the Map Lens page for a new
   route): the tablet's own GPS breadcrumbs become the trail, with no Lytx export. Pause / Resume,
   Follow Me, Finish (whole trail, or just the part it covers) and Cancel; the recording is saved as

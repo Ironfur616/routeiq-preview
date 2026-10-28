@@ -757,6 +757,61 @@
             }
             setLine(draft, sh.id, nb);
         });
+        missedBackups(draft, trail, xy);
+    }
+
+    // Blue means back up there, every time. A blue street the GPS never caught being backed down
+    // (30-second points often show the truck only stopped at its corner, as on M-1-2's Lark at
+    // Glenn and Lawrence at Poplar, 2026-10-27) still goes in the order: backed into from the corner
+    // the route's streets meet, and pulled out of, from the time the truck got to that corner. Of the
+    // trail's visits to the corner, the one nearest in time to the streets driven from it is used.
+    var BACKUP_NEAR_M = 40;
+    function missedBackups(draft, trail, xy) {
+        var lines = routeLines(draft), skip = draft.skip || {}, at = {};
+        Object.keys(lines).forEach(function (id) {
+            var b = lines[id];
+            if (!passable(b) || b.t == null) return;
+            [b.g[0], b.g[b.g.length - 1]].forEach(function (p) { (at[nodeKey(p)] = at[nodeKey(p)] || []).push(b.t); });
+        });
+        var P = trail.map(xy);
+        // When the truck got to a corner (it can't back up there before). Of its visits there, the
+        // first while the streets there were being driven (the back-up is done on arriving, as
+        // Lawrence before Poplar), else the one nearest in time to them; and how far apart they are
+        var CORNER_GAP_S = 180;
+        function visitAt(pt, times) {
+            var C = xy(pt), best = null, run = null;
+            function close() {
+                if (!run) return;
+                var gap = Math.min.apply(null, times.map(function (t) { return Math.abs(t - run.t); }));
+                var during = gap <= CORNER_GAP_S;
+                if (!best || (during && !best.during) || (during === best.during && !during && gap < best.gap)) best = { t: run.t, gap: gap, during: during };
+                run = null;
+            }
+            for (var i = 0; i < P.length; i++) {
+                var d = Math.hypot(P[i][0] - C[0], P[i][1] - C[1]);
+                if (d > BACKUP_NEAR_M) { close(); continue; }
+                if (!run) run = { t: trail[i][3] };
+            }
+            close();
+            return best;
+        }
+        Object.keys(lines).forEach(function (id) {
+            var b = lines[id];
+            if (b.c !== "b" || b.t != null || skip[id] || b.g.length < 2) return;
+            var g = b.g, a = g[0], z = g[g.length - 1];
+            var fromA = at[nodeKey(a)] ? visitAt(a, at[nodeKey(a)]) : null;
+            var fromZ = at[nodeKey(z)] ? visitAt(z, at[nodeKey(z)]) : null;
+            var use = fromA && (!fromZ || fromA.gap <= fromZ.gap) ? fromA : fromZ;
+            if (fromA && fromZ && fromA.during !== fromZ.during) use = fromA.during ? fromA : fromZ;
+            if (!use) return;
+            var nb = Object.assign({}, b);
+            nb.d = 2;
+            nb.t = Math.round(use.t);
+            nb.ob = use === fromA ? 1 : -1;
+            delete nb.reach;
+            delete nb.tb;
+            setLine(draft, id, nb);
+        });
     }
 
     // A visit that goes one way and then mostly the other: the way in (1 or -1), else 0

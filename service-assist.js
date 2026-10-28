@@ -1,4 +1,4 @@
-/* Handicap & elderly service list (service-assist.html).
+/* Backdoor service list (service-assist.html).
    Same running-log pattern as the other trackers: data lives in localStorage, not in a draft,
    and the page opts out of the shell's draft handling with data-no-draft on <html>.
 

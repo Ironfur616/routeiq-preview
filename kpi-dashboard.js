@@ -33,7 +33,7 @@
         { id: "missed-repeat", label: "Service Requests: repeat addresses", build: buildRepeatAddresses },
         { id: "newcust-summary", label: "New Customers", build: buildNewCustomers },
         { id: "bulk-summary", label: "Bulk Pickup Requests", build: buildBulk },
-        { id: "service-summary", label: "Handicap & Elderly Service", build: buildService },
+        { id: "service-summary", label: "Backdoor Service", build: buildService },
         { id: "rca-summary", label: "Root Cause Assessments", build: buildRca }
     ];
 
@@ -488,7 +488,7 @@
     }
 
     function buildService(range) {
-        var c = card("Handicap & Elderly Service", "Services logged in the " + range.label);
+        var c = card("Backdoor Service", "Services logged in the " + range.label);
         var customers = readList(KEYS.service);
         var log = readList(KEYS.serviceLog);
         if (!customers.length && !log.length) return empty(c, "No service customers added yet.");

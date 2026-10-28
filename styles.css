@@ -2356,7 +2356,7 @@ body.shell {
 }
 
 
-/* ---------- Service: handicap & elderly customers ---------- */
+/* ---------- Service: backdoor service customers ---------- */
 /* Reuses the tracker card, chip and dialog classes. Each weekday is a collapsible section;
    a checked-off customer gets a green flag chip and a light green card until the end-of-day
    rollover moves the check into the Service Log below. */

@@ -59,7 +59,7 @@
                     link("missed-tracker.html", "Service Requests") +
                     link("new-customers.html", "New Customers") +
                     link("bulk-pickup.html", "Bulk Pickup Requests") +
-                    link("service-assist.html", "Handicap &amp; Elderly") +
+                    link("service-assist.html", "Backdoor Service") +
                 "</ul>") +
             section("Routing",
                 '<ul class="nav-link-list">' +

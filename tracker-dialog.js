@@ -105,7 +105,7 @@
          TrackerDialog.confirmDelete({ title, message, confirmLabel, requireCheck }, function () { ...delete... });
 
        requireCheck (optional) is a checkbox label; the delete button stays disabled until it's
-       ticked. Used where a mistaken delete would be costly (the handicap & elderly service list).
+       ticked. Used where a mistaken delete would be costly (the backdoor service list).
     */
     var confirmEl = null;
     var onConfirm = null;

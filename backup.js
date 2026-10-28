@@ -46,7 +46,7 @@
         ["fleetMgrNewCustomers", "New customers"],
         ["fleetMgrBulkPickup", "Bulk pickup requests"],
         ["fleetMgrRCA", "RCA cases"],
-        ["fleetMgrServiceCustomers", "Handicap & Elderly customers"],
+        ["fleetMgrServiceCustomers", "Backdoor Service customers"],
         ["fleetMgrServiceLog", "Service log entries"],
         ["fleetMgrRouteStreets", "Routes (Route Sheets)"]
     ];

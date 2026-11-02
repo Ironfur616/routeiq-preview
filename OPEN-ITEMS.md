@@ -130,6 +130,8 @@ the detour. Re-importing a normal day (Replace GPS Trail) helps; these give cont
 
 ## Done
 
+- 2026-11-01: Settings sections (Appearance, My Signature, Backup) start closed and open with a tap on
+  their title; leaving Settings closes them all again.
 - 2026-11-01: My Signature (Settings): the route manager's printed name and signature, saved on the
   tablet (in backups), fill in the route manager's signature on every form that has one (Observer on
   the five observations, Inspector on Safety Lane, Supervisor on Incident Report, Route Manager on

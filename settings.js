@@ -3,7 +3,8 @@
    route manager's printed name and signature, put on the forms they sign (my-signature.js keeps
    it and fills the forms in; signature-pad.js draws it). Loaded only by the shell (index.html),
    after nav.js has built the header and before recycle-calendar.js adds its button, so the gear
-   sits to the left of the calendar. */
+   sits to the left of the calendar. Each section (these, and Backup from backup.js) opens with a
+   tap on its title; all are closed whenever Settings opens or closes. */
 (function () {
     "use strict";
 
@@ -41,8 +42,8 @@
             '<fieldset class="settings-group">' +
                 "<legend>Appearance</legend>" +
                 '<div class="settings-options"></div>' +
+                '<p class="settings-now" aria-live="polite"></p>' +
             "</fieldset>" +
-            '<p class="settings-now" aria-live="polite"></p>' +
             '<fieldset class="settings-group settings-signature">' +
                 "<legend>My Signature</legend>" +
                 '<p class="settings-hint">Signs every form made on this tablet where you sign as the route manager ' +
@@ -177,19 +178,67 @@
 
     var settingsDialog = TrackerDialog(dialog, {});
 
+    // The pad is sized once its section shows, then the saved signature is drawn in it
+    function showSignature() {
+        if (!store || !window.SignaturePad) return;
+        var mine = store.load();
+        sigName.value = mine ? mine.name : "";
+        window.SignaturePad.init(sigField);
+        sigField.restoreSignature(mine && mine.sig ? mine.sig : "");
+        sigDescribe();
+    }
+
+    /* ---------- Sections that open and close ----------
+       A section's title becomes a button; what's under it shows only while it's open. Sections
+       added after this runs (Backup) are set up the first time Settings opens. */
+
+    var body = dialog.querySelector(".settings-body");
+
+    function foldable(group) {
+        if (group.foldBody) return;
+        var legend = group.querySelector("legend");
+        if (!legend) return;
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "settings-fold";
+        btn.setAttribute("aria-expanded", "false");
+        btn.textContent = legend.textContent;
+        legend.textContent = "";
+        legend.appendChild(btn);
+        var inner = document.createElement("div");
+        inner.className = "settings-fold-body";
+        inner.hidden = true;
+        while (legend.nextSibling) inner.appendChild(legend.nextSibling);
+        group.appendChild(inner);
+        group.foldBody = inner;
+        btn.addEventListener("click", function () {
+            var open = inner.hidden;
+            inner.hidden = !open;
+            btn.setAttribute("aria-expanded", String(open));
+            group.classList.toggle("is-open", open);
+            if (open && group.classList.contains("settings-signature")) showSignature();
+        });
+    }
+
+    function closeSections() {
+        Array.prototype.forEach.call(body.querySelectorAll(":scope > .settings-group"), function (group) {
+            foldable(group);
+            if (!group.foldBody) return;
+            group.foldBody.hidden = true;
+            group.classList.remove("is-open");
+            group.querySelector(".settings-fold").setAttribute("aria-expanded", "false");
+        });
+    }
+
+    // Leaving Settings (Done, the X, Escape, the back gesture) leaves every section closed
+    dialog.addEventListener("close", closeSections);
+
     openBtn.addEventListener("click", function () {
         var pref = RouteIQTheme.preference();
         Array.prototype.forEach.call(optionsEl.querySelectorAll("input"), function (i) { i.checked = i.value === pref; });
         describe();
+        closeSections();
         settingsDialog.open();
-        // The pad is sized once the dialog shows, then the saved signature is drawn in it
-        if (store && window.SignaturePad) {
-            var mine = store.load();
-            sigName.value = mine ? mine.name : "";
-            window.SignaturePad.init(sigField);
-            sigField.restoreSignature(mine && mine.sig ? mine.sig : "");
-            sigDescribe();
-        }
     });
 
     // Automatic switching while Settings is open keeps the "Right now" line true

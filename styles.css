@@ -4323,6 +4323,63 @@ label.cp-house-row {
     font-weight: 600;
 }
 
+/* Settings sections open with a tap on their title (settings.js) */
+.settings-group legend:has(.settings-fold) {
+    width: 100%;
+    margin-bottom: 0;
+}
+
+.settings-fold {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 52px;
+    padding: 0.75rem 1rem;
+    border: 1px solid rgba(var(--navy-rgb), 0.25);
+    border-radius: 6px;
+    background-color: var(--surface);
+    color: var(--heading);
+    font: inherit;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+}
+
+/* A chevron: down when closed, up when open */
+.settings-fold::after {
+    content: "";
+    flex: none;
+    width: 0.55rem;
+    height: 0.55rem;
+    margin-top: -0.25rem;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg);
+    transition: transform 0.15s ease;
+}
+
+.settings-fold[aria-expanded="true"]::after {
+    margin-top: 0.25rem;
+    transform: rotate(-135deg);
+}
+
+.settings-fold:hover,
+.settings-fold:focus-visible {
+    border-color: var(--sky-blue);
+    outline: 3px solid var(--sky-blue);
+    outline-offset: 0;
+}
+
+.settings-fold-body {
+    padding: 0.75rem 0.25rem 0.25rem;
+}
+
+.settings-fold-body .settings-now {
+    margin-top: 0.75rem;
+}
+
 /* My Signature: the printed name and the pad that signs forms */
 .settings-hint {
     margin: 0 0 0.75rem;

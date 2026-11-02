@@ -427,53 +427,54 @@
             y += cellH + capH + 6;
         }
 
-        /* ---- K. Statements and signatures, side by side (the heading stays with them) ---- */
-        ensure(180);
+        /* ---- K. Statements and signatures: each statement above its signer's line, as on
+           Employee Write-Up (the drawn signature on a long line, the date on a short one, the
+           title and printed name below). The heading stays with the first. */
+        ensure(190);
         bar("K. STATEMENTS AND SIGNATURES");
-        var colW = (CONTENT_W - 18) / 2, top = y;
-        function signer(x, heading, statement, extra, title, sigName, name, date) {
-            var sy = top;
-            font("bold", 7.5, NAVY);
-            doc.text(heading, x, sy + 8);
-            sy += 12;
-            font("normal", 7.5, INK);
-            doc.splitTextToSize(statement, colW).forEach(function (line) { doc.text(line, x, sy + 7); sy += 9.5; });
+        var SIG_H = 40, sigW = CONTENT_W - 150, dateX = M + sigW + 24, dateW = CONTENT_W - sigW - 24;
+        function signer(heading, statement, extra, title, sigName, name, date) {
+            ensure(110);
+            font("bold", 8, NAVY);
+            doc.text(heading, M, y + 9);
+            y += 12;
+            para(statement, 8.5, "normal", INK);
             if (extra) {
-                font("bold", 8, INK);
-                doc.text(extra, x, sy + 9);
-                sy += 13;
+                font("bold", 8.5, INK);
+                doc.text(extra, M, y + 10);
+                y += 13;
             }
-            sy += 6;
-            font("bold", 6.5, NAVY);
-            doc.text(title.toUpperCase(), x, sy + 6);
-            var boxY = sy + 9, boxH = 40;
-            color("setDrawColor", RULE);
-            doc.setLineWidth(0.6);
-            doc.rect(x, boxY, colW, boxH, "S");
+            var lineY = y + SIG_H;
             var data = signature(sigName);
             if (data) {
                 var pr = doc.getImageProperties(data);
-                var scale = Math.min((colW - 10) / pr.width, (boxH - 6) / pr.height);
-                doc.addImage(data, "PNG", x + (colW - pr.width * scale) / 2, boxY + (boxH - pr.height * scale) / 2, pr.width * scale, pr.height * scale, undefined, "FAST");
+                var scale = Math.min((sigW - 10) / pr.width, (SIG_H - 4) / pr.height);
+                doc.addImage(data, "PNG", M + 4, lineY - 4 - pr.height * scale, pr.width * scale, pr.height * scale, undefined, "FAST");
             }
             color("setDrawColor", NAVY);
-            doc.line(x + 4, boxY + boxH - 7, x + colW - 4, boxY + boxH - 7);
-            var dy = boxY + boxH + 4;
-            [["Printed Name", name], ["Date", date]].forEach(function (d, i) {
-                font("normal", 6, GRAY);
-                doc.text(d[0].toUpperCase(), x, dy + 6 + i * 9.5);
-                font("bold", 8, INK);
-                doc.text(d[1] || "", x + 52, dy + 6 + i * 9.5);
-            });
-            return dy + 22;
+            doc.setLineWidth(0.8);
+            doc.line(M, lineY, M + sigW, lineY);
+            doc.line(dateX, lineY, dateX + dateW, lineY);
+            if (date) {
+                font("bold", 9, INK);
+                doc.text(date, dateX + 2, lineY - 4);
+            }
+            font("bold", 6.5, NAVY);
+            doc.text(title.toUpperCase(), M, lineY + 9);
+            doc.text("DATE", dateX, lineY + 9);
+            var nameX = M + doc.getTextWidth(title.toUpperCase()) + 30;
+            if (name) {
+                font("normal", 7.5, INK);
+                doc.text(name, nameX, lineY + 9);
+            }
+            y = lineY + 26;
         }
-        var endL = signer(M, "Driver's Statement",
+        signer("Driver's Statement",
             "As the driver of the vehicle described in this report, I acknowledge that all information provided is true and accurate to the best of my knowledge.",
             "", "Signature of Driver", "ir-sig-driver", text("emp-name"), text("ir-sig-driver-date"));
-        var endR = signer(M + colW + 18, "Scope of Employment Statement",
+        signer("Scope of Employment Statement",
             "As the supervisor of this position, I affirm that the driver named above was operating the vehicle within their authorized scope of employment at the time of the accident.",
             "Within scope of employment: " + (picked("ir-scope") || NONE), "Signature of Supervisor", "ir-sig-sup", text("ir-supervisor"), text("ir-sig-sup-date"));
-        y = Math.max(endL, endR);
 
         /* ---- Footer on every page ---- */
         var pages = doc.getNumberOfPages();

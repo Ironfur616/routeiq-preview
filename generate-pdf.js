@@ -437,52 +437,51 @@
         }
         y += 10;
 
-        /* ---- Signatures ---- */
-        var SIG_H = 78;
-        ensure(SIG_H + 14);
-        var sigW = (CONTENT_W - 18) / 2;
-        var DETAIL_LABELS = ["Printed Name", "Date", "Time"];
+        /* ---- Signatures ----
+           One signer to a row, as on Employee Write-Up: the drawn signature sits on a long line,
+           the date (and time) on a short one to its right, with the title and printed name below. */
+        var SIG_H = 40;
+        var sigW = CONTENT_W - 150;
+        var dateX = M + sigW + 24;
+        var dateW = CONTENT_W - sigW - 24;
         var signers = readSigners();
-        signers.forEach(function (s, i) {
-            var sx = M + i * (sigW + 18);
-            doc.setFont("helvetica", "bold");
-            doc.setFontSize(6.5);
-            color("setTextColor", NAVY);
-            doc.text(s.title.toUpperCase(), sx, y + 6);
-
-            var boxY = y + 9;
-            var boxH = 34;
-            color("setDrawColor", RULE);
-            doc.setLineWidth(0.6);
-            doc.rect(sx, boxY, sigW, boxH, "S");
-
+        ensure(signers.length * (SIG_H + 28) + 6);
+        y += 6;
+        signers.forEach(function (s) {
+            ensure(SIG_H + 28);
+            var lineY = y + SIG_H;
             var data = (document.querySelector('input[name="' + s.sigName + '"]') || {}).value;
             if (data) {
                 var p = doc.getImageProperties(data);
-                var scale = Math.min((sigW - 10) / p.width, (boxH - 6) / p.height);
-                var iw = p.width * scale;
-                var ih = p.height * scale;
-                doc.addImage(data, "PNG", sx + (sigW - iw) / 2, boxY + (boxH - ih) / 2, iw, ih);
+                var scale = Math.min((sigW - 10) / p.width, (SIG_H - 4) / p.height);
+                doc.addImage(data, "PNG", M + 4, lineY - 4 - p.height * scale, p.width * scale, p.height * scale, undefined, "FAST");
             }
             color("setDrawColor", NAVY);
-            doc.setLineWidth(0.6);
-            doc.line(sx + 4, boxY + boxH - 7, sx + sigW - 4, boxY + boxH - 7);
-
-            var dy = boxY + boxH + 4;
-            s.values.forEach(function (v, di) {
-                doc.setFont("helvetica", "normal");
-                doc.setFontSize(6);
-                color("setTextColor", GRAY);
-                doc.text((DETAIL_LABELS[di] || "").toUpperCase(), sx, dy + 6 + di * 9.5);
+            doc.setLineWidth(0.8);
+            doc.line(M, lineY, M + sigW, lineY);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(6.5);
+            color("setTextColor", NAVY);
+            var title = s.title.toUpperCase();
+            doc.text(title, M, lineY + 9);
+            var nameX = M + doc.getTextWidth(title) + 30;
+            // Name, then Date and Time where the form asks for them (Safety Lane has the name only)
+            if (s.values.length > 1) {
+                doc.line(dateX, lineY, dateX + dateW, lineY);
+                doc.text(s.values.length > 2 ? "DATE / TIME" : "DATE", dateX, lineY + 9);
                 doc.setFont("helvetica", "bold");
-                doc.setFontSize(8);
+                doc.setFontSize(9);
                 color("setTextColor", INK);
-                doc.text(v || "", sx + 52, dy + 6 + di * 9.5);
-            });
+                doc.text(s.values.slice(1).filter(Boolean).join("  ·  "), dateX + 2, lineY - 4);
+            }
+            if (s.values[0]) {
+                doc.setFont("helvetica", "normal");
+                doc.setFontSize(7.5);
+                color("setTextColor", INK);
+                doc.text(s.values[0], nameX, lineY + 9);
+            }
+            y = lineY + 24;
         });
-
-        // The signature details end well below y; the rest of SIG_H is spare room
-        y += SIG_H - 8;
 
         /* ---- OM/GM review: blank lines, signed by hand on the printed copy ----
            Sits at the bottom of the page, but slides down (into the footer margin) if the
@@ -498,17 +497,15 @@
             } else if (OM_LINE_MIN > lineY) {
                 lineY = OM_LINE_MIN;
             }
-            var dateW = 90;
-            var omSigW = CONTENT_W - dateW - 18;
             doc.setFont("helvetica", "bold");
             doc.setFontSize(6.5);
             color("setTextColor", NAVY);
-            doc.text("OM / GM SIGNATURE", M, lineY + 8);
-            doc.text("DATE", M + omSigW + 18, lineY + 8);
+            doc.text("OM / GM SIGNATURE", M, lineY + 9);
+            doc.text("DATE", dateX, lineY + 9);
             color("setDrawColor", NAVY);
-            doc.setLineWidth(0.6);
-            doc.line(M, lineY, M + omSigW, lineY);
-            doc.line(M + omSigW + 18, lineY, M + CONTENT_W, lineY);
+            doc.setLineWidth(0.8);
+            doc.line(M, lineY, M + sigW, lineY);
+            doc.line(dateX, lineY, dateX + dateW, lineY);
         }
 
         /* ---- Footer on every page ---- */

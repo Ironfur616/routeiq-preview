@@ -401,14 +401,15 @@
         if (y + 24 > PAGE_H - 40) { doc.addPage(); y = M; }
         var lineY = Math.max(y + 18, BOTTOM - 10);
         if (lineY > PAGE_H - 40) lineY = y + 18;
-        var dateW = 90, omW = CONTENT_W - dateW - 18;
+        // The same lines as every form's signatures: a long one to sign, a short one for the date
+        var omW = CONTENT_W - 150, dateX = M + omW + 24;
         font("bold", 6.5, NAVY);
-        doc.text("OM / GM SIGNATURE", M, lineY + 8);
-        doc.text("DATE", M + omW + 18, lineY + 8);
+        doc.text("OM / GM SIGNATURE", M, lineY + 9);
+        doc.text("DATE", dateX, lineY + 9);
         color("setDrawColor", NAVY);
-        doc.setLineWidth(0.6);
+        doc.setLineWidth(0.8);
         doc.line(M, lineY, M + omW, lineY);
-        doc.line(M + omW + 18, lineY, M + CONTENT_W, lineY);
+        doc.line(dateX, lineY, M + CONTENT_W, lineY);
 
         /* ---- Footer on every page ---- */
         var pages = doc.getNumberOfPages();

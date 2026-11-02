@@ -116,6 +116,9 @@ the detour. Re-importing a normal day (Replace GPS Trail) helps; these give cont
 
 ## Done
 
+- 2026-11-01: Every PDF's signatures now look like Employee Write-Up's: one signer to a row, the drawn
+  signature on a long line, the date (and time) on a short line beside it, title and printed name
+  below (observations, Safety Lane, Incident Report; the OM / GM lines match). Still signed on screen.
 - 2026-11-01: Employee Write-Up (Route Management → Employee Write-Up): the paper infraction /
   write-up as a form. Employee, date, route, infraction, warning type (verbal, written, final),
   description, course of action, optional employee comments (blank lines on the PDF when empty).

@@ -1498,10 +1498,6 @@ body.shell {
 
 /* Yellow tag entries get a soft wash across the whole card, on top of the status border,
    so they're easy to spot while scanning a long list */
-.mt-entry.mt-yellow-tag {
-    background-color: var(--yellow-bg);
-}
-
 .mt-entry.mt-status-notified {
     border-left-color: var(--sky-blue);
 }
@@ -1613,6 +1609,21 @@ body.shell {
     border: none;
     background-color: #BE185D;
     color: #FFFFFF;
+}
+
+/* A closed card: Yellow tag, Reported by driver and Boro / Twp contacted shrink to a dot of their
+   color, together at the front, so the list stays tidy; the open card shows the pills. The words
+   stay for screen readers (and the dot's title). */
+.mt-entry:not(.is-open) > .mt-entry-flags .mt-chip-dot {
+    order: -1;
+    flex: none;
+    align-self: center;
+    width: 0.875rem;
+    height: 0.875rem;
+    padding: 0;
+    overflow: hidden;
+    font-size: 0;
+    line-height: 0;
 }
 
 /* Earlier requests at the same address, inside the newest one's card */

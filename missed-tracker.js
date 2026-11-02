@@ -513,8 +513,15 @@
 
         // Flags worth seeing without opening the card
         var flags = el("div", "mt-chips mt-entry-flags");
-        if (isYellow) flags.appendChild(el("span", "mt-chip mt-chip-yellow-tag", "🏷 Yellow Tag"));
-        if (reportedByDriver(e)) flags.appendChild(el("span", "mt-chip mt-chip-by-driver", "Reported by driver"));
+        // Yellow tag, Reported by driver and Boro / Twp contacted are small dots of their color while the
+        // card is closed (styles.css), the full pill once it's open; the title names a dot
+        function dotChip(cls, text) {
+            var chip = el("span", "mt-chip mt-chip-dot " + cls, text);
+            chip.title = text.replace(/^\W+\s*/, "");
+            return chip;
+        }
+        if (isYellow) flags.appendChild(dotChip("mt-chip-yellow-tag", "🏷 Yellow Tag"));
+        if (reportedByDriver(e)) flags.appendChild(dotChip("mt-chip-by-driver", "Reported by driver"));
         if (e.status === "rca") {
             var rcaFlag = el("span", "mt-chip mt-chip-rca");
             rcaFlag.innerHTML = CONE_ICON;
@@ -529,7 +536,7 @@
             flags.appendChild(el("span", "mt-chip mt-chip-bulk",
                 (upcoming.length ? "Bulk pickup " : "Past bulk pickup ") + (shownBulk.pickupDate ? prettyDate(shownBulk.pickupDate) : "(no date)")));
         }
-        if (e.contactedBoro) flags.appendChild(el("span", "mt-chip mt-chip-boro", "⚑ Boro / Twp contacted"));
+        if (e.contactedBoro) flags.appendChild(dotChip("mt-chip-boro", "⚑ Boro / Twp contacted"));
         var times = counts[addressKey(e.address)];
         if (times > 1) flags.appendChild(el("span", "mt-chip mt-chip-repeat", times + " requests at this address"));
         // An earlier request here that still needs something, so it isn't missed under a newer one

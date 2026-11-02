@@ -125,6 +125,10 @@ the detour. Re-importing a normal day (Replace GPS Trail) helps; these give cont
       PDFs the app shows only the Route IQ logo since 2026-10-27 (home screen, PIN / sign-in screen).
 - [ ] **Shared data across tablets (Firestore).** On hold while only one tablet runs the app.
       Would let published maps, and later Service Requests and Route Sheets, sync to every tablet.
+      - [ ] **Home-screen widget** (asked 2026-11-01): live numbers on the tablet's home screen (open
+            service requests and the like). Android widgets need a Play Store-style app (a Trusted Web
+            Activity wrapper) that can read the data, so it waits for the data to live in Firestore.
+            App shortcuts (long-press the icon) were offered as a stopgap and declined.
 - [ ] **Google Drive sign-in is in Testing mode** in the Cloud project: anyone else who backs up or
       publishes to Drive must be added as a test user, or the app published.
 

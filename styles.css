@@ -1314,6 +1314,63 @@ body.shell {
     outline-offset: 0;
 }
 
+/* Dates: Month / Day / Year dropdowns in place of the calendar (date-select.js). The date input
+   itself stays, out of sight, holding the value. */
+.date-native {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    overflow: hidden;
+    clip-path: inset(50%);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.date-selects {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.date-selects select {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0.625rem 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background-color: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 400;
+}
+
+.emp-info .field .date-selects select {
+    width: auto;
+    padding: 0.625rem 0.5rem;
+}
+
+/* The year is the widest */
+.date-selects .date-year {
+    flex-grow: 1.3;
+}
+
+.date-selects select:focus {
+    border-color: var(--sky-blue);
+    outline: 3px solid var(--sky-blue);
+    outline-offset: 0;
+}
+
+/* A copy of another date (signature dates): reads as fixed, like the other copied fields */
+.date-selects select:disabled {
+    background-color: rgba(var(--navy-rgb), 0.06);
+    color: var(--ink);
+    opacity: 1;
+}
+
 /* Observation: the other role's sections, and fields that don't apply (Equipment Type off
    Commercial, Training Period for non-trainees), are hidden (observation.js) */
 .emp-info fieldset[hidden],

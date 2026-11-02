@@ -136,6 +136,8 @@ the detour. Re-importing a normal day (Replace GPS Trail) helps; these give cont
 
 ## Done
 
+- 2026-11-01: Dates everywhere are Month / Day / Year dropdowns (date-select.js) in place of the
+  calendar pop-up, including dates added by scripts (Incident Report vehicles, RCA evidence, Route Audit).
 - 2026-11-01: Observations are one form (Performance → Observation): L.O.B. (Residential default,
   Commercial) and Role (Driver, Helper, Driver Trainee, Helper Trainee) show only that role's sections;
   Commercial adds Equipment Type (now printed) and offers driver roles only; trainees add Training Period.

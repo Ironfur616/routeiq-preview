@@ -123,6 +123,8 @@ the detour. Re-importing a normal day (Replace GPS Trail) helps; these give cont
       (generate-pdf.js, rca.js, route-streets.js, map-live.js prints), the logo on PDFs
       (assets/icons/ew-logo-192.png), and "Earthwise Uniform" items on the observation forms. Outside
       PDFs the app shows only the Route IQ logo since 2026-10-27 (home screen, PIN / sign-in screen).
+- [ ] **Crew Out form** (Performance → Crew Out). A placeholder page (cone, "under development") since
+      2026-11-01; the user is working out what goes on the form and how it's laid out.
 - [ ] **Shared data across tablets (Firestore).** On hold while only one tablet runs the app.
       Would let published maps, and later Service Requests and Route Sheets, sync to every tablet.
       - [ ] **Home-screen widget** (asked 2026-11-01): live numbers on the tablet's home screen (open

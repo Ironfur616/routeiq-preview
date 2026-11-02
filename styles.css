@@ -1199,6 +1199,29 @@ body.shell {
     display: none;
 }
 
+/* A page still being built (Crew Out): a safety cone and a short note, centered */
+.under-construction {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    max-width: 30rem;
+    margin: 3rem auto;
+    padding: 2rem 1rem;
+    text-align: center;
+    color: var(--ink);
+}
+
+.under-construction h2 {
+    margin: 0;
+    color: var(--heading);
+}
+
+.under-construction p {
+    margin: 0;
+    font-size: 1.125rem;
+}
+
 .tab-empty {
     max-width: 30rem;
     margin: 0;

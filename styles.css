@@ -324,7 +324,7 @@ body {
     padding-left: 0.75rem;
 }
 
-/* A dropdown sitting with a section's links (Observations under Route Management) looks like
+/* A dropdown sitting with a section's links (Observations under Performance) looks like
    those links, plus its caret; the groups inside it keep the small green headings */
 .nav-section > .nav-subsection > h3 > .nav-subsection-title {
     min-height: 40px;

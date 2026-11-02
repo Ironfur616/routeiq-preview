@@ -134,6 +134,8 @@ the detour. Re-importing a normal day (Replace GPS Trail) helps; these give cont
 
 ## Done
 
+- 2026-11-01: Menu heading Route Management renamed Performance (Observations, RCA, Route Audit,
+  Employee Write-Up).
 - 2026-11-01: Service Requests: Reported by Driver box (stays ticked for the next entry), a
   "Reported by driver" chip, a Reported By filter, and a CSV column. KPI: request counts, trend, reasons,
   routes and repeat addresses are customer requests only; a new Reported by drivers card. Requests

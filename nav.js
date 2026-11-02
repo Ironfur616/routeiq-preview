@@ -39,7 +39,7 @@
             "</div>" +
             section("KPI",
                 '<ul class="nav-link-list">' + link("kpi-dashboard.html", "Dashboard") + "</ul>") +
-            section("Route Management",
+            section("Performance",
                 subsection("panel-observations", "Observations",
                     subsection("panel-residential", "Residential", [
                         link("resi-driver.html", "Residential Driver"),
@@ -164,7 +164,7 @@
     nav.appendChild(footer);
 })();
 
-// Collapsible subsections: Observations under Route Management, and Residential / Commercial
+// Collapsible subsections: Observations under Performance, and Residential / Commercial
 // inside it.
 // Each heading is a button (aria-expanded/aria-controls) toggling the
 // .is-open class on its panel; styles.css animates the height.

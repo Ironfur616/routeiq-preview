@@ -1371,6 +1371,100 @@ body.shell {
     opacity: 1;
 }
 
+/* Times: hh : mm, AM / PM and Now in one compact row (date-select.js) */
+.time-entry {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+}
+
+.emp-info .field .time-entry input,
+.time-entry input {
+    display: inline-block;
+    flex: none;
+    width: 3.25rem;
+    min-height: 44px;
+    padding: 0.5rem 0.25rem;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background-color: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: 1.125rem;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+
+.time-entry input:focus {
+    border-color: var(--sky-blue);
+    outline: 3px solid var(--sky-blue);
+    outline-offset: 0;
+}
+
+.time-sep {
+    color: var(--heading);
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+/* AM / PM: two halves of one switch */
+.time-ampm {
+    display: flex;
+    flex: none;
+    margin-left: 0.25rem;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.time-ampm button,
+.time-now {
+    min-width: 2.75rem;
+    min-height: 44px;
+    padding: 0 0.5rem;
+    border: 0;
+    background-color: var(--surface);
+    color: var(--heading);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.time-ampm button + button {
+    border-left: 1px solid var(--line);
+}
+
+.time-ampm button[aria-pressed="true"] {
+    background-color: var(--forest-green);
+    color: var(--on-accent);
+}
+
+.time-now {
+    flex: none;
+    margin-left: auto;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+}
+
+.time-ampm button:focus-visible,
+.time-now:focus-visible {
+    outline: 3px solid var(--sky-blue);
+    outline-offset: -3px;
+}
+
+/* A copy of another time (signature times): fixed, no Now */
+.time-entry input:disabled {
+    background-color: rgba(var(--navy-rgb), 0.06);
+}
+
+.time-ampm button:disabled {
+    cursor: default;
+}
+
+.time-entry:has(input:disabled) .time-now {
+    display: none;
+}
+
 /* Observation: the other role's sections, and fields that don't apply (Equipment Type off
    Commercial, Training Period for non-trainees), are hidden (observation.js) */
 .emp-info fieldset[hidden],

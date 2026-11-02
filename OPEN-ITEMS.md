@@ -131,6 +131,10 @@ the detour. Re-importing a normal day (Replace GPS Trail) helps; these give cont
             service requests and the like). Android widgets need a Play Store-style app (a Trusted Web
             Activity wrapper) that can read the data, so it waits for the data to live in Firestore.
             App shortcuts (long-press the icon) were offered as a stopgap and declined.
+      - [ ] **Notes reminder notifications** (asked 2026-11-02): a notification on the tablet when a
+            note's Remind on date comes, even with Route IQ closed. Today reminders only show in the
+            Notes list (red overdue, amber today). Needs the reminders in Firestore and a push sender
+            (a scheduled Cloud Function) on top of the notification permission and service worker.
 - [ ] **Google Drive sign-in is in Testing mode** in the Cloud project: anyone else who backs up or
       publishes to Drive must be added as a test user, or the app published.
 

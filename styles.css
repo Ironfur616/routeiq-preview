@@ -1607,11 +1607,12 @@ body.shell {
     color: var(--on-accent);
 }
 
-/* Reported by a driver (not a customer's call): filled navy, so the two are told apart at a glance */
+/* Reported by a driver (not a customer's call): filled pink, so the two are told apart at a glance.
+   A deep pink, so the white text stays easy to read on it */
 .mt-chip-by-driver {
     border: none;
-    background-color: var(--fill-navy);
-    color: var(--on-accent);
+    background-color: #BE185D;
+    color: #FFFFFF;
 }
 
 /* Earlier requests at the same address, inside the newest one's card */

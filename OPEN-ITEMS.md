@@ -3,7 +3,21 @@
 Things that still need deciding, testing in the field, or building. Newest notes at the end of
 each section. When an item is done, move it to **Done** at the bottom with the date.
 
-## Up next: third drive of M-1-2 (2026-10-26, in working order)
+## Up next: navigation test 7 (2026-11-01)
+
+Tests 4-6 found navigation's plan going wrong between blocks (fixed 2026-11-01, replayed against the
+recorded M-1-2-DEMO drive from the 11-01 backup: whole route, no false off-route, no breaks).
+Tests 4 and 5 were not an old trail: the tablet's M-1-2 held the 10-27 Lytx trail; the same plan
+faults showed. Drive M-1-2-DEMO again (no republish needed; Navigate re-reads the trail) and check:
+
+- [ ] Hazel from Taylor: no back-up; left onto Maple, left onto Bruce.
+- [ ] Lark: "Pull past Lark Street, then back to the left down Lark Street"; the banner says Back down
+      Lark with the distance to the red line; Pull forward only at the end or when pulling out.
+- [ ] Lawrence / Poplar / G Alley back-ups, and no false back-ups on Maple or Summerlea near the end.
+- [ ] Off route said within about 250-300 ft of leaving the route.
+- [ ] Hand-named street labels look like the map's own street names.
+
+## Earlier: third drive of M-1-2 (2026-10-26, in working order)
 
 The GPS trail used for M-1-2 was a construction-detour day, so parts of the driving order follow
 the detour. Re-importing a normal day (Replace GPS Trail) helps; these give control beyond that.
@@ -116,6 +130,14 @@ the detour. Re-importing a normal day (Replace GPS Trail) helps; these give cont
 
 ## Done
 
+- 2026-11-01: Navigation fixes from tests 4-6. Between blocks that don't touch, the way the trail
+  really drove (downloaded streets that aren't highlighted count; a straight line where the trail went
+  straight and no street is loaded), not the shortest highlighted way (Woodland/Allison detours, Hazel
+  and Maple false back-ups). A block's place in the order is when the truck set off along it (Lawrence
+  nosed onto early). Back-up setups read from the trail (Lark: pull past, back left). Blue ending at
+  red is backed to the red line; while backing the banner says Back down X and Pull forward waits for
+  the end. Off route after 6 s or 60 m off (was 12 s). Navigate re-reads the trail with the latest
+  rules each start. Hand-named street labels lettered like the map's own.
 - 2026-11-01: Every PDF's signatures now look like Employee Write-Up's: one signer to a row, the drawn
   signature on a long line, the date (and time) on a short line beside it, title and printed name
   below (observations, Safety Lane, Incident Report; the OM / GM lines match). Still signed on screen.

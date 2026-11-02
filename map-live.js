@@ -733,7 +733,7 @@
             passes.forEach(function (ps) { if (!main || ps.w > main.w) main = ps; });
             var nb = Object.assign({}, lines[sh.id]);
             if (dir) nb.d = dir; else delete nb.d;
-            if (dir && main) nb.t = Math.round(main.start); else delete nb.t;
+            if (dir && main) nb.t = Math.round(setOff(main.votes, dir, sh.len) || main.start); else delete nb.t;
             // In and back out in one visit (a turnaround, partway or at the far end): ob is the way
             // in, reach how far in it went (left out when it's the whole block)
             delete nb.ob;
@@ -812,6 +812,25 @@
             delete nb.tb;
             setLine(draft, id, nb);
         });
+    }
+
+    /* When a pass along a block really got going: the last time it was near the end it starts from
+       before it made it halfway along. A pass begins at its first point, and a truck that noses
+       onto a block, waits at the corner and drives it a minute later (one pass: the points are
+       never two minutes apart) was put in the order too soon (M-1-2's Lawrence, 2026-11-01: nosed
+       on at 36:15, driven at 37:32, so it came before the Poplar back-up done in between). For a
+       block driven one way only; null when the pass never gets halfway. */
+    function setOff(votes, dir, len) {
+        if (dir !== 1 && dir !== -1) return null;
+        var near = Math.min(len / 3, 40), last = null;
+        for (var i = 0; i < votes.length; i++) {
+            var v = votes[i];
+            if (v.sign !== dir) continue;
+            var gone = dir > 0 ? v.along : len - v.along;
+            if (gone > len / 2) return last != null ? last : v.t;
+            if (gone <= near) last = v.t;
+        }
+        return null;
     }
 
     // A visit that goes one way and then mostly the other: the way in (1 or -1), else 0
@@ -3415,7 +3434,11 @@
        Follow Me keeps the truck centered until the map is moved by hand. */
 
     var FT_PER_M = 3.28084;
-    var ON_ROUTE_M = 35, OFF_ROUTE_M = 70, OFF_ROUTE_S = 12;
+    // Off the route: no route street within ON_ROUTE_M (or the fix's accuracy, up to ON_ROUTE_MAX_M)
+    // for OFF_ROUTE_S seconds, or for OFF_ROUTE_GO_M driven, whichever comes first (well under
+    // 500 ft at any speed; it took 12 s and 35-60 m before, too long, 2026-11-01)
+    var ON_ROUTE_M = 30, ON_ROUTE_MAX_M = 45, OFF_ROUTE_S = 6, OFF_ROUTE_GO_M = 60;
+    var BACK_END_M = 10; // backing down a street: what comes next is said this close to its end
     var SAY_AHEAD_M = 150, SAY_NOW_M = 40, SHOW_BEFORE_SAY_MS = 2000;
     var VIA_MAX_M = 600;  // how far to drive along highlighted streets between blocks that don't touch
     var LOOK_AHEAD = 25, SKIP_S = 10, SHORT_SKIP_M = 100, AHEAD_DRIVEN_M = 30, WRONG_WAY_DEG = 120;
@@ -3478,7 +3501,7 @@
             case "uturn": return step.sameStreet ? "Turn around on " + name : "Turn around onto " + name;
             case "backup":
                 if (step.setup) return "Turn " + step.setup + " onto " + name + ", then back down " + name;
-                if (step.backSide) return "Back to the " + step.backSide + " down " + name;
+                if (step.backSide) return (step.passFirst ? "Pull past " + name + ", then back" : "Back") + " to the " + step.backSide + " down " + name;
                 return step.sameStreet ? "Back up on " + name : "Back up onto " + name;
             case "backin":
                 if (step.backSide) return (step.passFirst ? "Pull past " + name + ", then back" : "Back") + " to the " + step.backSide + " down " + name;
@@ -3489,8 +3512,10 @@
         }
     }
 
-    // The driving order: legs (one block each, turned the way it was driven) and steps (runs of legs)
-    function buildPlan(draft) {
+    // The driving order: legs (one block each, turned the way it was driven) and steps (runs of legs).
+    // streets: the downloaded streets (ed.blocks), when loaded, so the way between two blocks that
+    // don't touch can use a street that isn't highlighted (driven, but nothing collected there)
+    function buildPlan(draft, streets) {
         var lines = routeLines(draft);
         var skip = draft.skip || {};
         var ids = Object.keys(lines).filter(function (id) {
@@ -3501,23 +3526,64 @@
         var xy = localXY(lines[ids[0]].g[0][0]);
 
         // Every highlighted block as a two-way street between its end points, to drive between
-        // blocks that don't touch along route streets (not just the ordered ones)
-        var adj = {};
-        Object.keys(lines).forEach(function (id) {
-            if (!passable(lines[id])) return;
-            var g = lines[id].g, a = nodeKey(g[0]), z = nodeKey(g[g.length - 1]);
-            var len = lengths(g.map(xy));
-            var sh = { id: id, len: len[len.length - 1] };
+        // blocks that don't touch along route streets (not just the ordered ones), and the
+        // downloaded streets that aren't highlighted (never one marked red)
+        var adj = {}, routeAdj = {}, others = {};
+        function addEdge(id, g, street) {
+            var a = nodeKey(g[0]), z = nodeKey(g[g.length - 1]);
+            var G = g.map(xy), len = lengths(G);
+            var sh = { id: id, len: len[len.length - 1], G: G, street: street };
             (adj[a] = adj[a] || []).push({ to: z, sh: sh, sign: 1 });
             (adj[z] = adj[z] || []).push({ to: a, sh: sh, sign: -1 });
+            if (street) return;
+            (routeAdj[a] = routeAdj[a] || []).push({ to: z, sh: sh, sign: 1 });
+            (routeAdj[z] = routeAdj[z] || []).push({ to: a, sh: sh, sign: -1 });
+        }
+        Object.keys(lines).forEach(function (id) {
+            if (passable(lines[id])) addEdge(id, lines[id].g, false);
         });
+        (streets || []).forEach(function (s) {
+            if (draft.blocks[s.id] || s.g.length < 2) return;
+            others[s.id] = { n: s.n || "", c: "", g: s.g };
+            addEdge(s.id, s.g, true);
+        });
+        function lineOf(id) {
+            return lines[id] || others[id];
+        }
 
-        var legs = [], prevEnd = null, prevEndLL = null;
+        // The recorded trail, to see which way the truck really went between two blocks
+        var trail = draft.trail || [], TP = trail.map(xy);
+        // Whether the trail drove along a line (not just across its ends) between two times
+        var VISIT_M = 15;
+        function visited(sh, t0, t1) {
+            var key = sh.id + "@" + t0 + "-" + t1;
+            if (visitCache[key] != null) return visitCache[key];
+            var G = sh.G, edge = Math.min(END_M, sh.len / 3), hit = false;
+            for (var i = 0; i < trail.length && !hit; i++) {
+                if (trail[i][3] < t0) continue;
+                if (trail[i][3] > t1) break;
+                var p = TP[i], run = 0;
+                for (var j = 1; j < G.length; j++) {
+                    var ax = G[j - 1][0], ay = G[j - 1][1], dx = G[j][0] - ax, dy = G[j][1] - ay, l2 = dx * dx + dy * dy;
+                    var f = l2 ? Math.max(0, Math.min(1, ((p[0] - ax) * dx + (p[1] - ay) * dy) / l2)) : 0;
+                    var along = run + f * Math.sqrt(l2);
+                    if (Math.hypot(ax + f * dx - p[0], ay + f * dy - p[1]) <= VISIT_M && along >= edge && along <= sh.len - edge) { hit = true; break; }
+                    run += Math.sqrt(l2);
+                }
+            }
+            visitCache[key] = hit;
+            return hit;
+        }
+        var visitCache = {};
+
+        var legs = [], prevEnd = null, prevEndLL = null, prevId = null, clock = null;
         function addLeg(id, g, via) {
-            var G = g.map(xy), cum = lengths(G);
-            legs.push({ id: id, n: lines[id].n || "", c: lines[id].c, note: lines[id].note || "", g: g, G: G, cum: cum, len: cum[cum.length - 1], via: !!via });
+            var G = g.map(xy), cum = lengths(G), line = lineOf(id);
+            legs.push({ id: id, n: line.n || "", c: line.c, note: line.note || "", g: g, G: G, cum: cum, len: cum[cum.length - 1], via: !!via,
+                t: via ? null : line.t });
             prevEnd = G[G.length - 1];
             prevEndLL = g[g.length - 1];
+            prevId = id;
         }
         // A dead end: nothing else passable on the route meets that end, and it really ends there
         // (a drawn line, the street data says so, or it meets a red "Not passable" street)
@@ -3527,21 +3593,118 @@
             if (!passable(lines[id])) redEnds[nodeKey(g[0])] = redEnds[nodeKey(g[g.length - 1])] = true;
         });
         function deadEnd(pt) {
-            var key = nodeKey(pt), here = adj[key] || [];
+            var key = nodeKey(pt), here = routeAdj[key] || [];
             if (here.length !== 1) return false;
             var id = here[0].sh.id, line = lines[id], g = line.g;
             if (id.indexOf("s:") === 0 || redEnds[key]) return true;
             return !!(line.de && (((line.de & 1) && nodeKey(g[0]) === key) || ((line.de & 2) && nodeKey(g[g.length - 1]) === key)));
         }
-        // Not touching where the last leg ended: go there along highlighted streets when there's a short way
-        function goTo(g) {
+        /* Not touching where the last leg ended: go there the way the truck went. The cheapest way
+           along the streets, where a street the trail drove between leaving the last block and
+           starting this one costs a quarter of its length, one it didn't costs double (a street
+           that isn't highlighted half again more): two ways of nearly the same length are told
+           apart by what the truck really did (M-1-2's Hazel, 2026-11-01: back down Hazel was 14 m
+           shorter than the Maple and Bruce it drove, and read as a back-up). Without a trail, the
+           shortest way. */
+        var STRAIGHT_M = 25;
+        function goTo(g, until, name) {
             if (!prevEndLL || nodeKey(prevEndLL) === nodeKey(g[0])) return;
-            var path = shortestPath(adj, nodeKey(prevEndLL), nodeKey(g[0]), VIA_MAX_M);
-            if (path) path.forEach(function (e) {
-                var vg = lines[e.sh.id].g.slice();
+            var from = nodeKey(prevEndLL), to = nodeKey(g[0]), lastId = prevId;
+            var t0 = null, t1 = until != null ? until + 5 : null;
+            if (trail.length && clock != null && t1 != null) {
+                // From when the truck got to where the last leg ends
+                var end = prevEnd;
+                for (var i = 0; i < trail.length; i++) {
+                    if (trail[i][3] < clock) continue;
+                    if (trail[i][3] > t1) break;
+                    if (Math.hypot(TP[i][0] - end[0], TP[i][1] - end[1]) <= 20) { t0 = trail[i][3]; break; }
+                }
+                if (t0 == null) t0 = clock;
+            }
+            function cost(e) {
+                var c = e.sh.len * (e.sh.street ? 1.5 : 1);
+                if (t0 != null) c *= visited(e.sh, t0, t1) ? 0.25 : 2;
+                return c;
+            }
+            // Cheapest first, never longer than VIA_MAX_M on the ground
+            var best = {}, prev = {}, open = [from], done = {};
+            best[from] = { c: 0, m: 0 };
+            while (open.length) {
+                var bi = 0;
+                for (var k = 1; k < open.length; k++) if (best[open[k]].c < best[open[bi]].c) bi = k;
+                var u = open.splice(bi, 1)[0];
+                if (u === to) break;
+                done[u] = true;
+                (adj[u] || []).forEach(function (e) {
+                    if (done[e.to]) return;
+                    var m = best[u].m + e.sh.len, c = best[u].c + cost(e);
+                    if (m > VIA_MAX_M) return;
+                    if (!best[e.to]) open.push(e.to);
+                    if (!best[e.to] || c < best[e.to].c) {
+                        best[e.to] = { c: c, m: m };
+                        prev[e.to] = { from: u, e: e };
+                    }
+                });
+            }
+            var path = [];
+            if (best[to]) for (var n = to; n !== from; n = prev[n].from) path.unshift(prev[n].e);
+            // No way, a long way round, or straight back down the block just driven, when the trail
+            // shows the truck went straight across along a street nothing here has (the downloaded
+            // streets aren't loaded, or it's missing from them): a straight line between the two,
+            // under the next block's name
+            var direct = Math.hypot(xy(g[0])[0] - prevEnd[0], xy(g[0])[1] - prevEnd[1]);
+            var awkward = !best[to] || best[to].m > 1.5 * direct + 60 || (path.length && path[0].sh.id === lastId);
+            if (awkward && t0 != null && direct >= 60 && direct <= VIA_MAX_M && straightBetween(prevEnd, xy(g[0]), t0, t1)) {
+                var cid = "c:" + legs.length;
+                others[cid] = { n: inLineName(prevEndLL, g[0]) || name || "", c: "", g: [prevEndLL, g[0]] };
+                addLeg(cid, [prevEndLL, g[0]], true);
+                return;
+            }
+            path.forEach(function (e) {
+                var vg = lineOf(e.sh.id).g.slice();
                 if (e.sign < 0) vg.reverse();
                 addLeg(e.sh.id, vg, true);
             });
+        }
+        // The name of a route street meeting either end of a straight line from a to b and running
+        // in line with it (the street the line stands in for: Jefferson, between Woodland and Maple)
+        function inLineName(a, b) {
+            var A = xy(a), B = xy(b), deg = Math.atan2(B[0] - A[0], B[1] - A[1]) * 180 / Math.PI, found = "";
+            Object.keys(lines).forEach(function (id) {
+                var ln = lines[id], g = ln.g;
+                if (found || !ln.n || !passable(ln)) return;
+                [[g[0], g[1]], [g[g.length - 1], g[g.length - 2]]].forEach(function (end) {
+                    if (found || !end[1] || (nodeKey(end[0]) !== nodeKey(a) && nodeKey(end[0]) !== nodeKey(b))) return;
+                    var P = xy(end[0]), Q = xy(end[1]);
+                    var off = angleApart(Math.atan2(Q[0] - P[0], Q[1] - P[1]) * 180 / Math.PI, deg);
+                    if (off <= 25 || off >= 155) found = ln.n;
+                });
+            });
+            return found;
+        }
+        // The trail from t0 to where it reaches b (by t1) stays within STRAIGHT_M of the line from a to b
+        function straightBetween(a, b, t0, t1) {
+            var seg = { G: [a, b], cum: [0, Math.hypot(b[0] - a[0], b[1] - a[1])] };
+            for (var i = 0; i < trail.length; i++) {
+                if (trail[i][3] < t0) continue;
+                if (trail[i][3] > t1) break;
+                if (onLeg(seg, TP[i]).d > STRAIGHT_M) return false;
+                if (Math.hypot(TP[i][0] - b[0], TP[i][1] - b[1]) <= 15) return true;
+            }
+            return false;
+        }
+        // A block just driven on the way here, the same way, isn't driven again (the trail's order
+        // can put a block a few seconds after the one beyond it)
+        function alreadyDriven(id, g) {
+            for (var i = legs.length - 1; i >= 0 && i >= legs.length - 6; i--) {
+                var leg = legs[i];
+                if (leg.id === id && leg.via && nodeKey(leg.g[0]) === nodeKey(g[0])) {
+                    leg.via = false;
+                    leg.t = lines[id].t;
+                    return true;
+                }
+            }
+            return false;
         }
         // A line cut off m meters from its start
         function cutAt(g, m) {
@@ -3559,10 +3722,16 @@
         var open = [];
         function comeBack(o) {
             var back = o.go.slice().reverse();
-            goTo(back);
+            goTo(back, o.tb, lines[o.id].n);
+            if (o.tb != null) clock = o.tb;
             addLeg(o.id, back, true);
             // Only the innermost one turns around; an outer one is just driven back along
             if (o.turns) legs[legs.length - 1].obKey = "ob:" + o.id;
+        }
+        // Every point of line a within 8 m of line b
+        function liesAlong(a, b) {
+            var B = b.map(xy), cum = lengths(B);
+            return a.every(function (pt) { return onLeg({ G: B, cum: cum }, xy(pt)).d <= 8; });
         }
         function closeBefore(t) {
             while (open.length && (t == null || t >= open[open.length - 1].tb)) comeBack(open.pop());
@@ -3570,13 +3739,19 @@
         ids.forEach(function (id) {
             var b = lines[id], g = b.g.slice(), dir = directionOf(b);
             closeBefore(b.t);
+            // A drawn line lying along the street being backed down and pulled out of is part of
+            // that back-up, not a stop of its own (M-1-2's green line at the end of blue Poplar)
+            if (open.length && id.indexOf("s:") === 0 && liesAlong(g, lines[open[open.length - 1].id].g)) return;
             // Something driven inside an out-and-back: that one doesn't turn around itself
             if (open.length) open[open.length - 1].turns = false;
             if (b.ob && passable(b)) {
-                // In and back out the same way: two legs, reversing where the truck turned
+                // In and back out the same way: two legs, reversing where the truck turned. A blue
+                // street that ends at red is backed all the way to the red line, however far the
+                // recorded drive went (M-1-2's Lark)
                 var go = b.ob < 0 ? g.reverse() : g;
-                if (b.reach) go = cutAt(go, b.reach);
-                goTo(go);
+                if (b.reach && !(b.c === "b" && redEnds[nodeKey(go[go.length - 1])])) go = cutAt(go, b.reach);
+                goTo(go, b.t, b.n);
+                clock = b.t;
                 addLeg(id, go, false);
                 var o = { id: id, go: go, tb: b.tb, turns: true };
                 if (b.tb != null) open.push(o);
@@ -3589,7 +3764,12 @@
                 var s = xy(g[0]), e = xy(g[g.length - 1]);
                 if (Math.hypot(e[0] - prevEnd[0], e[1] - prevEnd[1]) < Math.hypot(s[0] - prevEnd[0], s[1] - prevEnd[1])) g.reverse();
             }
-            goTo(g);
+            if (alreadyDriven(id, g)) {
+                clock = b.t;
+                return;
+            }
+            goTo(g, b.t, b.n);
+            clock = b.t;
             addLeg(id, g, false);
             // Driven both ways into a dead end: in, then back out the same way
             if (dir === 2 && deadEnd(g[g.length - 1]) && !deadEnd(g[0])) addLeg(id, g.slice().reverse(), true);
@@ -3608,6 +3788,28 @@
                 if (angleApart(b, away) > 120) found = b;
             });
             return found;
+        }
+        /* How the truck set up to back into a street from a corner: "past" (it pulled on past the
+           corner on the street it was on, then backed in) or "turn" (it turned onto the street's
+           far side across the corner, then backed straight across). From the trail just before it
+           backed in: where it was near the corner, not on the way in and not in the street itself.
+           Without a trail (a map from the library), a turn, as before. */
+        function setupOf(leg, facing, intoDeg) {
+            var C = leg.G[0], how = null;
+            if (trail.length && leg.t != null) {
+                for (var i = 0; i < trail.length; i++) {
+                    var t = trail[i][3];
+                    if (t < leg.t - 90) continue;
+                    if (t > leg.t + 5) break;
+                    var dx = TP[i][0] - C[0], dy = TP[i][1] - C[1], d = Math.hypot(dx, dy);
+                    if (d < 4 || d > 40) continue;
+                    var at = Math.atan2(dx, dy) * 180 / Math.PI;
+                    if (angleApart(at, intoDeg) <= 45 || angleApart(at, facing + 180) <= 45) continue;
+                    how = angleApart(at, intoDeg + 180) <= 45 ? "turn" : "past";
+                }
+                if (how) return how;
+            }
+            return "turn";
         }
         // Into a dead end and straight back out the same way: the truck backs in and pulls out
         // forward, so backing in is its own step at the mouth (unless the end is a turnaround)
@@ -3653,13 +3855,22 @@
             else if (gap < 60 && blueOut) turn = "pullout";
             else if (gap < 60 && blueIn) turn = "backup";
             var step = { first: i, name: leg.n, turn: gap >= 60 ? "goto" : turn, sameStreet: same, side: side, at: at, blue: blueIn || blueOut };
-            // Backing into a different street: how the driver sets it up
-            if (step.turn === "backup" && !same) {
+            // Backing into a different street, or around a corner into the same one (G Alley's
+            // bend): how the driver sets it up
+            if (step.turn === "backup" && (!same || /left|right/i.test(turnBetween(bearingOf(prev.G, true), bearingOf(leg.G, false))))) {
                 var facing = bearingOf(prev.G, true), intoDeg = bearingOf(leg.G, false);
                 if (last.turn === "pullfwd" || last.turn === "pullout") {
                     // Just pulled forward out of one stretch: back into the next to one side
                     var sideTurn = turnBetween(facing, intoDeg);
                     if (/left|right/i.test(sideTurn)) step.backSide = /Left|left/.test(sideTurn) ? "left" : "right";
+                } else if (setupOf(leg, facing, intoDeg) === "past") {
+                    // Pulled past the corner on the street it was on, then backed in (M-1-2's Lark at
+                    // Glenn: "pull past Lark, back down it on the left")
+                    var sidePast = turnBetween(facing, intoDeg);
+                    if (/left|right/i.test(sidePast)) {
+                        step.backSide = /Left|left/.test(sidePast) ? "left" : "right";
+                        step.passFirst = true;
+                    }
                 } else {
                     // The street goes on across the corner: turn onto it, then back down this side
                     var across = continuation(leg.g[0], leg.n, leg.id, intoDeg);
@@ -3682,6 +3893,17 @@
             last.next = steps.length - 1;
         });
         return { legs: legs, steps: steps, xy: xy };
+    }
+
+    // The plan to navigate by: the map's trail read again with the latest rules first (on a copy, so
+    // the published map is untouched), so a map published before a fix still gets it
+    function planFor(draft, streets) {
+        var use = draft;
+        if ((draft.trail || []).length) {
+            use = JSON.parse(JSON.stringify(draft));
+            computeDirections(use);
+        }
+        return buildPlan(use, streets);
     }
 
     // Distance from a point to a leg, how far along it the nearest spot is, and its direction there
@@ -3886,7 +4108,7 @@
             setBanner(TURN_ICONS.none, "Showing where you are", "Turn-by-turn needs this map's driving order: Replace GPS Trail, then publish again.");
             return;
         }
-        var legs = nav.plan.legs, steps = nav.plan.steps, near = Math.max(ON_ROUTE_M, Math.min(accuracy, 60));
+        var legs = nav.plan.legs, steps = nav.plan.steps, near = Math.max(ON_ROUTE_M, Math.min(accuracy, ON_ROUTE_MAX_M));
         var heading = nav.heading, best, i;
         if (!nav.started) {
             best = matchLeg(legs, p, near, heading, 0, legs.length - 1);
@@ -3919,12 +4141,12 @@
         }
         if (!best) {
             if (nav.done) return; // past the end: it stays at "End of route"
-            if (!nav.offSince) nav.offSince = now;
+            if (!nav.offSince) { nav.offSince = now; nav.offFrom = p; }
             if (!nav.started) {
                 var routeStreet = nearestRouteStreet(p);
                 var where = routeStreet ? streetName(routeStreet.n) + ", " + distText(routeStreet.d) : "";
                 setBanner(TURN_ICONS.goto, "Head to the route", where ? "Nearest route street: " + where : "");
-            } else if (now - nav.offSince > OFF_ROUTE_S * 1000) {
+            } else if (now - nav.offSince > OFF_ROUTE_S * 1000 || Math.hypot(p[0] - nav.offFrom[0], p[1] - nav.offFrom[1]) >= OFF_ROUTE_GO_M) {
                 // Back to where it left off, keeping the turn it was working toward
                 var was = legs[nav.idx], wasStep = steps[was.step];
                 var then = wasStep.next != null ? "Then " + (TURN_ICONS[steps[wasStep.next].turn] || TURN_ICONS.straight) + "  " + stepText(steps[wasStep.next]) : "";
@@ -3975,6 +4197,27 @@
         var backup = next.turn === "backup" || next.turn === "backin";
         var nextNote = legs[next.first].note;
         var note = nextNote && (toTurn <= NOTE_AHEAD_M || !leg.note) ? nextNote : leg.note;
+        // Just started pulling forward out of a street it backed down: said now, when it happens
+        if ((step.turn === "pullfwd" || step.turn === "pullout") && nav.said !== leg.step + "now" && nav.pulled !== leg.step) {
+            nav.pulled = leg.step;
+            speak(stepText(step) + ".");
+        }
+        // Backing down a street: the banner says so, with how far is left, until the end of it. What
+        // comes after (pull forward) waits until the truck gets there or starts pulling out; it was
+        // shown and said as soon as the back-up began (M-1-2's Lark, 2026-11-01)
+        var backing = step.turn === "backup" || step.turn === "backin";
+        if (backing) {
+            setBanner(TURN_ICONS.backup, "Back down " + streetName(leg.n), "To the end, then " + text.charAt(0).toLowerCase() + text.slice(1), false,
+                { dist: distText(toTurn), then: "", turnAt: true, backup: true, note: leg.note, flag: leg.c === "g" ? NO_COLLECTION_FLAG : "" });
+            showTurn(null);
+            showTurnArrow(null);
+            if (toTurn <= BACK_END_M && nav.said !== step.next + "now" && nav.pulled !== step.next) {
+                speak(said + ".");
+                nav.said = step.next + "now";
+                nav.pulled = step.next;
+            }
+            return;
+        }
         setBanner(icon, text, "Now on " + streetName(leg.n), false, { dist: distText(toTurn), then: then, turnAt: true, backup: backup, note: note,
             soon: quick, flag: leg.c === "g" ? NO_COLLECTION_FLAG : "" });
         showTurn(null);
@@ -4040,10 +4283,22 @@
         if (routeLayer) { map.removeLayer(routeLayer); routeLayer = null; }
         routeBar.hidden = true;
         nav = {
-            wasEditing: ed.editing, plan: buildPlan(ed.draft), idx: 0, follow: true,
+            wasEditing: ed.editing, plan: planFor(ed.draft, ed.blocks), idx: 0, follow: true,
             xy: null, me: null, ring: null, watch: null, wake: null, said: null, started: false
         };
         nav.xy = nav.plan ? nav.plan.xy : localXY(map.getCenter().lat);
+        // The downloaded streets let the plan use a street that isn't highlighted between blocks
+        // (from the tablet's copy; downloaded if it has none). Ready before the first fix, as a rule.
+        if (!ed.blocks) {
+            var navNow = nav;
+            loadStreets().then(function () {
+                if (nav !== navNow || nav.started || !ed || !ed.blocks) return;
+                var better = planFor(ed.draft, ed.blocks);
+                if (!better) return;
+                nav.plan = better;
+                nav.xy = better.xy;
+            });
+        }
         ed.editing = false;
         ed.action = null;
         editTools.hidden = viewTools.hidden = true;
@@ -4398,13 +4653,14 @@
                 ctx.save();
                 ctx.translate(q[0], q[1]);
                 ctx.rotate(label.deg * Math.PI / 180);
-                ctx.font = "bold 13px Helvetica, Arial, sans-serif";
+                // Lettered like the tiles' own street names, as on screen
+                ctx.font = "11px \"Noto Sans\", \"DejaVu Sans\", Roboto, Arial, sans-serif";
                 ctx.textAlign = "center";
                 ctx.textBaseline = "middle";
-                ctx.lineWidth = 4;
-                ctx.strokeStyle = "#ffffff";
+                ctx.lineWidth = 2.5;
+                ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
                 ctx.strokeText(label.text, 0, 0);
-                ctx.fillStyle = "#1a1a1a";
+                ctx.fillStyle = "#222222";
                 ctx.fillText(label.text, 0, 0);
                 ctx.restore();
             });

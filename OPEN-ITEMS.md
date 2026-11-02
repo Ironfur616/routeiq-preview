@@ -140,6 +140,8 @@ the detour. Re-importing a normal day (Replace GPS Trail) helps; these give cont
 
 ## Done
 
+- 2026-11-02: A red dot on the menu button (while the menu is closed) and next to Notes in the
+  menu when a note's reminder is today or overdue; clears when it's marked Done.
 - 2026-11-01: New menu section Field Notes (after Safety): Crew Out moved there, and Notes, the route
   manager's notepad: notes with an optional Remind on date (overdue red, today amber, soonest first),
   Done list, search, saves as you type; kept on the tablet (fleetMgrNotes) and in backups.

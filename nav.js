@@ -128,6 +128,47 @@
     }
 })();
 
+// A red dot on the Notes link, and on the hamburger while the menu is closed, when a note's
+// Remind on date is today or has passed (and it isn't done). Notes are written in another tab,
+// so this rechecks when they change, when the app comes back into view, and each minute (for midnight).
+(function () {
+    "use strict";
+
+    var toggle = document.getElementById("nav-toggle");
+    var link = document.querySelector('#site-nav a[href="notes.html"]');
+    if (!toggle || !link) {
+        return;
+    }
+
+    function today() {
+        var d = new Date();
+        return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
+
+    function dueCount() {
+        try {
+            var notes = JSON.parse(localStorage.getItem("fleetMgrNotes") || "[]");
+            var t = today();
+            return Array.isArray(notes) ? notes.filter(function (n) { return n && !n.done && n.due && n.due <= t; }).length : 0;
+        } catch (e) {
+            return 0;
+        }
+    }
+
+    function update() {
+        var due = dueCount();
+        link.classList.toggle("has-due", due > 0);
+        link.title = due ? due + (due === 1 ? " note" : " notes") + " due" : "";
+        toggle.classList.toggle("has-due", due > 0);
+        toggle.setAttribute("aria-label", due ? "Open menu (" + due + (due === 1 ? " note" : " notes") + " due)" : "Open menu");
+    }
+
+    window.addEventListener("storage", function (e) { if (e.key === "fleetMgrNotes" || e.key === null) update(); });
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) update(); });
+    setInterval(update, 60000);
+    update();
+})();
+
 // Saved PDFs: an icon button pinned to the bottom right of the menu. What it opens (the
 // in-app list of PDFs the app has created) lives in saved-pdfs.js.
 (function () {

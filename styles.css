@@ -194,6 +194,35 @@ body {
     top: 7px;
 }
 
+/* A note is due (nav.js): a red dot on the hamburger's top right while the menu is closed,
+   and after the Notes link in the menu */
+.nav-toggle {
+    position: relative;
+}
+
+.nav-toggle.has-due[aria-expanded="false"]::after {
+    content: "";
+    position: absolute;
+    top: 5px;
+    right: 3px;
+    width: 13px;
+    height: 13px;
+    border: 2px solid var(--surface);
+    border-radius: 50%;
+    background-color: var(--danger-fill);
+}
+
+.nav-link-list a.has-due::after {
+    content: "";
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-left: 0.5rem;
+    border-radius: 50%;
+    background-color: var(--danger-fill);
+    vertical-align: middle;
+}
+
 /* Bars morph into an X while the drawer is open */
 .nav-toggle[aria-expanded="true"] .nav-toggle-bars {
     background-color: transparent;

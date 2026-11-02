@@ -48,7 +48,8 @@
         ["fleetMgrRCA", "RCA cases"],
         ["fleetMgrServiceCustomers", "Backdoor Service customers"],
         ["fleetMgrServiceLog", "Service log entries"],
-        ["fleetMgrRouteStreets", "Routes (Route Sheets)"]
+        ["fleetMgrRouteStreets", "Routes (Route Sheets)"],
+        ["fleetMgrNotes", "Notes"]
     ];
 
     function el(tag, className, text) {

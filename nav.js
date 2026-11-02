@@ -36,7 +36,6 @@
                     link("rca.html", "Root Cause Assessment (RCA)") +
                     link("route-audit.html", "Route Audit") +
                     link("employee-writeup.html", "Employee Write-Up") +
-                    link("crew-out.html", "Crew Out") +
                 "</ul>") +
             section("Services",
                 '<ul class="nav-link-list">' +
@@ -54,6 +53,12 @@
                 '<ul class="nav-link-list">' +
                     link("safety-lane-ck.html", "Safety Lane") +
                     link("incident-report.html", "Incident Report") +
+                "</ul>") +
+            // The route manager's own notes from the field (2026-11-01)
+            section("Field Notes",
+                '<ul class="nav-link-list">' +
+                    link("crew-out.html", "Crew Out") +
+                    link("notes.html", "Notes") +
                 "</ul>") +
         "</nav>" +
         '<div class="nav-scrim" id="nav-scrim"></div>';

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en" data-no-draft>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
+    <script src="theme.js"></script>
+    <script>
+        (function () {
+            try {
+                if (sessionStorage.getItem("fleetMgrUnlocked") !== "yes") {
+                    document.documentElement.classList.add("pin-locked");
+                }
+            } catch (e) {
+                document.documentElement.classList.add("pin-locked");
+            }
+        })();
+    </script>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+    <meta name="theme-color" content="#046635">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Route IQ">
+    <title>Notes · Route IQ</title>
+</head>
+
+<body>
+    <!-- The route manager's notepad (Field Notes → Notes): reminders and anything else to keep.
+         Kept on this tablet (fleetMgrNotes, in backups); notes.js runs it. -->
+    <section class="emp-info-section mt-section">
+        <div class="form-actions">
+            <button type="button" class="generate-pdf" id="notes-new">+ New Note</button>
+        </div>
+        <p class="mt-warning" id="notes-storage-warning" hidden>This browser is blocking storage, so notes can't be saved.</p>
+    </section>
+
+    <dialog class="send-dialog mt-dialog notes-dialog" id="notes-dialog" aria-labelledby="notes-form-title">
+        <form class="emp-info" id="notes-form">
+            <div class="mt-dialog-head">
+                <h2 id="notes-form-title">New Note</h2>
+                <button type="button" class="mt-dialog-close" aria-label="Close" data-dialog-close>&times;</button>
+            </div>
+
+            <fieldset class="emp-fields">
+                <legend class="visually-hidden">Note</legend>
+
+                <div class="field field-wide">
+                    <label for="notes-text">Note</label>
+                    <textarea id="notes-text" name="text" rows="9" placeholder="The first line is the note's title"></textarea>
+                </div>
+
+                <div class="field">
+                    <label for="notes-due">Remind on (optional)</label>
+                    <input type="date" id="notes-due" name="due">
+                </div>
+
+                <div class="field notes-done-field" id="notes-done-field" hidden>
+                    <input type="checkbox" id="notes-done" name="done">
+                    <label for="notes-done">Done</label>
+                </div>
+            </fieldset>
+
+            <p class="mt-message" id="notes-message" role="status" aria-live="polite"></p>
+            <div class="form-actions mt-dialog-actions">
+                <button type="button" class="send-email notes-delete" id="notes-delete" hidden>Delete</button>
+                <button type="submit" class="generate-pdf" id="notes-save">Save &amp; Close</button>
+            </div>
+        </form>
+    </dialog>
+
+    <section class="emp-info-section mt-section">
+        <div class="emp-info">
+            <fieldset>
+                <legend>NOTES</legend>
+
+                <div class="mt-filters">
+                    <div class="field">
+                        <label for="notes-search">Search</label>
+                        <input type="search" id="notes-search" placeholder="Words in a note" autocomplete="off">
+                    </div>
+                </div>
+
+                <p class="mt-count" id="notes-count" aria-live="polite"></p>
+                <div class="notes-list" id="notes-list"></div>
+
+                <details class="notes-done-section" id="notes-done-section">
+                    <summary>Done (<span id="notes-done-count">0</span>)</summary>
+                    <div class="notes-list" id="notes-done-list"></div>
+                </details>
+            </fieldset>
+        </div>
+    </section>
+
+    <script src="date-select.js" defer></script>
+    <script src="tracker-dialog.js" defer></script>
+    <script src="notes.js" defer></script>
+    <script src="pin-lock.js" defer></script>
+    <script src="sw-register.js" defer></script>
+</body>
+</html>

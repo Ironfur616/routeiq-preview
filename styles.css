@@ -1199,6 +1199,144 @@ body.shell {
     display: none;
 }
 
+/* Notes (notes.html): each note a card with its Done tick, its title (the first line), a few lines
+   of the rest, and when it's due. Overdue reminders are edged red, today's amber. */
+.notes-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+
+.note-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    border: 1px solid rgba(var(--navy-rgb), 0.25);
+    border-left: 5px solid var(--line);
+    border-radius: 6px;
+    background-color: var(--surface);
+}
+
+.note-card.is-overdue {
+    border-left-color: var(--danger);
+}
+
+.note-card.is-today {
+    border-left-color: #D97706;
+}
+
+.note-card.is-done {
+    border-left-color: var(--forest-green);
+    opacity: 0.75;
+}
+
+.note-tick {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: 0.125rem 0 0;
+    accent-color: var(--forest-green);
+    cursor: pointer;
+}
+
+/* The rest of the card: tap to open the note */
+.note-open {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.note-title {
+    color: var(--heading);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.note-card.is-done .note-title {
+    text-decoration: line-through;
+}
+
+.note-preview {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    font-size: 0.9375rem;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.note-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+}
+
+.note-due {
+    padding: 0.0625rem 0.5rem;
+    border: 1px solid rgba(var(--navy-rgb), 0.35);
+    border-radius: 999px;
+    color: var(--heading);
+    font-weight: 600;
+}
+
+.note-due-overdue {
+    border: none;
+    background-color: var(--danger-fill);
+    color: #FFFFFF;
+}
+
+.note-due-today {
+    border: none;
+    background-color: #D97706;
+    color: #1A1A1A;
+}
+
+.note-stamp {
+    color: var(--ink);
+    opacity: 0.8;
+}
+
+.notes-done-section {
+    margin-top: 1rem;
+}
+
+.notes-done-section summary {
+    min-height: 44px;
+    padding: 0.5rem 0;
+    color: var(--heading);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.notes-dialog textarea {
+    min-height: 12rem;
+}
+
+/* Delete sits on the left of the dialog's buttons, in red */
+.notes-dialog .notes-delete {
+    flex: 0 1 auto;
+    background-color: var(--danger-fill);
+}
+
+.notes-dialog .notes-delete:hover {
+    background-color: var(--danger-fill-hover);
+}
+
 /* A page still being built (Crew Out): a safety cone and a short note, centered */
 .under-construction {
     display: flex;

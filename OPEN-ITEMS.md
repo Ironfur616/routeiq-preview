@@ -123,7 +123,7 @@ the detour. Re-importing a normal day (Replace GPS Trail) helps; these give cont
       (generate-pdf.js, rca.js, route-streets.js, map-live.js prints), the logo on PDFs
       (assets/icons/ew-logo-192.png), and "Earthwise Uniform" items on the observation forms. Outside
       PDFs the app shows only the Route IQ logo since 2026-10-27 (home screen, PIN / sign-in screen).
-- [ ] **Crew Out form** (Performance → Crew Out). A placeholder page (cone, "under development") since
+- [ ] **Crew Out form** (Field Notes → Crew Out; under Performance until 2026-11-01). A placeholder page (cone, "under development") since
       2026-11-01; the user is working out what goes on the form and how it's laid out.
 - [ ] **Shared data across tablets (Firestore).** On hold while only one tablet runs the app.
       Would let published maps, and later Service Requests and Route Sheets, sync to every tablet.
@@ -136,6 +136,9 @@ the detour. Re-importing a normal day (Replace GPS Trail) helps; these give cont
 
 ## Done
 
+- 2026-11-01: New menu section Field Notes (after Safety): Crew Out moved there, and Notes, the route
+  manager's notepad: notes with an optional Remind on date (overdue red, today amber, soonest first),
+  Done list, search, saves as you type; kept on the tablet (fleetMgrNotes) and in backups.
 - 2026-11-01: Dates everywhere are Month / Day / Year dropdowns (date-select.js) in place of the
   calendar pop-up, including dates added by scripts (Incident Report vehicles, RCA evidence, Route Audit).
   Times are hh : mm boxes (number keypad) with AM / PM and Now in place of the clock pop-up; tapping a

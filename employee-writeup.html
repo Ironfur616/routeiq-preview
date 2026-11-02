@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
+    <script src="theme.js"></script>
+    <script>
+        (function () {
+            try {
+                if (sessionStorage.getItem("fleetMgrUnlocked") !== "yes") {
+                    document.documentElement.classList.add("pin-locked");
+                }
+            } catch (e) {
+                document.documentElement.classList.add("pin-locked");
+            }
+        })();
+    </script>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+    <meta name="theme-color" content="#046635">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Route IQ">
+    <title>Employee Write-Up · Route IQ</title>
+</head>
+
+<body>
+    <!-- The paper employee infraction / write-up, made a form: what's filled in is kept as the
+         tab's draft. The route manager signs here; the employee signs the printed PDF by hand
+         (employee-writeup-pdf.js leaves a line for it). -->
+    <section class="emp-info-section">
+        <form class="emp-info" id="wu-form" data-title="Employee Write-Up" data-pdf-builder="EmployeeWriteupPdf">
+            <fieldset class="emp-fields">
+                <legend>EMPLOYEE INFRACTION / WRITE-UP</legend>
+
+                <div class="field field-wide">
+                    <label for="emp-name">Employee</label>
+                    <input type="text" id="emp-name" name="emp-name" autocomplete="off" required>
+                </div>
+
+                <div class="field">
+                    <label for="wu-date">Date</label>
+                    <input type="date" id="wu-date" name="wu-date" required>
+                </div>
+
+                <div class="field">
+                    <label for="wu-route">Route</label>
+                    <input type="text" id="wu-route" name="wu-route" autocomplete="off">
+                </div>
+
+                <div class="field field-wide">
+                    <label for="wu-infraction">Infraction</label>
+                    <input type="text" id="wu-infraction" name="wu-infraction" autocomplete="off" required placeholder="Missed stops, late start, safety violation…">
+                </div>
+
+                <div class="field field-wide">
+                    <span class="field-label" id="wu-type-label">Warning Type</span>
+                    <div class="role-options" role="radiogroup" aria-labelledby="wu-type-label">
+                        <label class="role-option"><input type="radio" name="wu-type" value="verbal" required> Verbal (documented)</label>
+                        <label class="role-option"><input type="radio" name="wu-type" value="written"> Written</label>
+                        <label class="role-option"><input type="radio" name="wu-type" value="final"> Final</label>
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset class="emp-fields">
+                <legend>DESCRIPTION OF INFRACTION</legend>
+
+                <div class="field field-wide">
+                    <label for="wu-description">What happened</label>
+                    <textarea id="wu-description" name="wu-description" rows="5"></textarea>
+                </div>
+            </fieldset>
+
+            <fieldset class="emp-fields">
+                <legend>COURSE OF ACTION / EXPECTATIONS</legend>
+
+                <div class="field field-wide">
+                    <label for="wu-action">What's expected from here</label>
+                    <textarea id="wu-action" name="wu-action" rows="5"></textarea>
+                </div>
+            </fieldset>
+
+            <fieldset class="emp-fields">
+                <legend>EMPLOYEE COMMENTS</legend>
+
+                <div class="field field-wide">
+                    <label for="wu-comments">Employee comments (optional)</label>
+                    <textarea id="wu-comments" name="wu-comments" rows="3"></textarea>
+                    <p class="ir-note">Left blank, the PDF prints lines for the employee to write on.</p>
+                </div>
+            </fieldset>
+
+            <fieldset class="emp-fields">
+                <legend>SIGNATURES</legend>
+
+                <div class="field">
+                    <label for="wu-manager">Route Manager</label>
+                    <input type="text" id="wu-manager" name="wu-manager" autocomplete="off">
+                </div>
+
+                <div class="field">
+                    <label for="wu-sig-date">Date</label>
+                    <input type="date" id="wu-sig-date" name="wu-sig-date">
+                </div>
+
+                <div class="signature-field field-wide" data-signature>
+                    <label id="wu-sig-label">Route Manager Signature</label>
+                    <canvas class="signature-pad" role="img" aria-labelledby="wu-sig-label"></canvas>
+                    <input type="hidden" name="wu-sig-manager">
+                    <button type="button" class="signature-clear">Clear</button>
+                </div>
+
+                <div class="field field-wide">
+                    <p class="ir-statement"><strong>Employee Signature.</strong> The employee signs and dates the printed PDF by hand. Their signature acknowledges receipt, not necessarily agreement.</p>
+                </div>
+            </fieldset>
+
+            <div class="form-actions">
+                <button type="button" class="generate-pdf" id="generate-pdf">Generate PDF</button>
+            </div>
+        </form>
+    </section>
+
+    <script src="signature-pad.js" defer></script>
+    <script src="brand.js" defer></script>
+    <script src="jspdf.umd.min.js" defer></script>
+    <script src="pdf-store.js" defer></script>
+    <script src="employee-writeup-pdf.js" defer></script>
+    <script src="generate-pdf.js" defer></script>
+    <script src="pin-lock.js" defer></script>
+    <script src="sw-register.js" defer></script>
+</body>
+</html>

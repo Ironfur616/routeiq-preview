@@ -53,6 +53,7 @@
                 '<ul class="nav-link-list">' +
                     link("rca.html", "Root Cause Assessment (RCA)") +
                     link("route-audit.html", "Route Audit") +
+                    link("employee-writeup.html", "Employee Write-Up") +
                 "</ul>") +
             section("Services",
                 '<ul class="nav-link-list">' +

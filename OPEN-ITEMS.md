@@ -116,6 +116,11 @@ the detour. Re-importing a normal day (Replace GPS Trail) helps; these give cont
 
 ## Done
 
+- 2026-11-01: Employee Write-Up (Route Management → Employee Write-Up): the paper infraction /
+  write-up as a form. Employee, date, route, infraction, warning type (verbal, written, final),
+  description, course of action, optional employee comments (blank lines on the PDF when empty).
+  The route manager signs on screen; the employee signs and dates the printed PDF by hand.
+  Generate PDF only (no Send in this version).
 - 2026-10-27: Incident Report scans and photos. Scan Driver's License (the barcode on the back) fills the
   name, license number, expiration (and address for another driver); Scan Insurance Card reads the
   card's text and offers each field to check before filling. Scene photos (camera or gallery, with

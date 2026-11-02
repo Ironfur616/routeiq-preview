@@ -8,17 +8,7 @@
         return '<li><a href="' + href + '">' + label + "</a></li>";
     }
 
-    // links: a list of link()s, or HTML (Observations holds the Residential and Commercial groups)
-    function subsection(id, title, links) {
-        var body = Array.isArray(links) ? '<ul class="nav-link-list">' + links.join("") + "</ul>" : links;
-        return '<div class="nav-subsection">' +
-            '<h3><button type="button" class="nav-subsection-title" aria-expanded="false" aria-controls="' + id + '">' +
-            title + '<span class="nav-caret" aria-hidden="true"></span></button></h3>' +
-            '<div class="nav-subsection-body" id="' + id + '"><div class="nav-subsection-body-inner">' +
-            body + "</div></div></div>";
-    }
-
-    // Top-level sections are always open; only subsections (Residential, Commercial) collapse
+    // A heading and its links; sections are always open
     function section(title, content) {
         return '<div class="nav-section">' +
             '<h2 class="nav-section-plain">' + title + "</h2>" +
@@ -40,17 +30,9 @@
             section("KPI",
                 '<ul class="nav-link-list">' + link("kpi-dashboard.html", "Dashboard") + "</ul>") +
             section("Performance",
-                subsection("panel-observations", "Observations",
-                    subsection("panel-residential", "Residential", [
-                        link("resi-driver.html", "Residential Driver"),
-                        link("resi-helper.html", "Residential Helper"),
-                        link("resi-trainee.html", "Residential Trainee")
-                    ]) +
-                    subsection("panel-commercial", "Commercial", [
-                        link("com-driver.html", "Commercial Driver"),
-                        link("com-trainee.html", "Commercial Trainee")
-                    ])) +
+                // One Observation form; its L.O.B. and Role pick the rest (five forms until 2026-11-01)
                 '<ul class="nav-link-list">' +
+                    link("observation.html", "Observation") +
                     link("rca.html", "Root Cause Assessment (RCA)") +
                     link("route-audit.html", "Route Audit") +
                     link("employee-writeup.html", "Employee Write-Up") +
@@ -162,26 +144,4 @@
             "</svg>" +
         "</button>";
     nav.appendChild(footer);
-})();
-
-// Collapsible subsections: Observations under Performance, and Residential / Commercial
-// inside it.
-// Each heading is a button (aria-expanded/aria-controls) toggling the
-// .is-open class on its panel; styles.css animates the height.
-(function () {
-    "use strict";
-
-    var toggles = document.querySelectorAll(".nav-subsection-title");
-
-    toggles.forEach(function (btn) {
-        btn.addEventListener("click", function () {
-            var panel = document.getElementById(btn.getAttribute("aria-controls"));
-            var isOpen = btn.getAttribute("aria-expanded") === "true";
-
-            btn.setAttribute("aria-expanded", String(!isOpen));
-            if (panel) {
-                panel.classList.toggle("is-open", !isOpen);
-            }
-        });
-    });
 })();

@@ -22,7 +22,10 @@
     // Each form names its own report: <form class="emp-info" data-title="Residential Driver Observation">.
     // Without it, the page title up to the " · " is used.
     var formEl = document.querySelector("form.emp-info");
-    var TITLE = (formEl && formEl.getAttribute("data-title")) || document.title.split(" · ")[0].trim() || "Observation";
+    // Read when it's needed: Observation's changes with its L.O.B. and Role
+    function title() {
+        return (formEl && formEl.getAttribute("data-title")) || document.title.split(" · ")[0].trim() || "Observation";
+    }
 
     // A form with its own report layout names it: <form data-pdf-builder="RouteAuditPdf">. That
     // object lays the report out (build), names the file (fileName), says who it's about for the
@@ -53,12 +56,13 @@
 
     // Reads a field's value formatted for its own input type, so a form doesn't have to
     // name a field "obs-date" just to get date formatting - any <input type="date"> does.
+    // A field hidden on the form (Observation's Equipment Type off Commercial) isn't printed
     function fieldValue(id) {
         var el = document.getElementById(id);
-        if (!el) return null;
+        if (!el || el.closest("[hidden]")) return null;
         if (el.type === "date") return fmtDate(el.value.trim());
         if (el.type === "time") return fmtTime(el.value.trim());
-        if (el.tagName === "SELECT") return (el.options[el.selectedIndex] || {}).text || "";
+        if (el.tagName === "SELECT") return el.value ? (el.options[el.selectedIndex] || {}).text || "" : "";
         return el.value.trim();
     }
 
@@ -76,7 +80,7 @@
 
     function fileName() {
         if (custom()) return custom().fileName();
-        var parts = [TITLE, val("emp-name"), val("obs-date")].filter(Boolean).join(" - ");
+        var parts = [title(), val("emp-name"), val("obs-date")].filter(Boolean).join(" - ");
         return parts.replace(/[\\/:*?"<>|]/g, "") + ".pdf";
     }
 
@@ -99,7 +103,8 @@
         var sections = [];
         document.querySelectorAll("form.emp-info fieldset").forEach(function (fs) {
             var rows = fs.querySelectorAll(".practice:not(.practice-head)");
-            if (!rows.length) return;
+            // Another role's sections, hidden on Observation, aren't part of this report
+            if (!rows.length || fs.hidden) return;
             // Trainee form: sections for the role that was not picked print as N/A
             var locked = fs.classList.contains("role-locked");
             var legend = fs.querySelector("legend").cloneNode(true);
@@ -184,7 +189,7 @@
         doc.setFont("helvetica", "bold");
         doc.setFontSize(14);
         color("setTextColor", NAVY);
-        doc.text(TITLE, titleX, y + 16);
+        doc.text(title(), titleX, y + 16);
         doc.setFont("helvetica", "normal");
         doc.setFontSize(7);
         color("setTextColor", GRAY);
@@ -206,24 +211,21 @@
         var fieldIds = configuredIds ? configuredIds.trim().split(/\s+/) : DEFAULT_FIELD_IDS;
 
         var GAP = 16;
-        var ROW_SIZE = 3;
         var allFields = [];
         fieldIds.forEach(function (id) {
             var v = fieldValue(id);
             if (v !== null) allFields.push([fieldLabel(id, id), v]);
         });
+        // Three to a row; four once there are more than six (Observation's L.O.B. and Role) and five
+        // past eight (a commercial trainee's Equipment Type and Training Period too), so the panel
+        // stays two rows and doesn't push the signatures onto another page
+        var ROW_SIZE = allFields.length > 8 ? 5 : allFields.length > 6 ? 4 : 3;
         var fields = [];
         for (var fi = 0; fi < allFields.length; fi += ROW_SIZE) fields.push(allFields.slice(fi, fi + ROW_SIZE));
 
-        // Trainee form only: Driver / Helper and the training period
-        var roleEl = document.querySelector('input[name="role"]:checked');
-        var periodEl = document.getElementById("training-period");
-        var extra = [];
-        if (document.querySelector('input[name="role"]')) extra.push(["Position", roleEl ? roleEl.parentNode.textContent.trim() : ""]);
-        if (periodEl) extra.push(["Training Period", periodEl.value]);
-        if (extra.length) fields.push(extra);
         var ROW_H = 22;
-        var infoH = 10 + fields.length * ROW_H;
+        // Room for the heading and every row with its underline
+        var infoH = 14 + fields.length * ROW_H;
         color("setFillColor", TINT);
         doc.roundedRect(M, y, CONTENT_W, infoH, 3, 3, "F");
         doc.setFont("helvetica", "bold");
@@ -440,15 +442,18 @@
         /* ---- Signatures ----
            One signer to a row, as on Employee Write-Up: the drawn signature sits on a long line,
            the date (and time) on a short one to its right, with the title and printed name below. */
-        var SIG_H = 40;
+        var SIG_H = 36;
         var sigW = CONTENT_W - 150;
         var dateX = M + sigW + 24;
         var dateW = CONTENT_W - sigW - 24;
         var signers = readSigners();
-        ensure(signers.length * (SIG_H + 28) + 6);
-        y += 6;
+        // The signatures stay together, and with the OM / GM line when the form has one, so that line
+        // is never left alone on a page of its own
+        var omBelow = !formEl || !formEl.hasAttribute("data-no-om-signature");
+        ensure(signers.length * (SIG_H + 22) + 2 + (omBelow ? 26 : 0));
+        y += 2;
         signers.forEach(function (s) {
-            ensure(SIG_H + 28);
+            ensure(SIG_H + 22);
             var lineY = y + SIG_H;
             var data = (document.querySelector('input[name="' + s.sigName + '"]') || {}).value;
             if (data) {
@@ -480,7 +485,7 @@
                 color("setTextColor", INK);
                 doc.text(s.values[0], nameX, lineY + 9);
             }
-            y = lineY + 24;
+            y = lineY + 22;
         });
 
         /* ---- OM/GM review: blank lines, signed by hand on the printed copy ----
@@ -510,7 +515,7 @@
 
         /* ---- Footer on every page ---- */
         var pages = doc.getNumberOfPages();
-        var footerText = [TITLE, val("emp-name"), fmtDate(val("obs-date"))].filter(Boolean).join("  ·  ");
+        var footerText = [title(), val("emp-name"), fmtDate(val("obs-date"))].filter(Boolean).join("  ·  ");
         for (var pg = 1; pg <= pages; pg++) {
             doc.setPage(pg);
             color("setDrawColor", RULE);
@@ -545,10 +550,11 @@
             return;
         }
         if (custom() && custom().check && !custom().check()) return;
-        var roleGroup = document.querySelector('input[name="role"]');
-        if (roleGroup && !document.querySelector('input[name="role"]:checked')) {
-            alert("Select Driver or Helper before continuing.");
-            roleGroup.focus();
+        // A trainee observation needs its training period
+        var period = document.getElementById("training-period");
+        if (period && period.required && !period.value) {
+            alert("Select the Training Period before continuing.");
+            period.focus();
             return;
         }
         var label = btn.textContent;
@@ -649,8 +655,8 @@
 
             rememberEmail(address);
             var about = custom() ? custom().subject() : val("emp-name");
-            var subject = TITLE + (about ? " - " + about : "");
-            var body = "Please find the " + TITLE + " report" + (about ? " for " + about : "") + " attached.";
+            var subject = title() + (about ? " - " + about : "");
+            var body = "Please find the " + title() + " report" + (about ? " for " + about : "") + " attached.";
 
             // No file sharing on this device: download the PDF, then open a draft to attach it to
             function fallback() {

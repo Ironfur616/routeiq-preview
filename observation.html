@@ -22,7 +22,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Route IQ">
-<title>Residential Trainee · Route IQ</title>
+<title>Observation · Route IQ</title>
 
 <body>
     <section class="obs-key-section">
@@ -45,19 +45,42 @@
         </div>
     </section>
     <section class="emp-info-section">
-        <form class="emp-info" data-title="Residential Trainee Observation" data-pdf-fields="emp-name obs-date obs-time obs-location unit">
+        <!-- One form for every observation: L.O.B. and Role pick which sections show (observation.js), and
+             the PDF's title and file name follow them -->
+        <form class="emp-info" id="obs-form" data-title="Residential Driver Observation" data-pdf-fields="obs-lob obs-role equipment-type training-period emp-name obs-date obs-time obs-location unit">
             <fieldset class="emp-fields">
                 <legend>EMPLOYEE INFORMATION</legend>
 
-                <div class="field field-wide">
-                    <span class="field-label" id="role-label">Position</span>
-                    <div class="role-options" role="radiogroup" aria-labelledby="role-label">
-                        <label class="role-option"><input type="radio" name="role" value="driver" required> Driver</label>
-                        <label class="role-option"><input type="radio" name="role" value="helper" required> Helper</label>
-                    </div>
+                <div class="field">
+                    <label for="obs-lob">L.O.B. (Line of Business)</label>
+                    <select id="obs-lob" name="obs-lob">
+                        <option value="residential" selected>Residential</option>
+                        <option value="commercial">Commercial</option>
+                    </select>
                 </div>
 
-                <div class="field field-wide">
+                <div class="field">
+                    <label for="obs-role">Role</label>
+                    <select id="obs-role" name="obs-role">
+                        <option value="driver" selected>Driver</option>
+                        <option value="helper">Helper</option>
+                        <option value="driver-trainee">Driver Trainee</option>
+                        <option value="helper-trainee">Helper Trainee</option>
+                    </select>
+                </div>
+
+                <!-- Commercial only -->
+                <div class="field" data-obs-show="commercial" hidden>
+                    <label for="equipment-type">Equipment Type</label>
+                    <select id="equipment-type" name="equipment-type">
+                        <option value="" selected>Select…</option>
+                        <option value="front-load">Front Load</option>
+                        <option value="roll-off">Roll Off</option>
+                    </select>
+                </div>
+
+                <!-- Trainees only -->
+                <div class="field" data-obs-show="trainee" hidden>
                     <label for="training-period">Training Period</label>
                     <select id="training-period" name="training-period" required>
                         <option value="" selected disabled>Select…</option>
@@ -94,7 +117,7 @@
                 </div>
             </fieldset>
             <fieldset data-role="driver">
-                <legend>GENERAL (DRIVER)</legend>
+                <legend>GENERAL</legend>
 
                 <div class="practices">
                     <div class="practice practice-head" aria-hidden="true">
@@ -140,7 +163,7 @@
                 </div>
             </fieldset>
             <fieldset data-role="helper">
-                <legend>GENERAL (HELPER)</legend>
+                <legend>GENERAL</legend>
 
                 <div class="practices">
                     <div class="practice practice-head" aria-hidden="true">
@@ -276,7 +299,7 @@
                     </div>
             </fieldset>
             <fieldset data-role="driver">
-                <legend>COLLECTION ACTIVITY (DRIVER)</legend>
+                <legend>COLLECTION ACTIVITY</legend>
                     <div class="practice practice-head" aria-hidden="true">
                         <span data-label="Safe">+</span>
                         <span data-label="At Risk">&minus;</span>
@@ -314,7 +337,7 @@
                     </div>
             </fieldset>
             <fieldset data-role="helper">
-                <legend>COLLECTION ACTIVITY (HELPER)</legend>
+                <legend>COLLECTION ACTIVITY</legend>
                     <div class="practice practice-head" aria-hidden="true">
                         <span data-label="Safe">+</span>
                         <span data-label="At Risk">&minus;</span>
@@ -358,7 +381,7 @@
                     </div>
             </fieldset>
             <fieldset data-role="driver">
-                <legend>BACKING (DRIVER)</legend>
+                <legend>BACKING</legend>
                     <div class="practice practice-head" aria-hidden="true">
                         <span data-label="Safe">+</span>
                         <span data-label="At Risk">&minus;</span>
@@ -384,7 +407,7 @@
                     </div>
             </fieldset>
             <fieldset data-role="helper">
-                <legend>BACKING (HELPER)</legend>
+                <legend>BACKING</legend>
                     <div class="practice practice-head" aria-hidden="true">
                         <span data-label="Safe">+</span>
                         <span data-label="At Risk">&minus;</span>
@@ -568,7 +591,7 @@
                     </div>
             </fieldset>
             <fieldset data-role="driver">
-                <legend>PPE/UNIFORM (DRIVER)</legend>
+                <legend>PPE/UNIFORM</legend>
                     <div class="practice practice-head" aria-hidden="true">
                         <span data-label="Safe">+</span>
                         <span data-label="At Risk">&minus;</span>
@@ -618,7 +641,7 @@
                     </div>
             </fieldset>
             <fieldset data-role="helper">
-                <legend>PPE/UNIFORM (HELPER)</legend>
+                <legend>PPE/UNIFORM</legend>
                     <div class="practice practice-head" aria-hidden="true">
                         <span data-label="Safe">+</span>
                         <span data-label="At Risk">&minus;</span>
@@ -662,7 +685,7 @@
                     </div>
             </fieldset>
             <fieldset data-role="driver">
-                <legend>POST COLLECTION (DRIVER)</legend>
+                <legend>POST COLLECTION</legend>
                     <div class="practice practice-head" aria-hidden="true">
                         <span data-label="Safe">+</span>
                         <span data-label="At Risk">&minus;</span>
@@ -700,7 +723,7 @@
                     </div>
             </fieldset>
             <fieldset data-role="helper">
-                <legend>POST COLLECTION (HELPER)</legend>
+                <legend>POST COLLECTION</legend>
                     <div class="practice practice-head" aria-hidden="true">
                         <span data-label="Safe">+</span>
                         <span data-label="At Risk">&minus;</span>
@@ -821,7 +844,7 @@
     <script src="jspdf.umd.min.js" defer></script>
     <script src="pdf-store.js" defer></script>
     <script src="generate-pdf.js" defer></script>
-    <script src="trainee-role.js" defer></script>
+    <script src="observation.js" defer></script>
     <script src="pin-lock.js" defer></script>
     <script src="sw-register.js" defer></script>
 </body>

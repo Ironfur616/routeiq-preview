@@ -134,6 +134,11 @@ the detour. Re-importing a normal day (Replace GPS Trail) helps; these give cont
 
 ## Done
 
+- 2026-11-01: Observations are one form (Performance → Observation): L.O.B. (Residential default,
+  Commercial) and Role (Driver, Helper, Driver Trainee, Helper Trainee) show only that role's sections;
+  Commercial adds Equipment Type (now printed) and offers driver roles only; trainees add Training Period.
+  The five old forms are gone; their drafts and pins move over on first start. PDFs titled from the
+  choices ("Commercial Driver Trainee Observation") and still two pages.
 - 2026-11-01: Menu heading Route Management renamed Performance (Observations, RCA, Route Audit,
   Employee Write-Up).
 - 2026-11-01: Service Requests: Reported by Driver box (stays ticked for the next entry), a

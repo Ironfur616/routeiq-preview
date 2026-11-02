@@ -382,6 +382,49 @@
         });
     });
 
+    /* The five observation forms became one (observation.html, 2026-11-01). A draft or pinned tab
+       from one of them moves over: its L.O.B. and Role are set to match, the trainee form's
+       Driver / Helper choice becomes the role, Front Load / Roll Off becomes Equipment Type, and
+       the helper form's answers take the helper sections' names (helper-general-1, ...). */
+    var OLD_OBSERVATIONS = {
+        "resi-driver.html": { lob: "residential", role: "driver" },
+        "resi-helper.html": { lob: "residential", role: "helper" },
+        "resi-trainee.html": { lob: "residential", role: "trainee" },
+        "com-driver.html": { lob: "commercial", role: "driver" },
+        "com-trainee.html": { lob: "commercial", role: "driver-trainee" }
+    };
+    var HELPER_SECTIONS = /^(general|collection|backing|ppe|post-collection)-\d+\|/;
+
+    function moveObservations() {
+        try {
+            for (var i = 0; i < localStorage.length; i++) {
+                var key = localStorage.key(i);
+                if (!key || key.indexOf(DRAFT_PREFIX) !== 0) continue;
+                var d = JSON.parse(localStorage.getItem(key) || "null");
+                var old = d && OLD_OBSERVATIONS[d.href];
+                if (!old || !d.values) continue;
+                var v = d.values, moved = {};
+                var role = old.role === "trainee" ? (v["role|helper"] ? "helper-trainee" : "driver-trainee") : old.role;
+                Object.keys(v).forEach(function (k) {
+                    if (/^role\|/.test(k) || k === "fl-driver" || k === "ro-driver") return;
+                    moved[old.role === "helper" && HELPER_SECTIONS.test(k) ? "helper-" + k : k] = v[k];
+                });
+                if (v["fl-driver"]) moved["equipment-type"] = "front-load";
+                if (v["ro-driver"]) moved["equipment-type"] = "roll-off";
+                moved["obs-lob"] = old.lob;
+                moved["obs-role"] = role;
+                d.href = "observation.html";
+                d.values = moved;
+                localStorage.setItem(key, JSON.stringify(d));
+            }
+            var pins = loadPins(), seen = {};
+            var newPins = pins.map(function (h) { return OLD_OBSERVATIONS[h] ? "observation.html" : h; })
+                .filter(function (h) { if (seen[h]) return false; seen[h] = true; return true; });
+            if (newPins.join() !== pins.join()) localStorage.setItem(PINS_KEY, JSON.stringify(newPins));
+        } catch (e) { /* storage unavailable: nothing to move */ }
+    }
+    moveObservations();
+
     // Reopen anything that was still unsaved when the app last closed, most recently edited on top
     var drafts = loadDrafts(titles);
     drafts.forEach(function (d) { openTab(d.href, titles[d.href], d); });

@@ -1291,20 +1291,11 @@ body.shell {
     outline-offset: 0;
 }
 
-/* Sections for the role that was not picked */
-.emp-info fieldset.role-locked {
-    opacity: 0.45;
-    background-color: rgba(var(--navy-rgb), 0.06);
-    border-bottom-color: rgba(var(--navy-rgb), 0.3);
-}
-
-.emp-info fieldset.role-locked .check,
-.emp-info fieldset.role-locked .check input {
-    cursor: not-allowed;
-}
-
-.emp-info fieldset.role-locked .check:hover {
-    background-color: transparent;
+/* Observation: the other role's sections, and fields that don't apply (Equipment Type off
+   Commercial, Training Period for non-trainees), are hidden (observation.js) */
+.emp-info fieldset[hidden],
+.emp-info .field[hidden] {
+    display: none;
 }
 
 

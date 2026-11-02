@@ -583,7 +583,9 @@
 
         var actions = el("div", "mt-entry-actions");
         actions.appendChild(checkRow("mt-boro-" + e.id, "Contacted Boro / Twp", !!e.contactedBoro, "",
-            function (on) { setContacted(e.id, on); }));
+            function (on) { setFlag(e.id, "contactedBoro", on); }));
+        actions.appendChild(checkRow("mt-bydriver-" + e.id, "Reported by Driver", reportedByDriver(e), "",
+            function (on) { setFlag(e.id, "byDriver", on); }));
         var status = el("select", "mt-entry-status");
         status.setAttribute("aria-label", "Status for " + e.address);
         fillSelect(status, STATUSES);
@@ -1091,12 +1093,13 @@
         render();
     }
 
-    // Saved on the entry rather than in the edit form, so it's one tap from the list
-    function setContacted(id, value) {
+    // Contacted Boro / Twp and Reported by Driver, ticked on the entry in the list: one tap,
+    // without opening the edit form
+    function setFlag(id, key, value) {
         var list = load();
         list.forEach(function (e) {
             if (e.id === id) {
-                e.contactedBoro = value;
+                e[key] = value;
                 e.updated = Date.now();
             }
         });

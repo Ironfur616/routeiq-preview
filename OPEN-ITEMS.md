@@ -130,6 +130,11 @@ the detour. Re-importing a normal day (Replace GPS Trail) helps; these give cont
 
 ## Done
 
+- 2026-11-01: My Signature (Settings): the route manager's printed name and signature, saved on the
+  tablet (in backups), fill in the route manager's signature on every form that has one (Observer on
+  the five observations, Inspector on Safety Lane, Supervisor on Incident Report, Route Manager on
+  Employee Write-Up). Each of those has Leave signature blank, for a copy signed by hand once printed
+  (kept with the draft). Route Audit has no on-screen signature (OM / GM signs by hand), so no box.
 - 2026-11-01: Navigation fixes from tests 4-6. Between blocks that don't touch, the way the trail
   really drove (downloaded streets that aren't highlighted count; a straight line where the trail went
   straight and no street is loaded), not the shortest highlighted way (Woodland/Allison detours, Hazel

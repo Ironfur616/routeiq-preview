@@ -106,7 +106,7 @@
                     <input type="date" id="wu-sig-date" name="wu-sig-date">
                 </div>
 
-                <div class="signature-field field-wide" data-signature>
+                <div class="signature-field field-wide" data-signature data-manager="wu-manager">
                     <label id="wu-sig-label">Route Manager Signature</label>
                     <canvas class="signature-pad" role="img" aria-labelledby="wu-sig-label"></canvas>
                     <input type="hidden" name="wu-sig-manager">
@@ -125,6 +125,7 @@
     </section>
 
     <script src="signature-pad.js" defer></script>
+    <script src="my-signature.js" defer></script>
     <script src="brand.js" defer></script>
     <script src="jspdf.umd.min.js" defer></script>
     <script src="pdf-store.js" defer></script>

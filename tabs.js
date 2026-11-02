@@ -69,13 +69,16 @@
             if (el.type === "checkbox" || el.type === "radio") {
                 el.checked = has;
                 // Lets the trainee form re-lock the sections for the restored Driver / Helper choice,
-                // and a page with data-restore-checks (Route Audit) re-open what a ticked box shows
-                if (el.type === "radio" || doc.documentElement.hasAttribute("data-restore-checks")) {
+                // and a page with data-restore-checks (Route Audit) re-open what a ticked box shows,
+                // and a box marked data-restore-change act on it (Leave signature blank)
+                if (el.type === "radio" || doc.documentElement.hasAttribute("data-restore-checks") || el.hasAttribute("data-restore-change")) {
                     el.dispatchEvent(new Event("change", { bubbles: true }));
                 }
             } else if (el.type === "hidden") {
+                // The draft's signature, or none: a signature filled in when the form opened (My
+                // Signature) doesn't stay on a draft that didn't have it
                 var pad = el.closest("[data-signature]");
-                if (has && pad && pad.restoreSignature) pad.restoreSignature(values[key]);
+                if (pad && pad.restoreSignature) pad.restoreSignature(has ? values[key] : "");
             } else if (has) {
                 el.value = values[key];
                 // Lets the mirrored fields under the signatures pick the value up

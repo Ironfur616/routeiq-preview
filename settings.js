@@ -1,7 +1,9 @@
-/* Settings, opened from the gear in the app header. For now it holds Appearance: automatic
-   light/dark by time of day (the default), or always light, or always dark (theme.js does the
-   work). Loaded only by the shell (index.html), after nav.js has built the header and before
-   recycle-calendar.js adds its button, so the gear sits to the left of the calendar. */
+/* Settings, opened from the gear in the app header. Appearance: automatic light/dark by time of
+   day (the default), or always light, or always dark (theme.js does the work). My Signature: the
+   route manager's printed name and signature, put on the forms they sign (my-signature.js keeps
+   it and fills the forms in; signature-pad.js draws it). Loaded only by the shell (index.html),
+   after nav.js has built the header and before recycle-calendar.js adds its button, so the gear
+   sits to the left of the calendar. */
 (function () {
     "use strict";
 
@@ -41,6 +43,21 @@
                 '<div class="settings-options"></div>' +
             "</fieldset>" +
             '<p class="settings-now" aria-live="polite"></p>' +
+            '<fieldset class="settings-group settings-signature">' +
+                "<legend>My Signature</legend>" +
+                '<p class="settings-hint">Signs every form made on this tablet where you sign as the route manager ' +
+                    "(Observer, Inspector, Supervisor, Route Manager), with your printed name. On a form, tick " +
+                    "<strong>Leave signature blank</strong> when someone else will sign the printed copy by hand.</p>" +
+                '<label class="settings-label" for="my-sig-name">Printed Name</label>' +
+                '<input type="text" class="settings-input" id="my-sig-name" autocomplete="name">' +
+                '<div class="signature-field" data-signature>' +
+                    '<label id="my-sig-label">Signature</label>' +
+                    '<canvas class="signature-pad" role="img" aria-labelledby="my-sig-label"></canvas>' +
+                    '<input type="hidden" name="my-sig">' +
+                    '<button type="button" class="signature-clear">Clear</button>' +
+                "</div>" +
+                '<p class="settings-now my-sig-status" aria-live="polite"></p>' +
+            "</fieldset>" +
         "</div>" +
         '<div class="form-actions mt-dialog-actions">' +
             '<button type="button" class="generate-pdf" data-dialog-close>Done</button>' +
@@ -87,6 +104,77 @@
             : "Right now: " + mode + ", until you change it here.";
     }
 
+    /* ---------- My Signature ---------- */
+
+    var sigName = dialog.querySelector("#my-sig-name");
+    var sigField = dialog.querySelector(".settings-signature [data-signature]");
+    var sigInput = sigField.querySelector('input[type="hidden"]');
+    var sigStatus = dialog.querySelector(".my-sig-status");
+    var store = window.RouteIQSignature;
+
+    function sigDescribe() {
+        var mine = store && store.load();
+        sigStatus.textContent = !mine ? "Nothing saved yet. Forms are signed on the tablet each time."
+            : mine.sig ? "Saved. New forms come signed" + (mine.name ? " as " + mine.name : "") + "."
+            : "Name saved. Sign above to have new forms signed too.";
+    }
+
+    // Just the ink, with a little room around it, so it fills a form's signature line
+    function trimmed(data) {
+        return new Promise(function (resolve) {
+            if (!data) return resolve("");
+            var img = new Image();
+            img.onload = function () {
+                var c = document.createElement("canvas");
+                c.width = img.width;
+                c.height = img.height;
+                var ctx = c.getContext("2d");
+                ctx.drawImage(img, 0, 0);
+                var px = ctx.getImageData(0, 0, c.width, c.height).data;
+                var x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+                for (var y = 0; y < c.height; y++) {
+                    for (var x = 0; x < c.width; x++) {
+                        if (px[(y * c.width + x) * 4 + 3] < 16) continue;
+                        if (x < x0) x0 = x;
+                        if (x > x1) x1 = x;
+                        if (y < y0) y0 = y;
+                        if (y > y1) y1 = y;
+                    }
+                }
+                if (x1 < 0) return resolve("");
+                var pad = 8;
+                x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad);
+                x1 = Math.min(c.width - 1, x1 + pad); y1 = Math.min(c.height - 1, y1 + pad);
+                var out = document.createElement("canvas");
+                out.width = x1 - x0 + 1;
+                out.height = y1 - y0 + 1;
+                out.getContext("2d").drawImage(c, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+                resolve(out.toDataURL("image/png"));
+            };
+            img.onerror = function () { resolve(""); };
+            img.src = data;
+        });
+    }
+
+    function sigSave(changes) {
+        var mine = (store && store.load()) || { name: "", sig: "" };
+        if (!store || !store.save(Object.assign({}, mine, changes))) {
+            sigStatus.textContent = "This tablet's storage is full, so the signature couldn't be saved.";
+            return;
+        }
+        sigDescribe();
+    }
+
+    if (store) {
+        sigName.addEventListener("input", function () { sigSave({ name: sigName.value.trim() }); });
+        // Signing (or Clear) saves straight away
+        sigInput.addEventListener("change", function () {
+            trimmed(sigInput.value).then(function (sig) { sigSave({ sig: sig }); });
+        });
+    } else {
+        dialog.querySelector(".settings-signature").hidden = true;
+    }
+
     var settingsDialog = TrackerDialog(dialog, {});
 
     openBtn.addEventListener("click", function () {
@@ -94,6 +182,14 @@
         Array.prototype.forEach.call(optionsEl.querySelectorAll("input"), function (i) { i.checked = i.value === pref; });
         describe();
         settingsDialog.open();
+        // The pad is sized once the dialog shows, then the saved signature is drawn in it
+        if (store && window.SignaturePad) {
+            var mine = store.load();
+            sigName.value = mine ? mine.name : "";
+            window.SignaturePad.init(sigField);
+            sigField.restoreSignature(mine && mine.sig ? mine.sig : "");
+            sigDescribe();
+        }
     });
 
     // Automatic switching while Settings is open keeps the "Right now" line true

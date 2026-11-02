@@ -511,7 +511,9 @@
             if (form.reportValidity && !form.reportValidity()) return false;
             var missing = [];
             if (!signature("ir-sig-driver")) missing.push("the driver");
-            if (!signature("ir-sig-sup")) missing.push("the supervisor");
+            // Left blank on purpose (signed by hand on the printed copy): not asked about
+            var blank = window.RouteIQSignature && window.RouteIQSignature.leftBlank();
+            if (!signature("ir-sig-sup") && !blank) missing.push("the supervisor");
             if (missing.length) {
                 return confirm("This report isn't signed by " + missing.join(" or ") + " yet. Both signatures are required. Make the PDF anyway?");
             }

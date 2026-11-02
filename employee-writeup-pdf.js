@@ -235,11 +235,13 @@
         subject: function () {
             return text("emp-name");
         },
-        // Employee, date, infraction and warning type are needed; an unsigned write-up asks first
+        // Employee, date, infraction and warning type are needed; an unsigned write-up asks first,
+        // unless its signature is left blank to be signed by hand
         check: function () {
             var form = byId("wu-form");
             if (form.reportValidity && !form.reportValidity()) return false;
-            if (!signature("wu-sig-manager")) {
+            var blank = window.RouteIQSignature && window.RouteIQSignature.leftBlank();
+            if (!signature("wu-sig-manager") && !blank) {
                 return confirm("The route manager hasn't signed this write-up yet. Make the PDF anyway?");
             }
             return true;

@@ -4323,6 +4323,70 @@ label.cp-house-row {
     font-weight: 600;
 }
 
+/* My Signature: the printed name and the pad that signs forms */
+.settings-hint {
+    margin: 0 0 0.75rem;
+    color: var(--ink);
+    font-size: 0.875rem;
+}
+
+.settings-label {
+    display: block;
+    margin-bottom: 0.25rem;
+    color: var(--heading);
+    font-weight: 600;
+}
+
+.settings-input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background-color: var(--surface);
+    color: var(--ink);
+    font: inherit;
+}
+
+.settings-signature .signature-field {
+    margin-top: 1rem;
+}
+
+.settings-signature .my-sig-status {
+    margin-top: 0.5rem;
+}
+
+/* A form's Leave signature blank box, under the route manager's pad */
+.signature-field label.sig-blank {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    margin: 0.5rem 0 0;
+    color: var(--ink);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.sig-blank input {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+    accent-color: var(--forest-green);
+}
+
+/* Left blank: the pad stays empty for a signature by hand on the printed copy */
+.signature-field.is-blank .signature-pad {
+    opacity: 0.35;
+    pointer-events: none;
+}
+
+.signature-field.is-blank .signature-clear {
+    display: none;
+}
+
 @media (min-width: 48em) {
     .settings-dialog {
         max-width: 30rem;

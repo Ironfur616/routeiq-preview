@@ -556,7 +556,7 @@
                     <input type="time" id="observer-time" name="observer-time" data-mirror="obs-time" readonly>
                 </div>
 
-                <div class="signature-field" data-signature data-signer-title="Observer Signature">
+                <div class="signature-field" data-signature data-signer-title="Observer Signature" data-manager="observer-name">
                     <label id="sig-observer-label">Observer Signature</label>
                     <canvas class="signature-pad" role="img" aria-labelledby="sig-observer-label"></canvas>
                     <input type="hidden" name="sig-observer">
@@ -617,6 +617,7 @@
 
     </section>
     <script src="signature-pad.js" defer></script>
+    <script src="my-signature.js" defer></script>
     <script src="jspdf.umd.min.js" defer></script>
     <script src="pdf-store.js" defer></script>
     <script src="generate-pdf.js" defer></script>

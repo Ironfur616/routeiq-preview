@@ -1,7 +1,9 @@
 /* Signature pads: draw with finger, stylus or mouse.
-   The drawing is stored as a PNG data URL in the hidden input next to the canvas. */
+   The drawing is stored as a PNG data URL in the hidden input next to the canvas, which fires
+   "change" when it does. window.SignaturePad.init(field) sets up a pad added later (Settings). */
 (function () {
     function initPad(field) {
+        if (field.restoreSignature) return;
         var canvas = field.querySelector("canvas");
         var input = field.querySelector("input[type=hidden]");
         var clearBtn = field.querySelector(".signature-clear");
@@ -10,11 +12,15 @@
         var hasInk = false;
         var saved = null; // signature restored from an autosaved draft, painted once the canvas is sized
 
+        // Drawn to fit, keeping its shape: a saved signature (Settings) comes from a pad of
+        // another size
         function paint(data) {
             var img = new Image();
             img.onload = function () {
                 var rect = canvas.getBoundingClientRect();
-                ctx.drawImage(img, 0, 0, rect.width, rect.height);
+                var scale = Math.min(rect.width / img.width, rect.height / img.height);
+                var w = img.width * scale, h = img.height * scale;
+                ctx.drawImage(img, (rect.width - w) / 2, (rect.height - h) / 2, w, h);
                 hasInk = true;
                 input.value = data;
             };
@@ -67,7 +73,10 @@
         function end() {
             if (!drawing) return;
             drawing = false;
-            if (hasInk) input.value = canvas.toDataURL("image/png");
+            if (hasInk) {
+                input.value = canvas.toDataURL("image/png");
+                input.dispatchEvent(new Event("change", { bubbles: true }));
+            }
         }
         canvas.addEventListener("pointerup", end);
         canvas.addEventListener("pointercancel", end);
@@ -75,6 +84,7 @@
         clearBtn.addEventListener("click", function () {
             saved = null;
             setup();
+            input.dispatchEvent(new Event("change", { bubbles: true }));
         });
 
         // Lets the draft autosave (tabs.js) put a signature back. If the tab is hidden the
@@ -93,6 +103,7 @@
     }
 
     document.querySelectorAll("[data-signature]").forEach(initPad);
+    window.SignaturePad = { init: initPad };
 
     // Read-only fields under the signatures mirror the Employee Information field named in data-mirror
     document.querySelectorAll("[data-mirror]").forEach(function (mirror) {

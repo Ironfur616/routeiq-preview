@@ -239,7 +239,7 @@
                     <input type="text" id="employee-name-sig" name="employee-name-sig" autocomplete="off">
                 </div>
 
-                <div class="signature-field" data-signature data-signer-title="Inspector Signature">
+                <div class="signature-field" data-signature data-signer-title="Inspector Signature" data-manager="employee-name-sig">
                     <label id="sig-employee-label">Inspector Signature</label>
                     <canvas class="signature-pad" role="img" aria-labelledby="sig-employee-label"></canvas>
                     <input type="hidden" name="sig-employee">
@@ -253,6 +253,7 @@
 
     </section>
     <script src="signature-pad.js" defer></script>
+    <script src="my-signature.js" defer></script>
     <script src="jspdf.umd.min.js" defer></script>
     <script src="pdf-store.js" defer></script>
     <script src="generate-pdf.js" defer></script>

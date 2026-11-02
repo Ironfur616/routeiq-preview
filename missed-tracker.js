@@ -120,6 +120,7 @@
     var reasonsCount = document.getElementById("mt-reasons-count");
     var reasonsError = document.getElementById("mt-reasons-error");
     var yellowTagCheckbox = document.getElementById("mt-yellow-tag");
+    var byDriverCheckbox = document.getElementById("mt-by-driver");
     var submitBtn = document.getElementById("mt-submit");
     var formTitle = document.getElementById("mt-form-title");
     var message = document.getElementById("mt-message");
@@ -134,6 +135,7 @@
     var filterStatus = document.getElementById("mt-filter-status");
     var filterYellow = document.getElementById("mt-filter-yellow");
     var filterNoRoute = document.getElementById("mt-filter-noroute");
+    var filterSource = document.getElementById("mt-filter-source");
 
     var editingId = null;
 
@@ -201,6 +203,12 @@
 
     function wentToRca(e) {
         return e.status === "rca" || !!e.rcaAt || e.statusBeforeResolved === "rca";
+    }
+
+    // Found and reported by a driver rather than called in by a customer (entries from before the
+    // box existed count as customers'); the KPI keeps the two apart
+    function reportedByDriver(e) {
+        return !!e.byDriver;
     }
 
     function hasYellowTag(e) {
@@ -506,6 +514,7 @@
         // Flags worth seeing without opening the card
         var flags = el("div", "mt-chips mt-entry-flags");
         if (isYellow) flags.appendChild(el("span", "mt-chip mt-chip-yellow-tag", "🏷 Yellow Tag"));
+        if (reportedByDriver(e)) flags.appendChild(el("span", "mt-chip mt-chip-by-driver", "Reported by driver"));
         if (e.status === "rca") {
             var rcaFlag = el("span", "mt-chip mt-chip-rca");
             rcaFlag.innerHTML = CONE_ICON;
@@ -682,15 +691,17 @@
         var status = filterStatus.value;
         var yellowOnly = filterYellow.checked;
         var noRouteOnly = filterNoRoute.checked;
+        var source = filterSource.value;
 
         renderStats(entries, counts);
         renderDatalists(entries);
         renderBackfill(entries);
         updateAddressHint();
 
-        var filtering = !!(term || status || yellowOnly || noRouteOnly);
+        var filtering = !!(term || status || yellowOnly || noRouteOnly || source);
         var shown = entries.filter(function (e) {
             return (!status || e.status === status) && (!yellowOnly || hasYellowTag(e)) &&
+                (!source || (source === "driver") === reportedByDriver(e)) &&
                 (!noRouteOnly || !String(e.route || "").trim()) && matchesSearch(e, term);
         }).sort(byTier);
         // An address is archived once every request there is
@@ -815,7 +826,8 @@
             notes: fields.notes.value.trim(),
             city: fields.city.value.trim(),
             assignedTo: fields.assignedTo.value === "driver" ? "driver" : "manager",
-            assignee: fields.assignedTo.value === "driver" ? fields.assignee.value.trim().replace(/\s+/g, " ") : ""
+            assignee: fields.assignedTo.value === "driver" ? fields.assignee.value.trim().replace(/\s+/g, " ") : "",
+            byDriver: byDriverCheckbox.checked
         };
     }
 
@@ -854,6 +866,8 @@
         fields.status.value = "open";
         fields.assignedTo.value = "manager";
         fields.assignee.value = "";
+        // A driver's list of problems is usually logged one after another, so it stays ticked
+        byDriverCheckbox.checked = !!keep.byDriver;
         syncAssign();
         updateReasonsCount();
         reasonsError.hidden = true;
@@ -870,6 +884,7 @@
         syncAssign();
         routeFill.editing(entry);
         setCheckedReasons(entry.reasons);
+        byDriverCheckbox.checked = reportedByDriver(entry);
         updateReasonsCount();
         reasonsError.hidden = true;
         formTitle.textContent = "Edit Entry";
@@ -1033,7 +1048,7 @@
             return;
         }
         resetForm(true);
-        say("Entry saved. Route and driver kept for the next stop.");
+        say("Entry saved. Route and driver" + (data.byDriver ? ", and Reported by Driver," : "") + " kept for the next stop.");
         entryDialog.scrollToTop();
         fields.address.focus();
     }
@@ -1113,6 +1128,7 @@
     filterStatus.addEventListener("change", render);
     filterYellow.addEventListener("change", render);
     filterNoRoute.addEventListener("change", render);
+    filterSource.addEventListener("change", render);
 
     /* ---------- CSV export ---------- */
 
@@ -1126,10 +1142,11 @@
     document.getElementById("mt-export").addEventListener("click", function () {
         var entries = load().sort(newest);
         var counts = addressCounts(entries);
-        var rows = [["Date", "Route", "Address", "City", "Service", "Reasons", "Driver", "Unit", "Status",
+        var rows = [["Date", "Route", "Address", "City", "Service", "Reasons", "Reported By", "Driver", "Unit", "Status",
             "Contacted Boro / Twp", "Assigned To", "Requests at address", "Added At", "Resolved At", "Notes"]];
         entries.forEach(function (e) {
-            rows.push([e.date, e.route, e.address, e.city, e.service, (e.reasons || []).join("; "), e.driver, e.unit,
+            rows.push([e.date, e.route, e.address, e.city, e.service, (e.reasons || []).join("; "),
+                reportedByDriver(e) ? "Driver" : "Customer", e.driver, e.unit,
                 labelFor(STATUSES, e.status), e.contactedBoro ? "Yes" : "No", assignedText(e), counts[addressKey(e.address)],
                 e.created ? prettyStamp(e.created) : "", e.status === "resolved" && e.resolvedAt ? prettyStamp(e.resolvedAt) : "",
                 e.notes]);

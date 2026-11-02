@@ -1607,6 +1607,13 @@ body.shell {
     color: var(--on-accent);
 }
 
+/* Reported by a driver (not a customer's call): filled navy, so the two are told apart at a glance */
+.mt-chip-by-driver {
+    border: none;
+    background-color: var(--fill-navy);
+    color: var(--on-accent);
+}
+
 /* Earlier requests at the same address, inside the newest one's card */
 .mt-prev {
     margin-top: 0.75rem;
@@ -2047,7 +2054,7 @@ body.shell {
 
     .mt-filters {
         display: grid;
-        grid-template-columns: 2fr 1fr;
+        grid-template-columns: 2fr 1fr 1fr;
         align-items: end;
         gap: 1rem 1.5rem;
     }
@@ -3383,6 +3390,14 @@ body.shell {
     margin: 0;
     color: var(--heading);
     font-size: 1.0625rem;
+}
+
+/* A label over one of a card's lists (Reported by drivers: By route, Top reasons) */
+.kpi-section-label {
+    margin: 1rem 0 0.5rem;
+    color: var(--heading);
+    font-size: 0.875rem;
+    font-weight: 700;
 }
 
 .kpi-card-sub {

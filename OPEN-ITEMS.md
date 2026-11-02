@@ -130,6 +130,10 @@ the detour. Re-importing a normal day (Replace GPS Trail) helps; these give cont
 
 ## Done
 
+- 2026-11-01: Service Requests: Reported by Driver box (stays ticked for the next entry), a
+  "Reported by driver" chip, a Reported By filter, and a CSV column. KPI: request counts, trend, reasons,
+  routes and repeat addresses are customer requests only; a new Reported by drivers card. Requests
+  logged before 2026-11-01 count as customers' (edit one and tick the box to move it).
 - 2026-11-01: Settings sections (Appearance, My Signature, Backup) start closed and open with a tap on
   their title; leaving Settings closes them all again.
 - 2026-11-01: My Signature (Settings): the route manager's printed name and signature, saved on the

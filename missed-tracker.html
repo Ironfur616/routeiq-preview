@@ -89,6 +89,12 @@
                     <label for="mt-yellow-tag">Customer issued a yellow tag</label>
                 </div>
 
+                <!-- Found and reported by a driver, not called in by a customer: kept apart in the KPI -->
+                <div class="field">
+                    <input type="checkbox" id="mt-by-driver" name="by-driver">
+                    <label for="mt-by-driver">Reported by Driver</label>
+                </div>
+
                 <div class="field">
                     <label for="mt-driver">Driver</label>
                     <input type="text" id="mt-driver" name="driver" list="dl-driver" autocomplete="off">
@@ -159,6 +165,14 @@
                     <div class="field">
                         <label for="mt-filter-status">Status</label>
                         <select id="mt-filter-status"></select>
+                    </div>
+                    <div class="field">
+                        <label for="mt-filter-source">Reported By</label>
+                        <select id="mt-filter-source">
+                            <option value="">All</option>
+                            <option value="customer">Customers only</option>
+                            <option value="driver">Drivers only</option>
+                        </select>
                     </div>
                     <div class="mt-filter-checks">
                         <div class="field">

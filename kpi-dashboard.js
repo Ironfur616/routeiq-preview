@@ -31,6 +31,7 @@
         { id: "missed-reasons", label: "Service Requests: top reasons", build: buildMissedReasons },
         { id: "missed-routes", label: "Service Requests: requests by route", build: buildMissedRoutes },
         { id: "missed-repeat", label: "Service Requests: repeat addresses", build: buildRepeatAddresses },
+        { id: "missed-driver", label: "Service Requests: reported by drivers", build: buildDriverReported },
         { id: "newcust-summary", label: "New Customers", build: buildNewCustomers },
         { id: "bulk-summary", label: "Bulk Pickup Requests", build: buildBulk },
         { id: "service-summary", label: "Backdoor Service", build: buildService },
@@ -310,24 +311,38 @@
         return svg;
     }
 
-    /* ---------- Service requests (missed-tracker) ---------- */
+    /* ---------- Service requests (missed-tracker) ----------
+       A request is a customer's unless Reported by Driver was ticked (byDriver). The request
+       counts, trend, reasons, routes and repeat addresses are customers' requests only, so what
+       drivers find and report doesn't read as customers calling in; those have their own card.
+       Open, Under RCA and Resolved cover both, since both are work to close out. */
+
+    function byDriver(e) {
+        return !!e.byDriver;
+    }
 
     function missesIn(range) {
         return readList(KEYS.missed).filter(function (e) { return inRange(e.date, range); });
+    }
+
+    function customerRequests(list) {
+        return list.filter(function (e) { return !byDriver(e); });
     }
 
     function buildMissedSummary(range) {
         var c = card("Service Requests", "Requests dated in the " + range.label);
         var all = readList(KEYS.missed);
         if (!all.length) return empty(c, "No service requests logged yet.");
-        var list = missesIn(range);
-        var resolved = list.filter(function (e) { return e.status === "resolved"; });
+        var everything = missesIn(range);
+        var list = customerRequests(everything);
+        var fromDrivers = everything.length - list.length;
+        var resolved = everything.filter(function (e) { return e.status === "resolved"; });
         var timed = resolved.filter(function (e) { return e.resolvedAt && e.created && e.resolvedAt >= e.created; });
         var avg = timed.length ? timed.reduce(function (s, e) { return s + (e.resolvedAt - e.created); }, 0) / timed.length : null;
 
         var delta = null;
         if (range.days) {
-            var prev = all.filter(function (e) { return e.date >= range.prevStart && e.date <= range.prevEnd; }).length;
+            var prev = customerRequests(all).filter(function (e) { return e.date >= range.prevStart && e.date <= range.prevEnd; }).length;
             var diff = list.length - prev;
             // Fewer requests is the good direction
             delta = {
@@ -337,22 +352,23 @@
         }
 
         c.appendChild(tiles([
-            { label: "Requests", value: num(list.length), delta: delta },
+            { label: "Customer requests", value: num(list.length), delta: delta },
+            { label: "Reported by drivers", value: num(fromDrivers), note: "Not counted as customer requests" },
             { label: "Open now", value: num(all.filter(function (e) { return e.status !== "resolved" && e.status !== "rca"; }).length), note: "All dates" },
             { label: "Under RCA", value: num(all.filter(function (e) { return e.status === "rca"; }).length), note: "All dates" },
-            { label: "Resolved", value: percent(resolved.length, list.length), note: num(resolved.length) + " of " + num(list.length) },
+            { label: "Resolved", value: percent(resolved.length, everything.length), note: num(resolved.length) + " of " + num(everything.length) + ", customers' and drivers'" },
             { label: "Avg time to resolve", value: avg == null ? "—" : duration(avg),
                 note: timed.length ? "From " + num(timed.length) + " with resolve times" : "No resolve times yet" },
-            { label: "Yellow tags", value: num(list.filter(function (e) { return (e.reasons || []).indexOf("Customer issued a yellow tag") !== -1; }).length) },
-            { label: "Boro / Twp contacted", value: num(list.filter(function (e) { return e.contactedBoro; }).length) }
+            { label: "Yellow tags", value: num(everything.filter(function (e) { return (e.reasons || []).indexOf("Customer issued a yellow tag") !== -1; }).length) },
+            { label: "Boro / Twp contacted", value: num(everything.filter(function (e) { return e.contactedBoro; }).length) }
         ]));
         return c;
     }
 
     function buildMissedTrend(range) {
-        var all = readList(KEYS.missed);
-        var c = card("Requests over time", "Tap a column for its count");
-        if (!all.length) return empty(c, "No service requests logged yet.");
+        var all = customerRequests(readList(KEYS.missed));
+        var c = card("Customer requests over time", "Tap a column for its count");
+        if (!all.length) return empty(c, "No customer requests logged yet.");
 
         var start = range.start || all.reduce(function (m, e) { return e.date < m ? e.date : m; }, range.end);
         var spanDays = Math.round((parseDate(range.end) - parseDate(start)) / 86400000) + 1;
@@ -375,7 +391,7 @@
                 if (e.date >= buckets[i].from && e.date <= buckets[i].to) { buckets[i].value++; break; }
             }
         });
-        c.querySelector(".kpi-card-sub").textContent = "Requests per " + (byWeek ? "week" : "day") + " · tap a column for its count";
+        c.querySelector(".kpi-card-sub").textContent = "Customer requests per " + (byWeek ? "week" : "day") + " · tap a column for its count";
         var wrap = el("div", "kpi-chart-wrap");
         wrap.appendChild(columnChart(buckets, byWeek ? "week" : "day"));
         c.appendChild(wrap);
@@ -392,8 +408,8 @@
     }
 
     function buildMissedReasons(range) {
-        var list = missesIn(range);
-        var c = card("Top request reasons", "In the " + range.label + " · a request can have more than one reason");
+        var list = customerRequests(missesIn(range));
+        var c = card("Top request reasons", "Customer requests in the " + range.label + " · a request can have more than one reason");
         var reasons = [];
         list.forEach(function (e) {
             (e.reasons || []).forEach(function (r) { if (r !== "Customer issued a yellow tag") reasons.push(r); });
@@ -405,8 +421,8 @@
     }
 
     function buildMissedRoutes(range) {
-        var list = missesIn(range);
-        var c = card("Requests by route", "In the " + range.label + " · top 8 routes");
+        var list = customerRequests(missesIn(range));
+        var c = card("Requests by route", "Customer requests in the " + range.label + " · top 8 routes");
         var top = topCounts(list.map(function (e) { return e.route ? "Route " + e.route : "No route entered"; }), 8);
         if (!top.length) return empty(c, "No requests in this range.");
         c.appendChild(barList(top));
@@ -424,9 +440,32 @@
             .map(function (w) { return SUFFIXES[w] || w; }).join(" ");
     }
 
+    // What drivers found and reported (Reported by Driver), kept out of the customer counts
+    function buildDriverReported(range) {
+        var list = missesIn(range).filter(byDriver);
+        var c = card("Reported by drivers", "In the " + range.label + " · not counted as customer requests");
+        if (!list.length) return empty(c, "Nothing reported by drivers in this range.");
+        c.appendChild(tiles([
+            { label: "Reported", value: num(list.length) },
+            { label: "Open now", value: num(list.filter(function (e) { return e.status !== "resolved" && e.status !== "rca"; }).length) },
+            { label: "Resolved", value: percent(list.filter(function (e) { return e.status === "resolved"; }).length, list.length) }
+        ]));
+        c.appendChild(el("p", "kpi-section-label", "By route"));
+        c.appendChild(barList(topCounts(list.map(function (e) { return e.route ? "Route " + e.route : "No route entered"; }), 8)));
+        var reasons = [];
+        list.forEach(function (e) {
+            (e.reasons || []).forEach(function (r) { if (r !== "Customer issued a yellow tag") reasons.push(r); });
+        });
+        if (reasons.length) {
+            c.appendChild(el("p", "kpi-section-label", "Top reasons"));
+            c.appendChild(barList(topCounts(reasons, 6)));
+        }
+        return c;
+    }
+
     function buildRepeatAddresses(range) {
-        var list = missesIn(range);
-        var c = card("Repeat addresses", "More than one request in the " + range.label);
+        var list = customerRequests(missesIn(range));
+        var c = card("Repeat addresses", "More than one customer request in the " + range.label);
         var groups = {};
         list.forEach(function (e) {
             var k = addressKey(e.address);

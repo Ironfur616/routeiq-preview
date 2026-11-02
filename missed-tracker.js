@@ -51,6 +51,7 @@
         "Yard Waste mixed with garbage",
         "Construction material",
         "Hazardous waste",
+        "Bio-Waste",
         "Items not included in recycling program",
         "Recyclables in bags",
         "No batteries or lithium batteries",
@@ -81,25 +82,41 @@
         'M5.05,19.76L2.55,15.43C2.06,14.58 2.13,13.56 2.64,12.79L3.64,11.06L1.91,10.06L7.05,10.14L9.7,14.56L7.97,13.56L6.56,16' +
         'H11V21H7.4C6.5,21.08 5.56,20.63 5.05,19.76Z"/></svg>';
 
-    // Which streams a request is about, from its reasons: MSW, RCY, or both (the older combined
-    // "Trash / RCY ..." wording counts as both)
+    // The biohazard symbol: three rings, each cut by a circle further out, around a center hole
+    var BIO_ICON = '<svg class="mt-reason-icon" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false">' +
+        '<defs><mask id="mt-bio-cut"><rect width="24" height="24" fill="#fff"/>' +
+        '<circle cx="12.0" cy="6.3" r="3.3" fill="#000"/><circle cx="17.46" cy="15.75" r="3.3" fill="#000"/><circle cx="6.54" cy="15.75" r="3.3" fill="#000"/>' +
+        '<circle cx="12" cy="12.6" r="2" fill="#000"/><line x1="12.0" y1="12.6" x2="12.0" y2="17.8" stroke="#000" stroke-width="1"/><line x1="12.0" y1="12.6" x2="7.5" y2="10.0" stroke="#000" stroke-width="1"/><line x1="12.0" y1="12.6" x2="16.5" y2="10.0" stroke="#000" stroke-width="1"/></mask></defs>' +
+        '<g fill="currentColor" mask="url(#mt-bio-cut)"><circle cx="12.0" cy="8.3" r="4.4"/><circle cx="15.72" cy="14.75" r="4.4"/><circle cx="8.28" cy="14.75" r="4.4"/>' +
+        '<circle cx="12" cy="12.6" r="4" fill="none" stroke="currentColor" stroke-width="1.2"/></g></svg>';
+
+    // Which kinds a request is about, from its reasons: MSW (Move out pile is trash too), RCY, both
+    // (the older combined "Trash / RCY ..." wording), and Bio-Waste
     function streams(e) {
-        var s = { msw: false, rcy: false };
+        var s = { msw: false, rcy: false, bio: false };
         (e.reasons || []).forEach(function (r) {
-            if (/^MSW\b/.test(r)) s.msw = true;
+            if (/^MSW\b|^Move out pile/.test(r)) s.msw = true;
             else if (/^RCY\b/.test(r)) s.rcy = true;
             else if (/^Trash \/ RCY\b/.test(r)) s.msw = s.rcy = true;
+            else if (/^Bio-Waste/.test(r)) s.bio = true;
         });
         return s;
     }
 
-    // A reason pill: a trash can for MSW reasons, the recycle symbol for RCY ones
+    // A reason pill: a trash can for MSW reasons (and Move out pile), the recycle symbol for RCY
+    // ones, the biohazard symbol for Bio-Waste
     function reasonChip(r) {
         var chip = el("span", "mt-chip mt-chip-reason");
-        if (/^MSW\b/.test(r)) chip.innerHTML = TRASH_ICON;
+        if (/^MSW\b|^Move out pile/.test(r)) chip.innerHTML = TRASH_ICON;
         else if (/^RCY\b/.test(r)) chip.innerHTML = RECYCLE_ICON;
+        else if (/^Bio-Waste/.test(r)) chip.innerHTML = BIO_ICON;
         chip.appendChild(document.createTextNode(r));
         return chip;
+    }
+
+    // Street and town names capitalized as they're saved (route-lookup.js)
+    function tidyText(v) {
+        return window.RouteLookup && RouteLookup.tidy ? RouteLookup.tidy(v) : String(v || "").trim();
     }
 
     var form = document.getElementById("mt-form");
@@ -437,8 +454,22 @@
             });
     }
 
+    // A search that's the start of a reason ("move out pile", "move", "msw", "bio") finds the
+    // requests given that reason, not ones whose notes only use the words ("hard to move", or
+    // "Overloaded" with "move out pile" in its notes, 2026-11-02). Any other search looks everywhere.
+    function reasonsSearched(term) {
+        if (term.length < 3) return null;
+        var hits = REASONS.concat([YELLOW_TAG_REASON]).filter(function (r) { return r.toLowerCase().indexOf(term) === 0; });
+        return hits.length ? hits : null;
+    }
+
     function matchesSearch(e, term) {
         if (!term) return true;
+        var named = reasonsSearched(term);
+        if (named) {
+            return (e.reasons || []).some(function (r) { return named.indexOf(r) !== -1; }) ||
+                String(e.service || "").toLowerCase().indexOf(term) === 0;
+        }
         return [e.address, e.city, e.route, e.driver, e.unit, e.notes, e.service, assignedToDriver(e) ? e.assignee : ""].concat(e.reasons || []).join(" ")
             .toLowerCase().indexOf(term) !== -1;
     }
@@ -497,13 +528,13 @@
             details.hidden = !now;
         });
         head.appendChild(toggle);
-        // MSW / RCY icons just left of the Resolved checkbox
+        // MSW / RCY / Bio-Waste icons just left of the Resolved checkbox
         var kinds = streams(e);
-        if (kinds.msw || kinds.rcy) {
+        if (kinds.msw || kinds.rcy || kinds.bio) {
             var icons = el("span", "mt-entry-kinds");
             icons.setAttribute("role", "img");
-            icons.setAttribute("aria-label", [kinds.msw ? "MSW" : "", kinds.rcy ? "RCY" : ""].filter(Boolean).join(" and "));
-            icons.innerHTML = (kinds.msw ? TRASH_ICON : "") + (kinds.rcy ? RECYCLE_ICON : "");
+            icons.setAttribute("aria-label", [kinds.msw ? "MSW" : "", kinds.rcy ? "RCY" : "", kinds.bio ? "Bio-Waste" : ""].filter(Boolean).join(" and "));
+            icons.innerHTML = (kinds.msw ? TRASH_ICON : "") + (kinds.rcy ? RECYCLE_ICON : "") + (kinds.bio ? BIO_ICON : "");
             head.appendChild(icons);
         }
         // One tap to Resolved without opening the status list; unticking puts the status back
@@ -570,6 +601,10 @@
             chips.appendChild(el("span", "mt-chip mt-chip-repeat", "Not on Route " + house.route + "'s house list"));
         }
         details.appendChild(chips);
+        // Edit and Delete as icons under the pills, on the right
+        var toolsRow = el("div", "mt-entry-tools-row");
+        toolsRow.appendChild(TrackerDialog.entryTools(e.address, function () { startEdit(e.id); }, function () { remove(e.id); }));
+        details.appendChild(toolsRow);
 
         var meta = [];
         if (e.city) meta.push(e.city);
@@ -599,8 +634,6 @@
         status.value = e.status;
         status.addEventListener("change", function () { setStatus(e.id, status.value); });
         actions.appendChild(status);
-        // Edit and Delete as icons at the end of the open card
-        actions.appendChild(TrackerDialog.entryTools(e.address, function () { startEdit(e.id); }, function () { remove(e.id); }));
         details.appendChild(actions);
         if (bulk.length) details.appendChild(buildBulk(bulk));
         if (previous.length) details.appendChild(buildPrevious(previous));
@@ -826,14 +859,14 @@
         return {
             date: fields.date.value,
             route: fields.route.value.trim(),
-            address: fields.address.value.trim(),
+            address: tidyText(fields.address.value),
             service: fields.service.value,
             reasons: getCheckedReasons(),
             driver: fields.driver.value.trim(),
             unit: fields.unit.value.trim(),
             status: fields.status.value,
             notes: fields.notes.value.trim(),
-            city: fields.city.value.trim(),
+            city: tidyText(fields.city.value),
             assignedTo: fields.assignedTo.value === "driver" ? "driver" : "manager",
             assignee: fields.assignedTo.value === "driver" ? fields.assignee.value.trim().replace(/\s+/g, " ") : "",
             byDriver: byDriverCheckbox.checked

@@ -3,19 +3,17 @@
 Things that still need deciding, testing in the field, or building. Newest notes at the end of
 each section. When an item is done, move it to **Done** at the bottom with the date.
 
-## Up next: navigation test 7 (2026-11-01)
+## Up next: navigation test 8 (2026-11-02)
 
-Tests 4-6 found navigation's plan going wrong between blocks (fixed 2026-11-01, replayed against the
-recorded M-1-2-DEMO drive from the 11-01 backup: whole route, no false off-route, no breaks).
-Tests 4 and 5 were not an old trail: the tablet's M-1-2 held the 10-27 Lytx trail; the same plan
-faults showed. Drive M-1-2-DEMO again (no republish needed; Navigate re-reads the trail) and check:
+Test 7 (2026-11-02) went very well; two quality-of-life additions since, to try on the next drive:
 
-- [ ] Hazel from Taylor: no back-up; left onto Maple, left onto Bruce.
-- [ ] Lark: "Pull past Lark Street, then back to the left down Lark Street"; the banner says Back down
-      Lark with the distance to the red line; Pull forward only at the end or when pulling out.
-- [ ] Lawrence / Poplar / G Alley back-ups, and no false back-ups on Maple or Summerlea near the end.
-- [ ] Off route said within about 250-300 ft of leaving the route.
-- [ ] Hand-named street labels look like the map's own street names.
+- [ ] Heading Up: while following, the map turns so the way the truck drives is up, with the truck
+      low on the screen. It holds still while backing. A drag, Whole Route or Follow Me off puts it
+      north up; the Heading Up / North Up button in the navigation bar picks (remembered). Check it
+      isn't jumpy at low speed, and whether the map's own (upside-down) street names bother.
+- [ ] Back-up distance: Edit Map → Arrows, press and hold an R (blue back-ups have one now too) →
+      Back-up distance. Set Summerlea to 350 ft on M-1-2, publish, and check the banner counts down
+      from 350 and "pull forward" comes there.
 
 ## Earlier: third drive of M-1-2 (2026-10-26, in working order)
 
@@ -139,6 +137,12 @@ the detour. Re-importing a normal day (Replace GPS Trail) helps; these give cont
       publishes to Drive must be added as a test user, or the app published.
 
 ## Done
+- 2026-11-02: Service Requests: Move out pile gets the trash can icon; new Bio-Waste reason with a
+  biohazard icon; a search that's a reason name ("move out pile", "move") finds requests given that
+  reason, not ones that only mention the words in their notes; Edit / Delete under the pills on the
+  right of an open card; addresses and towns capitalized as typed (also New Customers, Bulk Pickup).
+- 2026-11-02: Navigation: Heading Up map while following; custom back-up distance per back-up
+  (press and hold its R; published with the map as backDist).
 
 - 2026-11-02: A red dot on the menu button (while the menu is closed) and next to Notes in the
   menu when a note's reminder is today or overdue; clears when it's marked Done.

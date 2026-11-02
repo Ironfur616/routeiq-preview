@@ -253,7 +253,7 @@
 
     function readForm() {
         return {
-            address: fields.address.value.trim(),
+            address: window.RouteLookup && RouteLookup.tidy ? RouteLookup.tidy(fields.address.value) : fields.address.value.trim(),
             type: fields.type.value,
             route: fields.route.value.trim(),
             driver: fields.driver.value.trim(),

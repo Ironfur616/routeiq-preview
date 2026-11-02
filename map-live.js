@@ -266,9 +266,21 @@
             start: m.start || null, end: m.end || null,
             turnarounds: listToSet(m.turnarounds),
             skip: listToSet(m.skip),
+            backDist: backDistOf(m.backDist),
             // Maps published before pins and arrows existed get the defaults
             show: m.show ? { markers: !!m.show.markers, arrows: !!m.show.arrows } : Object.assign({}, DEFAULT_SHOW)
         };
+    }
+
+    // How far the truck backs at a back-up set by hand (meters, by the reversal's spot); anything
+    // that isn't a sensible distance is dropped
+    function backDistOf(src) {
+        var out = {};
+        Object.keys(src || {}).forEach(function (k) {
+            var m = Number(src[k]);
+            if (m > 0 && m < 5000) out[k] = Math.round(m * 10) / 10;
+        });
+        return out;
     }
 
     // ["a", "b"] → { a: true, b: true }, for keys kept as a list in files
@@ -1030,8 +1042,12 @@
         namesGroup = L.layerGroup().addTo(map);
         // Moving the map by hand while navigating stops it following the truck
         map.on("dragstart", function () {
-            if (nav && nav.follow) setFollow(false);
+            if (nav && nav.follow) setFollow(false, true);
             if (rec && rec.follow) setRecFollow(false);
+        });
+        // A turned map stays turned through the drag (changing it mid-drag jumps), then goes north up
+        map.on("dragend", function () {
+            if (nav && !nav.follow) turnMap(null);
         });
         // Arrows are spaced on screen, so zooming re-spaces them
         map.on("zoomend", function () {
@@ -1121,9 +1137,11 @@
         nameLabels(ed.draft).forEach(function (label) {
             var span = el("span", null, label.text);
             span.style.transform = "translate(-50%, -50%) rotate(" + label.deg.toFixed(1) + "deg)";
+            span.setAttribute("data-deg", label.deg.toFixed(1));
             namesGroup.addLayer(L.marker(label.ll, { interactive: false, keyboard: false,
                 icon: L.divIcon({ className: "mlv-name", html: span.outerHTML, iconSize: [0, 0] }) }));
         });
+        if (mapTurn != null) uprightNames();
         var show = ed.draft.show || {};
         if (show.arrows || (ed.editing && ed.mode === "arrows")) {
             var spacing = 110 * metersPerPixel(map.getZoom(), map.getCenter().lat);
@@ -1176,13 +1194,31 @@
         if (!plan) return;
         var seen = {};
         plan.steps.forEach(function (step, k) {
-            if ((step.turn !== "backup" && step.turn !== "uturn" && step.turn !== "pullout") || step.blue || seen[step.at]) return;
+            // A back-up drawn blue gets a marker too, for its distance only (2026-11-02)
+            var blueBack = step.blue && (step.turn === "backup" || step.turn === "backin");
+            if (!blueBack && ((step.turn !== "backup" && step.turn !== "uturn" && step.turn !== "pullout") || step.blue)) return;
+            if (seen[step.at]) return;
             seen[step.at] = true;
             var turn = step.turn === "uturn";
             var name = streetName(step.name);
+            // How far the back-up runs: to the end of the street, unless set shorter by hand
+            var fullM = 0, endLeg = step.next != null ? plan.steps[step.next].first : plan.legs.length;
+            for (var li = step.first; li < endLeg; li++) fullM += plan.legs[li].len;
+            var backing = step.turn === "backup" || blueBack ? { full: fullM, set: setBackDist } : null;
+            function setBackDist(m) {
+                ed.undo.push(snapshot());
+                ed.redo = [];
+                ed.draft.backDist = Object.assign({}, ed.draft.backDist);
+                if (m) ed.draft.backDist[step.at] = Math.round(m * 10) / 10;
+                else delete ed.draft.backDist[step.at];
+                changed();
+                say(m ? "Back up " + Math.round(m * FT_PER_M) + " ft on " + name + ", not the whole street. Navigation counts down from it."
+                    : "Back up the whole of " + name + " here.");
+            }
             var m = L.marker(plan.legs[step.first].g[0], {
                 keyboard: false, zIndexOffset: 800,
-                title: (turn ? "Turn around on " : step.turn === "pullout" ? "Back into " : "Back up on ") + name +
+                title: blueBack ? "Back down " + name + ". Tap or press and hold to set how far it backs." :
+                    (turn ? "Turn around on " : step.turn === "pullout" ? "Back into " : "Back up on ") + name +
                     ". Tap to switch back-up / turnaround; press and hold for more.",
                 icon: L.divIcon({ className: "mlv-reverse" + (turn ? " is-turnaround" : ""),
                     html: "<span>" + (turn ? TURN_ICONS.uturn : TURN_ICONS.backup) + "</span>", iconSize: [30, 30], iconAnchor: [15, 15] })
@@ -1220,7 +1256,7 @@
                 node.addEventListener("pointerdown", function () {
                     held = false;
                     clearTimeout(timer);
-                    timer = setTimeout(function () { held = true; openReversalMenu(m, turn, name, setTurnaround, deleteReversal); }, LONG_PRESS_MS);
+                    timer = setTimeout(function () { held = true; openMenu(); }, LONG_PRESS_MS);
                 });
                 ["pointerup", "pointercancel", "pointerleave"].forEach(function (type) {
                     node.addEventListener(type, function () { clearTimeout(timer); });
@@ -1230,12 +1266,17 @@
             m.on("contextmenu", function () {
                 clearTimeout(timer);
                 held = true;
-                openReversalMenu(m, turn, name, setTurnaround, deleteReversal);
+                openMenu();
             });
             m.on("click", function () {
                 if (held) { held = false; return; }
-                setTurnaround(!turn);
+                // A blue back-up is set by its lines, so its marker only has the distance
+                if (blueBack) openMenu();
+                else setTurnaround(!turn);
             });
+            function openMenu() {
+                openReversalMenu(m, turn, name, blueBack ? null : setTurnaround, blueBack ? null : deleteReversal, backing, step.at);
+            }
             arrowGroup.addLayer(m);
         });
     }
@@ -1243,23 +1284,63 @@
     var LONG_PRESS_MS = 600;
     var reversalMenu = null;
 
-    function openReversalMenu(marker, turn, name, setTurnaround, deleteReversal) {
+    // backing (back-ups only): { full: meters to the street's end, set(meters or null) }; at: the spot
+    function openReversalMenu(marker, turn, name, setTurnaround, deleteReversal, backing, at) {
         if (reversalMenu) map.closePopup(reversalMenu);
         var box = el("div", "mlv-rev-menu");
         box.appendChild(el("p", "mlv-rev-menu-title", (turn ? "Turn around on " : "Back up on ") + name));
-        function item(text, cls, fn) {
+        function item(text, cls, fn, keepOpen) {
             var b = el("button", "mlv-rev-menu-btn" + (cls ? " " + cls : ""), text);
             b.type = "button";
             b.addEventListener("click", function () {
-                map.closePopup(reversalMenu);
-                reversalMenu = null;
+                if (!keepOpen) {
+                    map.closePopup(reversalMenu);
+                    reversalMenu = null;
+                }
                 fn();
             });
             box.appendChild(b);
+            return b;
         }
-        if (turn) item("Back up here instead", "", function () { setTurnaround(false); });
-        else item("Turn around here instead", "", function () { setTurnaround(true); });
-        item("Delete: not driven here", "is-danger", deleteReversal);
+        if (backing) {
+            var setM = (ed.draft.backDist || {})[at];
+            var ft = function (m) { return Math.round(m * FT_PER_M); };
+            item("Back-up distance: " + (setM ? ft(setM) + " ft" : "whole street (" + ft(backing.full) + " ft)"), "", function () {
+                // The menu turns into the distance box
+                box.textContent = "";
+                box.appendChild(el("p", "mlv-rev-menu-title", "Back-up distance on " + name));
+                var label = el("label", "mlv-rev-menu-label", "How far the truck backs (ft)");
+                var input = el("input", "mlv-rev-menu-input");
+                input.type = "number";
+                input.inputMode = "numeric";
+                input.min = "10";
+                input.step = "10";
+                input.id = "mlv-back-ft";
+                label.htmlFor = input.id;
+                input.value = setM ? ft(setM) : "";
+                input.placeholder = String(ft(backing.full));
+                box.appendChild(label);
+                box.appendChild(input);
+                box.appendChild(el("p", "mlv-rev-menu-hint", "The street runs " + ft(backing.full) + " ft from here. Leave it empty for the whole street."));
+                function saveFt() {
+                    var v = parseFloat(input.value);
+                    map.closePopup(reversalMenu);
+                    reversalMenu = null;
+                    backing.set(v > 0 && v < ft(backing.full) ? v / FT_PER_M : null);
+                }
+                input.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); saveFt(); } });
+                item("Save", "is-accent", saveFt);
+                if (setM) item("Whole street", "", function () { backing.set(null); });
+                item("Cancel", "", function () {});
+                input.focus();
+                reversalMenu.update();
+            }, true);
+        }
+        if (setTurnaround) {
+            if (turn) item("Back up here instead", "", function () { setTurnaround(false); });
+            else item("Turn around here instead", "", function () { setTurnaround(true); });
+        }
+        if (deleteReversal) item("Delete: not driven here", "is-danger", deleteReversal);
         item("Cancel", "", function () {});
         // Lifting the finger after the hold counts as a map tap, which would close it: only its
         // buttons (or another tool) close it
@@ -1386,6 +1467,8 @@
     }
 
     function fitRoute() {
+        // While navigating: the whole route, north up, until Follow Me is tapped again
+        if (nav) setFollow(false);
         var pts = [];
         Object.keys(ed.draft.blocks).forEach(function (id) { pts = pts.concat(ed.draft.blocks[id].g); });
         ed.draft.strokes.forEach(function (s) { pts = pts.concat(s.g); });
@@ -1436,6 +1519,7 @@
             ed.draft.show = ed.draft.show || { markers: false, arrows: false };
             ed.draft.turnarounds = ed.draft.turnarounds || {};
             ed.draft.skip = ed.draft.skip || {};
+            ed.draft.backDist = ed.draft.backDist || {};
             // Route Order lists (removed) left on a map are dropped, so nothing unseen steers navigation
             delete ed.draft.order;
             if (ed.draft.show.markers && !ed.draft.start) autoEnds(ed.draft);
@@ -1646,7 +1730,7 @@
             say("Drag along the highlighted streets in the order they're driven. Lift to finish; that section of the trail is replaced.");
         }
         if (mode === "line") say("Tap where the line starts, then each point along it. A tap near a street corner snaps to it.");
-        if (mode === "arrows") say("Tap a highlighted block to change its arrow: one way, the other way, both ways, none. An amber R is where the truck backs up; tap it to make it a turnaround.");
+        if (mode === "arrows") say("Tap a highlighted block to change its arrow: one way, the other way, both ways, none. An amber R is where the truck backs up: tap it to make it a turnaround, or press and hold it to set how far the truck backs.");
     }
 
     function syncColor() {
@@ -1673,6 +1757,7 @@
             blocks: Object.assign({}, ed.draft.blocks), strokes: ed.draft.strokes.slice(),
             start: ed.draft.start, end: ed.draft.end, endsAuto: ed.draft.endsAuto,
             show: Object.assign({}, ed.draft.show), turnarounds: Object.assign({}, ed.draft.turnarounds), skip: Object.assign({}, ed.draft.skip),
+            backDist: Object.assign({}, ed.draft.backDist),
             trail: ed.draft.trail, routeDraw: ed.draft.routeDraw || null
         };
     }
@@ -1686,6 +1771,7 @@
         ed.draft.show = Object.assign({}, s.show);
         ed.draft.turnarounds = Object.assign({}, s.turnarounds);
         ed.draft.skip = Object.assign({}, s.skip);
+        ed.draft.backDist = Object.assign({}, s.backDist);
         if (s.trail !== ed.draft.trail) {
             ed.draft.trail = s.trail;
             drawTrail();
@@ -2684,6 +2770,7 @@
             '  "end": ' + JSON.stringify(d.end || null) + ",\n" +
             '  "turnarounds": ' + JSON.stringify(Object.keys(d.turnarounds || {}).sort()) + ",\n" +
             '  "skip": ' + JSON.stringify(Object.keys(d.skip || {}).sort()) + ",\n" +
+            '  "backDist": ' + JSON.stringify(backDistOf(d.backDist)) + ",\n" +
             '  "blocks": [\n' + blocks.join(",\n") + (blocks.length ? "\n" : "") + "  ],\n" +
             '  "strokes": [\n' + strokes.join(",\n") + (strokes.length ? "\n" : "") + "  ]\n}\n";
     }
@@ -4095,15 +4182,111 @@
         if (heading == null && nav.lastP && Math.hypot(p[0] - nav.lastP[0], p[1] - nav.lastP[1]) > 8) {
             heading = Math.atan2(p[0] - nav.lastP[0], p[1] - nav.lastP[1]) * 180 / Math.PI;
         }
+        // Only a heading from moving (not the last one kept while stopped) turns the map
+        var moving = heading != null && (c.speed == null || c.speed > TURN_MIN_MS);
         if (heading == null) heading = nav.heading;
         if (!nav.lastP || Math.hypot(p[0] - nav.lastP[0], p[1] - nav.lastP[1]) > 8) nav.lastP = p;
         nav.heading = heading;
         showMe(ll, Math.min(c.accuracy || 20, 200), heading);
-        if (nav.follow) map.setView(ll, Math.max(map.getZoom(), 17), { animate: true });
         update(p, c.accuracy || 20, pos.timestamp || Date.now());
+        if (!nav || !nav.follow) return;
+        // Backing up, the GPS heading points behind the truck: the map stays as it was
+        if (headingUp && moving && !nav.backing) turnMap(heading);
+        followView(ll);
     }
 
+    /* Heading up (2026-11-02): while following the truck, the map turns so the way it's driving
+       is up, and the truck sits low on the screen so more of what's ahead shows. Leaflet can't turn
+       a map, so its box is made a square as wide as the screen's diagonal (no corner ever shows),
+       centred on the screen and turned with CSS. Street names on the map are kept upright. A hand
+       drag, Whole Route or Follow Me off puts it back north up; the North Up button keeps it so. */
+    var TURN_MIN_MS = 2;     // ~4.5 mph: slower than this the GPS heading wanders
+    var TURN_MIN_DEG = 8;    // smaller changes than this don't turn the map
+    var AHEAD_FRAC = 0.25;   // the truck sits this far below the middle of the screen
+    var HEADING_UP_KEY = "fleetMgrMapHeadingUp";
+    var headingUp = true;
+    try { headingUp = localStorage.getItem(HEADING_UP_KEY) !== "no"; } catch (e) { /* default */ }
+    var mapTurn = null;      // how far the map is turned (degrees, unwrapped so it eases the short way); null: north up
+    var navTurnBtn = document.getElementById("mlv-nav-turn");
+
+    function sizeTurned() {
+        var wrap = mapEl.parentNode, W = wrap.clientWidth, H = wrap.clientHeight, D = Math.ceil(Math.hypot(W, H));
+        mapEl.style.left = Math.floor((W - D) / 2) + "px";
+        mapEl.style.top = Math.floor((H - D) / 2) + "px";
+        mapEl.style.width = D + "px";
+        mapEl.style.height = D + "px";
+    }
+
+    // deg: the heading to put at the top, or null for north up
+    function turnMap(deg) {
+        if (deg == null) {
+            if (mapTurn == null) return;
+            var center = map.getCenter();
+            mapTurn = null;
+            mapEl.classList.remove("is-turned");
+            ["left", "top", "width", "height", "transform"].forEach(function (k) { mapEl.style[k] = ""; });
+            map.invalidateSize({ pan: false });
+            map.setView(center, map.getZoom(), { animate: false });
+            uprightNames();
+            return;
+        }
+        if (mapTurn == null) {
+            var was = map.getCenter();
+            mapEl.classList.add("is-turned");
+            sizeTurned();
+            map.invalidateSize({ pan: false });
+            map.setView(was, map.getZoom(), { animate: false });
+            mapTurn = -deg;
+        } else {
+            var d = ((-deg - mapTurn) % 360 + 540) % 360 - 180;
+            if (Math.abs(d) < TURN_MIN_DEG) return;
+            mapTurn += d;
+        }
+        mapEl.style.transform = "rotate(" + mapTurn.toFixed(1) + "deg)";
+        uprightNames();
+    }
+
+    // Street names along the streets, flipped where the turned map would show them upside down
+    function uprightNames() {
+        var turn = mapTurn || 0;
+        mapEl.querySelectorAll(".mlv-name span[data-deg]").forEach(function (span) {
+            var deg = parseFloat(span.getAttribute("data-deg"));
+            var seen = ((deg + turn) % 360 + 360) % 360;
+            if (seen > 90 && seen < 270) deg += 180;
+            span.style.transform = "translate(-50%, -50%) rotate(" + deg.toFixed(1) + "deg)";
+        });
+    }
+
+    // Centres on the truck; turned heading up, the middle of the screen is a little ahead of it
+    function followView(ll) {
+        var z = Math.max(map.getZoom(), 17);
+        if (mapTurn == null) {
+            map.setView(ll, z, { animate: true });
+            return;
+        }
+        var a = -mapTurn * Math.PI / 180, ahead = mapEl.parentNode.clientHeight * AHEAD_FRAC;
+        var pt = map.project(ll, z).add(L.point(Math.sin(a) * ahead, -Math.cos(a) * ahead));
+        map.setView(map.unproject(pt, z), z, { animate: true });
+    }
+
+    function syncTurnBtn() {
+        navTurnBtn.textContent = headingUp ? "Heading Up" : "North Up";
+        navTurnBtn.setAttribute("aria-pressed", String(headingUp));
+    }
+
+    navTurnBtn.addEventListener("click", function () {
+        headingUp = !headingUp;
+        try { localStorage.setItem(HEADING_UP_KEY, headingUp ? "yes" : "no"); } catch (e) { /* this time only */ }
+        syncTurnBtn();
+        if (!nav) return;
+        if (!headingUp) turnMap(null);
+        else if (nav.follow && nav.heading != null) turnMap(nav.heading);
+        if (nav.follow && nav.me) followView(nav.me.getLatLng());
+    });
+    syncTurnBtn();
+
     function update(p, accuracy, now) {
+        nav.backing = false;
         if (!nav.plan) {
             setBanner(TURN_ICONS.none, "Showing where you are", "Turn-by-turn needs this map's driving order: Replace GPS Trail, then publish again.");
             return;
@@ -4206,12 +4389,21 @@
         // comes after (pull forward) waits until the truck gets there or starts pulling out; it was
         // shown and said as soon as the back-up began (M-1-2's Lark, 2026-11-01)
         var backing = step.turn === "backup" || step.turn === "backin";
+        nav.backing = backing;
         if (backing) {
-            setBanner(TURN_ICONS.backup, "Back down " + streetName(leg.n), "To the end, then " + text.charAt(0).toLowerCase() + text.slice(1), false,
-                { dist: distText(toTurn), then: "", turnAt: true, backup: true, note: leg.note, flag: leg.c === "g" ? NO_COLLECTION_FLAG : "" });
+            // A back-up set shorter by hand (press and hold its marker): counts down from that, and
+            // what's next is said when it's reached, not at the street's end (Summerlee, 2026-11-02)
+            var backM = (ed.draft.backDist || {})[step.at], toEnd = toTurn;
+            if (backM) {
+                var stepLen = 0;
+                for (i = step.first; i < next.first; i++) stepLen += legs[i].len;
+                if (backM < stepLen) toEnd = Math.max(0, toTurn - (stepLen - backM));
+            }
+            setBanner(TURN_ICONS.backup, "Back down " + streetName(leg.n), (backM ? "" : "To the end, then ") + (backM ? text : text.charAt(0).toLowerCase() + text.slice(1)), false,
+                { dist: distText(toEnd), then: "", turnAt: true, backup: true, note: leg.note, flag: leg.c === "g" ? NO_COLLECTION_FLAG : "" });
             showTurn(null);
             showTurnArrow(null);
-            if (toTurn <= BACK_END_M && nav.said !== step.next + "now" && nav.pulled !== step.next) {
+            if (toEnd <= BACK_END_M && nav.said !== step.next + "now" && nav.pulled !== step.next) {
                 speak(said + ".");
                 nav.said = step.next + "now";
                 nav.pulled = step.next;
@@ -4259,17 +4451,23 @@
     }
 
     topDocument().addEventListener("fullscreenchange", function () {
-        if (map && dialog.open) requestAnimationFrame(function () { map.invalidateSize(); });
+        if (map && dialog.open) requestAnimationFrame(function () {
+            if (mapTurn != null) sizeTurned();
+            map.invalidateSize();
+        });
     });
     mapEl.addEventListener("pointerdown", function () {
         if (nav && !topDocument().fullscreenElement) navFullscreen(true);
     });
 
-    function setFollow(on) {
+    // keepTurn: a drag just started, so the map goes north up when it ends (dragend), not now
+    function setFollow(on, keepTurn) {
         if (!nav) return;
         nav.follow = on;
         navFollowBtn.setAttribute("aria-pressed", String(on));
-        if (on && nav.me) map.setView(nav.me.getLatLng(), Math.max(map.getZoom(), 17));
+        if (!on && !keepTurn) turnMap(null);
+        if (on && headingUp && nav.heading != null) turnMap(nav.heading);
+        if (on && nav.me) followView(nav.me.getLatLng());
     }
 
     function startNav() {
@@ -4333,6 +4531,7 @@
         if (!nav) return;
         var n = nav;
         nav = null;
+        turnMap(null);
         if (n.watch != null) navigator.geolocation.clearWatch(n.watch);
         if (n.wake) n.wake.release().catch(function () {});
         if (n.me) map.removeLayer(n.me);

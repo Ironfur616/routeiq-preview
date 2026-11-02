@@ -570,6 +570,14 @@
         });
 
         f.address.addEventListener("input", function () { update(true); });
+        // Leaving the box capitalizes the street (and town) names: "218 2nd street" → "218 2nd Street"
+        [f.address, f.city].forEach(function (input) {
+            if (!input) return;
+            input.addEventListener("change", function () {
+                var t = tidy(input.value);
+                if (t !== input.value) input.value = t;
+            });
+        });
         f.route.addEventListener("input", function () {
             source.route = f.route.value.trim() ? "manual" : "kept";
             update(false);
@@ -598,7 +606,24 @@
         };
     }
 
+    /* Capitalizes a typed address or town: each all-lowercase word gets a capital first letter
+       ("chestnut st" → "Chestnut St"), directions are all capitals ("w." → "W.", "ne" → "NE"),
+       and ordinals stay small ("2ND" → "2nd"). Words typed with capitals already are left alone,
+       so "McKean" and "PO" keep theirs. */
+    var DIRECTIONS = { n: 1, s: 1, e: 1, w: 1, ne: 1, nw: 1, se: 1, sw: 1 };
+
+    function tidy(text) {
+        return String(text || "").trim().replace(/\s+/g, " ").replace(/[A-Za-z0-9'.]+/g, function (word) {
+            var bare = word.replace(/\./g, "").toLowerCase();
+            if (DIRECTIONS[bare]) return word.toUpperCase();
+            if (/^\d+(st|nd|rd|th)\.?$/i.test(word)) return word.toLowerCase();
+            if (word === word.toLowerCase()) return word.charAt(0).toUpperCase() + word.slice(1);
+            return word;
+        });
+    }
+
     window.RouteLookup = {
+        tidy: tidy,
         find: find,
         combine: combine,
         attach: attach,

@@ -74,6 +74,8 @@
 
         <div class="mlv-map-wrap">
             <div class="mlv-map" id="mlv-map"></div>
+            <!-- Shown while the map is turned heading up, when Leaflet's own credit is off screen -->
+            <p class="mlv-attrib">&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</p>
             <div class="mlv-nav-banner" id="mlv-nav-banner" role="status" aria-live="polite" hidden>
                 <div class="mlv-nav-now">
                     <span class="mlv-nav-icon" id="mlv-nav-icon" aria-hidden="true"></span>
@@ -167,6 +169,7 @@
         <div class="mlv-toolbar" id="mlv-nav-tools" hidden>
             <button type="button" class="ml-tool" id="mlv-nav-follow" aria-pressed="true">Follow Me</button>
             <button type="button" class="ml-tool" id="mlv-nav-voice" aria-pressed="false">Voice: Off</button>
+            <button type="button" class="ml-tool" id="mlv-nav-turn" aria-pressed="true">Heading Up</button>
             <button type="button" class="ml-tool" data-more="fit">Whole Route</button>
             <button type="button" class="ml-tool mlv-nav-stop" id="mlv-nav-stop">Stop</button>
         </div>

@@ -93,6 +93,33 @@
     window.RouteIQSides = { list: SIDES };
 })();
 
+// The Dashboard from anywhere (2026-11-02): a gauge in the header, just left of Settings' gear
+// (added before settings.js adds the gear). Opens the KPI Dashboard's tab, or goes to it if open.
+(function () {
+    "use strict";
+
+    var header = document.querySelector(".app-header");
+    if (!header) {
+        return;
+    }
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "kpi-open";
+    btn.setAttribute("aria-label", "KPI Dashboard");
+    btn.title = "KPI Dashboard";
+    btn.innerHTML =
+        '<svg viewBox="2 6.5 20 13.5" width="30" height="20" aria-hidden="true" focusable="false">' +
+            '<path d="M3.5 17.5a8.5 8.5 0 1 1 17 0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>' +
+            '<path d="M12 9V7.6M7.2 11 6.2 10M16.8 11l1-1M5.3 15.3H4M18.7 15.3H20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>' +
+            '<path d="M12 17.5 15.6 11.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' +
+            '<circle cx="12" cy="17.5" r="1.8" fill="currentColor"/>' +
+        "</svg>";
+    btn.addEventListener("click", function () {
+        if (window.RouteIQTabs) window.RouteIQTabs.open("kpi-dashboard.html");
+    });
+    header.appendChild(btn);
+})();
+
 // Opens/closes the off-canvas hamburger nav drawer.
 (function () {
     "use strict";

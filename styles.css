@@ -4849,6 +4849,36 @@ label.cp-house-row {
     cursor: pointer;
 }
 
+/* The Dashboard gauge (nav.js), just left of the gear: it takes the push to the right instead */
+.kpi-open {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--heading);
+    cursor: pointer;
+}
+
+.kpi-open + .settings-open {
+    margin-left: 0;
+}
+
+.kpi-open:hover {
+    background-color: rgba(var(--navy-rgb), 0.08);
+}
+
+.kpi-open:focus-visible {
+    outline: 3px solid var(--sky-blue);
+    outline-offset: 2px;
+}
+
 /* The gear takes the push to the right; the calendar sits beside it */
 .settings-open + .rc-open {
     margin-left: 0;

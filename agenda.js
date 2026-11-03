@@ -5,8 +5,8 @@
    checklist, each ticked off on its own), an optional Due Date, and Notes. Kept on this tablet in
    localStorage (fleetMgrAgenda), so it's in backups.
 
-   The page is one day at a time: ‹ and › step a day, Today comes back, the date box jumps, and the
-   week strip shows Sunday to Saturday with a dot on days that have something. A day lists the items
+   The page is one day at a time: ‹ and › step a day, Today comes back, Go to date opens a month to
+   tap a day on (or Month / Day / Year dropdowns and Go), and the week strip shows Sunday to Saturday with a dot on days that have something. A day lists the items
    planned for it, then those due that day; viewing today also lists anything overdue (due before
    today with action items still open). Action items tick off right on the card. Searching looks
    through every item, whatever its day. Writing in an item saves as you go, like Notes; a new item
@@ -219,10 +219,6 @@
         var items = load();
         var t = today();
         dayTitle.textContent = (day === t ? "Today, " : day === addDays(t, 1) ? "Tomorrow, " : day === addDays(t, -1) ? "Yesterday, " : "") + pretty(day, true);
-        if (jumpEl.value !== day) {
-            jumpEl.value = day;
-            jumpEl.dispatchEvent(new Event("input"));
-        }
         renderWeek(items);
         groupsEl.textContent = "";
 
@@ -263,7 +259,67 @@
     document.getElementById("ag-prev").addEventListener("click", function () { go(addDays(day, -1)); });
     document.getElementById("ag-next").addEventListener("click", function () { go(addDays(day, 1)); });
     document.getElementById("ag-today").addEventListener("click", function () { go(today()); });
-    jumpEl.addEventListener("change", function () { if (jumpEl.value && jumpEl.value !== day) go(jumpEl.value); });
+
+    /* ---------- Go to date: a month to tap, or the dropdowns ---------- */
+
+    var pick = TrackerDialog(document.getElementById("ag-pick"), {});
+    var monthEl = document.getElementById("ag-month");
+    var monthTitle = document.getElementById("ag-month-title");
+    var viewMonth = null; // the first of the month shown
+
+    function firstOf(v) {
+        return v.slice(0, 8) + "01";
+    }
+
+    function addMonths(v, n) {
+        var d = parse(v);
+        return ymd(new Date(d.getFullYear(), d.getMonth() + n, 1));
+    }
+
+    function renderMonth() {
+        var items = load();
+        var first = parse(viewMonth), t = today(), chosen = jumpEl.value || day;
+        monthTitle.textContent = first.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+        monthEl.textContent = "";
+        ["S", "M", "T", "W", "T", "F", "S"].forEach(function (n) { monthEl.appendChild(el("span", "ag-month-head", n)); });
+        for (var i = 0; i < first.getDay(); i++) monthEl.appendChild(el("span", "ag-month-blank"));
+        var last = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+        for (var n = 1; n <= last; n++) {
+            (function (d) {
+                var has = items.some(function (it) { return it.date === d || (it.due === d && !allDone(it)); });
+                var b = el("button", "ag-month-day" + (d === chosen ? " is-selected" : "") + (d === t ? " is-today" : ""));
+                b.type = "button";
+                b.setAttribute("aria-label", pretty(d, true) + (has ? ", has agenda items" : ""));
+                b.appendChild(el("span", null, String(parse(d).getDate())));
+                b.appendChild(el("span", "ag-week-dot" + (has ? " is-on" : "")));
+                b.addEventListener("click", function () {
+                    pick.close();
+                    go(d);
+                });
+                monthEl.appendChild(b);
+            })(ymd(new Date(first.getFullYear(), first.getMonth(), n)));
+        }
+    }
+
+    document.getElementById("ag-goto").addEventListener("click", function () {
+        jumpEl.value = day;
+        viewMonth = firstOf(day);
+        renderMonth();
+        pick.open();
+    });
+    document.getElementById("ag-month-prev").addEventListener("click", function () { viewMonth = addMonths(viewMonth, -1); renderMonth(); });
+    document.getElementById("ag-month-next").addEventListener("click", function () { viewMonth = addMonths(viewMonth, 1); renderMonth(); });
+    // The dropdowns move the month shown to match; Go goes there
+    jumpEl.addEventListener("change", function () {
+        if (!parse(jumpEl.value)) return;
+        viewMonth = firstOf(jumpEl.value);
+        renderMonth();
+    });
+    document.getElementById("ag-jump-go").addEventListener("click", function () {
+        if (!parse(jumpEl.value)) return;
+        pick.close();
+        go(jumpEl.value);
+    });
     searchEl.addEventListener("input", render);
 
     /* ---------- Writing an item ---------- */

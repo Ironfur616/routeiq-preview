@@ -1627,37 +1627,142 @@ body.shell {
 .ag-day-nav {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    justify-content: center;
+    gap: 0.625rem;
 }
 
+/* The arrows' boxes are just 4px bigger than the arrows; a larger tap area sits around them unseen */
 .ag-step {
+    position: relative;
+    display: inline-flex;
     flex: none;
-    width: 44px;
-    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
     padding: 0;
-    font-size: 1.5rem;
-    line-height: 1;
+    border: 1px solid rgba(var(--navy-rgb), 0.45);
+    border-radius: 4px;
+    background: none;
+    color: var(--heading);
+    cursor: pointer;
+}
+
+.ag-step::before {
+    content: "";
+    position: absolute;
+    inset: -10px;
+}
+
+.ag-step:hover {
+    background-color: rgba(86, 157, 214, 0.15);
+}
+
+.ag-step:focus-visible {
+    outline: 3px solid var(--sky-blue);
+    outline-offset: 2px;
 }
 
 .ag-day-title {
-    flex: 1 1 auto;
     margin: 0;
     color: var(--heading);
-    font-size: 1.25rem;
+    font-size: 1.0625rem;
     font-weight: 700;
     text-align: center;
 }
 
+@media (min-width: 30em) {
+    .ag-day-title {
+        font-size: 1.25rem;
+    }
+}
+
 .ag-day-tools {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    justify-content: center;
     gap: 0.5rem;
-    margin-top: 0.5rem;
+    margin-top: 0.625rem;
+}
+
+.ag-day-tools .ag-tool {
+    flex: 0 0 auto;
+    min-height: 40px;
+    padding: 0 1rem;
+}
+
+.ag-goto {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+}
+
+/* Go to date: the month grid, then the dropdowns */
+.ag-pick-body {
+    padding: 1rem;
+}
+
+.ag-month-nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+}
+
+.ag-month-title {
+    min-width: 10rem;
+    margin: 0;
+    color: var(--heading);
+    font-weight: 700;
+    text-align: center;
+}
+
+.ag-month {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.25rem;
+    margin: 0.75rem 0 1rem;
+}
+
+.ag-month-head {
+    padding: 0.25rem 0;
+    color: var(--heading);
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-align: center;
+}
+
+.ag-month-day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.125rem;
+    min-height: 44px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.ag-month-day:hover {
+    background-color: rgba(86, 157, 214, 0.15);
+}
+
+.ag-month-day.is-today {
+    border-color: var(--forest-green);
+}
+
+.ag-month-day.is-selected {
+    background-color: var(--forest-green);
+    border-color: var(--forest-green);
+    color: var(--on-accent);
 }
 
 .ag-jump {
-    flex: 1 1 14rem;
     margin: 0;
 }
 

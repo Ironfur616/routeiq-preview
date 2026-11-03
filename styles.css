@@ -1622,6 +1622,253 @@ body.shell {
     justify-self: end;
 }
 
+/* Agenda (agenda.js): the day across the top (‹ day ›, Today, a date box, the week strip), then
+   the day's items as cards whose action items tick off in place */
+.ag-day-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.ag-step {
+    flex: none;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    font-size: 1.5rem;
+    line-height: 1;
+}
+
+.ag-day-title {
+    flex: 1 1 auto;
+    margin: 0;
+    color: var(--heading);
+    font-size: 1.25rem;
+    font-weight: 700;
+    text-align: center;
+}
+
+.ag-day-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.ag-jump {
+    flex: 1 1 14rem;
+    margin: 0;
+}
+
+.ag-week {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.25rem;
+    margin: 0.75rem 0;
+}
+
+.ag-week-day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.125rem;
+    min-height: 56px;
+    padding: 0.25rem 0;
+    border: 1px solid rgba(var(--navy-rgb), 0.2);
+    border-radius: 6px;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    cursor: pointer;
+}
+
+.ag-week-day.is-today {
+    border-color: var(--forest-green);
+}
+
+.ag-week-day.is-selected {
+    background-color: var(--forest-green);
+    border-color: var(--forest-green);
+    color: var(--on-accent);
+}
+
+.ag-week-name {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+}
+
+.ag-week-num {
+    font-weight: 700;
+}
+
+.ag-week-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+}
+
+.ag-week-dot.is-on {
+    background-color: currentColor;
+}
+
+.ag-group {
+    margin-top: 0.75rem;
+}
+
+.ag-group-title {
+    margin: 0 0 0.375rem;
+    color: var(--heading);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+}
+
+.ag-card {
+    margin-bottom: 0.5rem;
+    padding: 0.75rem;
+    border: 1px solid rgba(var(--navy-rgb), 0.25);
+    border-left: 5px solid var(--line);
+    border-radius: 6px;
+    background-color: var(--surface);
+}
+
+.ag-card.is-overdue {
+    border-left-color: var(--danger);
+}
+
+.ag-card.is-today {
+    border-left-color: #D97706;
+}
+
+.ag-card.is-done {
+    border-left-color: var(--forest-green);
+}
+
+.ag-open {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    width: 100%;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ag-topic {
+    color: var(--heading);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.ag-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem 0.5rem;
+    font-size: 0.8125rem;
+}
+
+.ag-when,
+.ag-progress {
+    font-weight: 600;
+}
+
+.ag-objectives,
+.ag-notes {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.ag-notes {
+    margin: 0.5rem 0 0;
+    padding-top: 0.5rem;
+    border-top: 1px dashed rgba(var(--navy-rgb), 0.25);
+    font-size: 0.9375rem;
+}
+
+.ag-actions {
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ag-action {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 40px;
+}
+
+.ag-action input {
+    flex: none;
+    width: 1.375rem;
+    height: 1.375rem;
+    margin: 0;
+    accent-color: var(--forest-green);
+}
+
+.ag-action.is-done label {
+    text-decoration: line-through;
+    opacity: 0.75;
+}
+
+/* The dialog's action item list: tick, text, remove */
+.ag-label {
+    display: block;
+    color: var(--heading);
+    font-weight: 700;
+}
+
+.ag-actions-edit {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    margin: 0.375rem 0;
+}
+
+.ag-action-edit {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.ag-action-edit input[type="checkbox"] {
+    flex: none;
+    width: 1.375rem;
+    height: 1.375rem;
+    margin: 0;
+    accent-color: var(--forest-green);
+}
+
+.ag-action-text {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.ag-action-remove {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    background: none;
+    color: var(--danger);
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.ag-add-action {
+    align-self: flex-start;
+}
+
 /* A page still being built (Crew Out): a safety cone and a short note, centered */
 .under-construction {
     display: flex;
@@ -4875,10 +5122,36 @@ label.cp-house-row {
     cursor: pointer;
 }
 
+.kpi-open ~ .agenda-open,
 .kpi-open ~ .mode-open,
 .kpi-open ~ .rc-open,
 .mode-open ~ .rc-open {
     margin-left: 0;
+}
+
+/* Agenda (nav.js): Tabler's hexagon-asterisk, beside the gauge */
+.agenda-open {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--heading);
+    cursor: pointer;
+}
+
+.agenda-open:hover {
+    background-color: rgba(var(--navy-rgb), 0.08);
+}
+
+.agenda-open:focus-visible {
+    outline: 3px solid var(--sky-blue);
+    outline-offset: 2px;
 }
 
 /* Mode button (nav.js): switch arrows with the mode's letter at the corner */

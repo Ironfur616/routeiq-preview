@@ -85,6 +85,7 @@
             section("Field Notes",
                 '<ul class="nav-link-list">' +
                     link("crew-out.html", "Crew Out", "ops") +
+                    link("agenda.html", "Agenda", "ops training commercial") +
                     link("notes.html", "Notes", "ops training commercial") +
                 "</ul>", "ops training commercial") +
         "</nav>" +
@@ -119,6 +120,24 @@
         if (window.RouteIQTabs) window.RouteIQTabs.open("kpi-dashboard.html");
     });
     header.appendChild(btn);
+
+    // Agenda, right beside the gauge: Tabler's hexagon-asterisk icon (tabler.io/icons, MIT license)
+    var agenda = document.createElement("button");
+    agenda.type = "button";
+    agenda.className = "agenda-open";
+    agenda.setAttribute("aria-label", "Agenda");
+    agenda.title = "Agenda";
+    agenda.innerHTML =
+        '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" ' +
+            'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+            '<path d="M19.875 6.27c.7 .398 1.13 1.143 1.125 1.948v7.284c0 .809 -.443 1.555 -1.158 1.948l-6.75 4.27a2.269 2.269 0 0 1 -2.184 0' +
+                'l-6.75 -4.27a2.225 2.225 0 0 1 -1.158 -1.948v-7.285c0 -.809 .443 -1.554 1.158 -1.947l6.75 -3.98a2.33 2.33 0 0 1 2.25 0l6.75 3.98h-.033z"/>' +
+            '<path d="M12 8.5v7"/><path d="M9 10l6 4"/><path d="M9 14l6 -4"/>' +
+        "</svg>";
+    agenda.addEventListener("click", function () {
+        if (window.RouteIQTabs) window.RouteIQTabs.open("agenda.html");
+    });
+    header.appendChild(agenda);
 })();
 
 // Opens/closes the off-canvas hamburger nav drawer.
@@ -247,7 +266,7 @@
                 'stroke-linecap="round" stroke-linejoin="round"/>' +
         "</svg>" +
         '<span class="mode-badge" aria-hidden="true"></span>';
-    var gauge = header.querySelector(".kpi-open");
+    var gauge = header.querySelector(".agenda-open") || header.querySelector(".kpi-open");
     if (gauge && gauge.nextSibling) header.insertBefore(btn, gauge.nextSibling);
     else header.appendChild(btn);
     var badge = btn.querySelector(".mode-badge");

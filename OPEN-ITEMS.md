@@ -156,6 +156,9 @@ Trainee Observation, the Trainee Roster and Commercial Accounts. Still to come:
       publishes to Drive must be added as a test user, or the app published.
 
 ## Done
+- 2026-11-02: Agenda (header hexagon icon beside the gauge, and Field Notes → Agenda on every mode): a
+  day planner of agenda items (Date, Topic, Objectives, Action Items, Due Date, Notes), all editable,
+  action items tick off on the card, search across every item; in backups.
 - 2026-11-02: KPI Dashboard follows the mode: Training (trainees, observations on time, over time,
   by trainer, milestones) and Commercial (accounts, reviews, onboarding, requests at accounts, site
   visits, by service) cards; Residential keeps the route-work cards.

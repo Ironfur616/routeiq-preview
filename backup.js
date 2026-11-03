@@ -52,7 +52,8 @@
         ["fleetMgrNotes", "Notes"],
         ["fleetMgrTrainees", "Trainees"],
         ["fleetMgrObservationLog", "Observations logged"],
-        ["fleetMgrAccounts", "Commercial accounts"]
+        ["fleetMgrAccounts", "Commercial accounts"],
+        ["fleetMgrAgenda", "Agenda items"]
     ];
 
     function el(tag, className, text) {

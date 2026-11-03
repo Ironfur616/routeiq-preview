@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en" data-no-draft>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
+    <script src="theme.js"></script>
+    <script>
+        (function () {
+            try {
+                if (sessionStorage.getItem("fleetMgrUnlocked") !== "yes") {
+                    document.documentElement.classList.add("pin-locked");
+                }
+            } catch (e) {
+                document.documentElement.classList.add("pin-locked");
+            }
+        })();
+    </script>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+    <meta name="theme-color" content="#046635">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Route IQ">
+    <title>Agenda · Route IQ</title>
+</head>
+
+<body>
+    <!-- Agenda: a day planner with agenda items (Date, Topic, Objectives, Action Items, Due Date,
+         Notes), all editable at any time. Kept on this tablet (fleetMgrAgenda, in backups);
+         agenda.js runs it. Opened from the header's hexagon icon or Field Notes → Agenda. -->
+    <section class="emp-info-section mt-section">
+        <div class="ag-day-nav">
+            <button type="button" class="mt-btn ag-step" id="ag-prev" aria-label="Previous day">&#8249;</button>
+            <h1 class="ag-day-title" id="ag-day-title" aria-live="polite"></h1>
+            <button type="button" class="mt-btn ag-step" id="ag-next" aria-label="Next day">&#8250;</button>
+        </div>
+        <div class="ag-day-tools">
+            <button type="button" class="mt-btn" id="ag-today">Today</button>
+            <div class="field ag-jump">
+                <label for="ag-jump" class="visually-hidden">Go to date</label>
+                <input type="date" id="ag-jump">
+            </div>
+        </div>
+        <div class="ag-week" id="ag-week" role="group" aria-label="This week"></div>
+        <div class="form-actions">
+            <button type="button" class="generate-pdf" id="ag-new">+ Add Agenda Item</button>
+        </div>
+        <p class="mt-warning" id="ag-storage-warning" hidden>This browser is blocking storage, so the agenda can't be saved.</p>
+    </section>
+
+    <dialog class="send-dialog mt-dialog ag-dialog" id="ag-dialog" aria-labelledby="ag-form-title">
+        <form class="emp-info" id="ag-form">
+            <div class="mt-dialog-head">
+                <h2 id="ag-form-title">New Agenda Item</h2>
+                <button type="button" class="mt-dialog-close" aria-label="Close" data-dialog-close>&times;</button>
+            </div>
+
+            <fieldset class="emp-fields">
+                <legend class="visually-hidden">Agenda item</legend>
+
+                <div class="field">
+                    <label for="ag-date">Date</label>
+                    <input type="date" id="ag-date" name="date" required>
+                </div>
+
+                <div class="field">
+                    <label for="ag-due">Due Date (optional)</label>
+                    <input type="date" id="ag-due" name="due">
+                </div>
+
+                <div class="field field-wide">
+                    <label for="ag-topic">Topic</label>
+                    <input type="text" id="ag-topic" name="topic" autocomplete="off">
+                </div>
+
+                <div class="field field-wide">
+                    <label for="ag-objectives">Objectives</label>
+                    <textarea id="ag-objectives" name="objectives" rows="3"></textarea>
+                </div>
+
+                <div class="field field-wide">
+                    <span class="ag-label" id="ag-actions-label">Action Items</span>
+                    <div class="ag-actions-edit" id="ag-actions" role="group" aria-labelledby="ag-actions-label"></div>
+                    <button type="button" class="mt-btn ag-add-action" id="ag-add-action">+ Add action item</button>
+                </div>
+
+                <div class="field field-wide">
+                    <label for="ag-notes">Notes</label>
+                    <textarea id="ag-notes" name="notes" rows="4"></textarea>
+                </div>
+            </fieldset>
+
+            <p class="mt-message" id="ag-message" role="status" aria-live="polite"></p>
+            <div class="form-actions mt-dialog-actions">
+                <button type="button" class="send-email notes-delete" id="ag-delete" hidden>Delete</button>
+                <button type="submit" class="generate-pdf" id="ag-save">Save &amp; Close</button>
+            </div>
+        </form>
+    </dialog>
+
+    <section class="emp-info-section mt-section">
+        <div class="emp-info">
+            <fieldset>
+                <legend id="ag-list-title">AGENDA</legend>
+
+                <div class="mt-filters ag-filters">
+                    <div class="field">
+                        <label for="ag-search">Search every agenda item</label>
+                        <input type="search" id="ag-search" placeholder="Topic, objectives, action items, notes" autocomplete="off">
+                    </div>
+                </div>
+
+                <p class="mt-count" id="ag-count" aria-live="polite"></p>
+                <div id="ag-groups"></div>
+            </fieldset>
+        </div>
+    </section>
+
+    <script src="date-select.js" defer></script>
+    <script src="tracker-dialog.js" defer></script>
+    <script src="agenda.js" defer></script>
+    <script src="pin-lock.js" defer></script>
+    <script src="sw-register.js" defer></script>
+</body>
+</html>

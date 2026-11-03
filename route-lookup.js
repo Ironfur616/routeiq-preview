@@ -645,5 +645,25 @@
         invalidate: invalidate,
         hasRoutes: function () { return loadRoutes().length > 0; }
     };
+
+    // Requests saved before addresses were capitalized (2026-11-02) get it too: each time one of
+    // these pages opens, before its list draws, so entries restored from an older backup are caught
+    // as well. Only the address and town change; nothing else on the entry is touched.
+    ["fleetMgrMissed", "fleetMgrNewCustomers", "fleetMgrBulkPickup"].forEach(function (key) {
+        try {
+            var list = JSON.parse(localStorage.getItem(key) || "null");
+            if (!Array.isArray(list)) return;
+            var changed = false;
+            list.forEach(function (e) {
+                ["address", "city"].forEach(function (f) {
+                    if (!e || typeof e[f] !== "string" || !e[f]) return;
+                    var t = tidy(e[f]);
+                    if (t !== e[f]) { e[f] = t; changed = true; }
+                });
+            });
+            if (changed) localStorage.setItem(key, JSON.stringify(list));
+        } catch (err) { /* left as saved */ }
+    });
+
     loadHouses();
 })();

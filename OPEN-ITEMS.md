@@ -140,7 +140,8 @@ the detour. Re-importing a normal day (Replace GPS Trail) helps; these give cont
 - 2026-11-02: Service Requests: Move out pile gets the trash can icon; new Bio-Waste reason with a
   biohazard icon; a search that's a reason name ("move out pile", "move") finds requests given that
   reason, not ones that only mention the words in their notes; Edit / Delete under the pills on the
-  right of an open card; addresses and towns capitalized as typed (also New Customers, Bulk Pickup).
+  right of an open card; addresses and towns capitalized as typed (also New Customers, Bulk Pickup),
+  and on entries saved before (fixed each time one of those pages opens).
 - 2026-11-02: Navigation: Heading Up map while following; custom back-up distance per back-up
   (press and hold its R; published with the map as backDist).
 

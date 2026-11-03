@@ -596,10 +596,12 @@
             chips.appendChild(reasonChip(r));
         });
         chips.appendChild(el("span", "mt-chip", e.service));
-        // From the route's county house list: where the cans go, or a house that isn't on the list
+        // From the route's county house list: where the cans go, or a house that isn't on the list.
+        // Only an alley confirmed to be used shows; an unchecked one ("backs onto ... (alley?)")
+        // stays off the card (2026-11-02)
         var house = window.RouteLookup ? RouteLookup.house(e.address, e.city) : null;
-        if (house && house.status === "on" && house.alley && house.use !== false) {
-            chips.appendChild(el("span", "mt-chip mt-chip-alley", house.use ? "Alley: " + house.alley : "Backs onto " + house.alley + " (alley?)"));
+        if (house && house.status === "on" && house.alley && house.use === true) {
+            chips.appendChild(el("span", "mt-chip mt-chip-alley", "Alley: " + house.alley));
         } else if (house && house.status === "off") {
             chips.appendChild(el("span", "mt-chip mt-chip-repeat", "Not on Route " + house.route + "'s house list"));
         }

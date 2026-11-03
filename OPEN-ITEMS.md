@@ -65,6 +65,12 @@ the detour. Re-importing a normal day (Replace GPS Trail) helps; these give cont
 
 ## Playbook (Routing → Playbook; called Map Lens until 2026-10-27)
 
+- [ ] **Weekly navigation smoke test** (asked 2026-11-02): a utility that replays recorded drives
+  (M-1-2-DEMO's 11-01 drive first) through Navigate each week and flags anything that changed:
+  the turn-by-turn steps, what's said and when, false off-route or back-ups, breaks, script errors.
+  Today this is done by hand with the replay harness after each navigation change. To decide: run
+  it in the app (a button that replays a saved drive and shows the differences) or as a scheduled
+  check outside it, and which drives make up the set.
 - [ ] **Simplify the Edit Map tools** (next update). The ⋯ menu and toolbar have grown cluttered;
   regroup them so the everyday tools are up front and the rarely used ones are tucked away.
 - [ ] **Edit a map while driving** (next update), so a correction (a back-up, a missed street, a

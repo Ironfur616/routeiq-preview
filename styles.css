@@ -4849,7 +4849,8 @@ label.cp-house-row {
     cursor: pointer;
 }
 
-/* The Dashboard gauge (nav.js), just left of the gear: it takes the push to the right instead */
+/* The Dashboard gauge (nav.js) takes the push to the right; the mode button and the calendar
+   sit beside it */
 .kpi-open {
     display: flex;
     align-items: center;
@@ -4866,8 +4867,137 @@ label.cp-house-row {
     cursor: pointer;
 }
 
-.kpi-open + .settings-open {
+.kpi-open ~ .mode-open,
+.kpi-open ~ .rc-open,
+.mode-open ~ .rc-open {
     margin-left: 0;
+}
+
+/* Mode button (nav.js): switch arrows with the mode's letter at the corner */
+.mode-open {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--heading);
+    cursor: pointer;
+}
+
+.mode-open:hover,
+.mode-open[aria-expanded="true"] {
+    background-color: rgba(var(--navy-rgb), 0.08);
+}
+
+.mode-open:focus-visible {
+    outline: 3px solid var(--sky-blue);
+    outline-offset: 2px;
+}
+
+.mode-badge {
+    position: absolute;
+    right: 1px;
+    bottom: 2px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 3px;
+    border-radius: 8px;
+    background-color: var(--forest-green);
+    color: var(--on-accent);
+    font-size: 0.6875rem;
+    font-weight: 800;
+    line-height: 16px;
+    text-align: center;
+}
+
+/* The list of modes, dropped under the button */
+.mode-menu {
+    position: fixed;
+    z-index: 250;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 13rem;
+    padding: 0.5rem;
+    border: 1px solid rgba(var(--navy-rgb), 0.25);
+    border-radius: 8px;
+    background-color: var(--surface);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+}
+
+.mode-menu[hidden] {
+    display: none;
+}
+
+.mode-menu-title {
+    margin: 0 0.25rem 0.25rem;
+    color: var(--heading);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.mode-option {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 44px;
+    padding: 0 0.5rem;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+
+.mode-option:hover {
+    background-color: rgba(86, 157, 214, 0.15);
+}
+
+.mode-option:focus-visible {
+    outline: 3px solid var(--sky-blue);
+    outline-offset: -3px;
+}
+
+.mode-option[aria-pressed="true"] {
+    border-color: var(--forest-green);
+    background-color: rgba(4, 102, 53, 0.12);
+    color: var(--heading);
+}
+
+.mode-option-letter {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    background-color: rgba(var(--navy-rgb), 0.15);
+    font-size: 0.8125rem;
+    font-weight: 800;
+}
+
+.mode-option[aria-pressed="true"] .mode-option-letter {
+    background-color: var(--forest-green);
+    color: var(--on-accent);
+}
+
+/* Settings' gear in the menu footer, beside Saved PDFs */
+.site-nav-footer .settings-open {
+    width: 48px;
+    height: 48px;
+    margin-left: auto;
 }
 
 .kpi-open:hover {

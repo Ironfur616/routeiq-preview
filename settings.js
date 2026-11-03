@@ -2,9 +2,10 @@
    day (the default), or always light, or always dark (theme.js does the work). My Signature: the
    route manager's printed name and signature, put on the forms they sign (my-signature.js keeps
    it and fills the forms in; signature-pad.js draws it). Menu Side: which side of the menu shows,
-   Training, Residential or Commercial (nav.js does the work). Loaded only by the shell (index.html),
-   after nav.js has built the header and before recycle-calendar.js adds its button, so the gear
-   sits to the left of the calendar. Each section (these, and Backup from backup.js) opens with a
+   Training, Residential or Commercial (nav.js does the work; the header's mode button does the
+   same). Loaded only by the shell (index.html), after nav.js has built the menu. The gear sits in
+   the menu's footer, left of Saved PDFs (in the header until 2026-11-02, when the mode button took
+   its place); tapping it closes the menu and opens Settings. Each section (these, and Backup from backup.js) opens with a
    tap on its title; all are closed whenever Settings opens or closes. */
 (function () {
     "use strict";
@@ -29,7 +30,14 @@
                 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>' +
             '<circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/>' +
         "</svg>";
-    header.appendChild(openBtn);
+    // In the menu's footer, left of Saved PDFs; the header if there's no footer
+    var savedBtn = document.getElementById("open-saved-pdfs");
+    if (savedBtn) {
+        openBtn.classList.add("nav-icon-btn");
+        savedBtn.parentNode.insertBefore(openBtn, savedBtn);
+    } else {
+        header.appendChild(openBtn);
+    }
 
     var dialog = document.createElement("dialog");
     dialog.className = "send-dialog mt-dialog settings-dialog";
@@ -275,6 +283,10 @@
     dialog.addEventListener("close", closeSections);
 
     openBtn.addEventListener("click", function () {
+        // Settings opens over the app, with the menu put away
+        var nav = document.getElementById("site-nav");
+        var navClose = document.getElementById("nav-close");
+        if (nav && nav.classList.contains("is-open") && navClose) navClose.click();
         var pref = RouteIQTheme.preference();
         Array.prototype.forEach.call(optionsEl.querySelectorAll("input"), function (i) { i.checked = i.value === pref; });
         var side = window.RouteIQSides && window.RouteIQSides.get ? window.RouteIQSides.get() : "ops";

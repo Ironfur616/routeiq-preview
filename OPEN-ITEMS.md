@@ -157,6 +157,8 @@ Trainee Observation, the Trainee Roster and Commercial Accounts. Still to come:
       publishes to Drive must be added as a test user, or the app published.
 
 ## Done
+- 2026-11-02: Header mode button (letter T / R / C) switches the menu side in one tap; Settings'
+  gear moved to the menu footer beside Saved PDFs; a gauge in the header opens the Dashboard.
 - 2026-11-02: Menu sides Training | Residential | Commercial, picked in Settings → Menu Side (moved
   there from the top of the menu the same day; the menu heading names the side). Training: Trainee Roster
   (start date, trainer, status, 10/30/60/90 Day observations from the Observation log, milestones,

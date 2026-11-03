@@ -11,6 +11,7 @@
        or link names the sides it shows on (data-sides); without one it's Residential only (its key
        is still "ops", so a saved choice keeps working). Notes shows on every side. */
     var SIDES = [["training", "Training"], ["ops", "Residential"], ["commercial", "Commercial"]];
+    var SIDE_LETTERS = { training: "T", ops: "R", commercial: "C" };
 
     function link(href, label, sides) {
         return "<li" + (sides ? ' data-sides="' + sides + '"' : "") + '><a href="' + href + '">' + label + "</a></li>";
@@ -90,7 +91,7 @@
         '<div class="nav-scrim" id="nav-scrim"></div>';
 
     document.body.insertAdjacentHTML("afterbegin", html);
-    window.RouteIQSides = { list: SIDES };
+    window.RouteIQSides = { list: SIDES, letters: SIDE_LETTERS };
 })();
 
 // The Dashboard from anywhere (2026-11-02): a gauge in the header, just left of Settings' gear
@@ -206,6 +207,7 @@
         });
         var name = sides.list.filter(function (s) { return s[0] === side; })[0][1];
         if (labelEl) labelEl.textContent = " \u00B7 " + name;
+        window.dispatchEvent(new CustomEvent("routeiq-side", { detail: side }));
     }
 
     var side = "ops";
@@ -219,6 +221,106 @@
         show(s);
         try { localStorage.setItem(KEY, s); } catch (e) { /* this time only */ }
     };
+})();
+
+// Mode switch (2026-11-02): a button in the header, just right of the Dashboard gauge, showing
+// the mode's letter (T, R, C). It opens a short list of the modes; picking one changes the menu
+// straight away (same as Settings → Menu Side). Settings' gear moved to the menu's footer to
+// make room for it.
+(function () {
+    "use strict";
+
+    var header = document.querySelector(".app-header");
+    var sides = window.RouteIQSides;
+    if (!header || !sides || !sides.set) {
+        return;
+    }
+
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "mode-open";
+    btn.setAttribute("aria-haspopup", "true");
+    btn.setAttribute("aria-expanded", "false");
+    btn.innerHTML =
+        '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false">' +
+            '<path d="M4 8h13M14 4.5 17.5 8 14 11.5M20 16H7M10 12.5 6.5 16l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" ' +
+                'stroke-linecap="round" stroke-linejoin="round"/>' +
+        "</svg>" +
+        '<span class="mode-badge" aria-hidden="true"></span>';
+    var gauge = header.querySelector(".kpi-open");
+    if (gauge && gauge.nextSibling) header.insertBefore(btn, gauge.nextSibling);
+    else header.appendChild(btn);
+    var badge = btn.querySelector(".mode-badge");
+
+    var menu = document.createElement("div");
+    menu.className = "mode-menu";
+    menu.id = "mode-menu";
+    menu.hidden = true;
+    menu.setAttribute("role", "group");
+    menu.setAttribute("aria-label", "Mode");
+    menu.innerHTML = '<p class="mode-menu-title">Mode</p>' + sides.list.map(function (s) {
+        return '<button type="button" class="mode-option" data-side="' + s[0] + '" aria-pressed="false">' +
+            '<span class="mode-option-letter" aria-hidden="true">' + sides.letters[s[0]] + "</span>" + s[1] + "</button>";
+    }).join("");
+    document.body.appendChild(menu);
+    btn.setAttribute("aria-controls", "mode-menu");
+
+    function sync(side) {
+        var name = sides.list.filter(function (s) { return s[0] === side; })[0][1];
+        badge.textContent = sides.letters[side] || "";
+        btn.setAttribute("aria-label", "Mode: " + name + ". Change mode");
+        btn.title = "Mode: " + name;
+        menu.querySelectorAll(".mode-option").forEach(function (o) {
+            o.setAttribute("aria-pressed", String(o.getAttribute("data-side") === side));
+        });
+    }
+
+    function place() {
+        var r = btn.getBoundingClientRect();
+        menu.style.top = Math.round(r.bottom + 4) + "px";
+        menu.style.right = Math.max(8, Math.round(window.innerWidth - r.right)) + "px";
+    }
+
+    function onDoc(e) {
+        if (!menu.contains(e.target) && !btn.contains(e.target)) close(false);
+    }
+
+    function onKey(e) {
+        if (e.key === "Escape") close(true);
+    }
+
+    function open() {
+        place();
+        menu.hidden = false;
+        btn.setAttribute("aria-expanded", "true");
+        document.addEventListener("pointerdown", onDoc, true);
+        document.addEventListener("keydown", onKey);
+        var current = menu.querySelector('.mode-option[aria-pressed="true"]');
+        (current || menu.querySelector(".mode-option")).focus();
+    }
+
+    function close(focusBtn) {
+        if (menu.hidden) return;
+        menu.hidden = true;
+        btn.setAttribute("aria-expanded", "false");
+        document.removeEventListener("pointerdown", onDoc, true);
+        document.removeEventListener("keydown", onKey);
+        if (focusBtn) btn.focus();
+    }
+
+    btn.addEventListener("click", function () {
+        if (menu.hidden) open();
+        else close(true);
+    });
+    menu.querySelectorAll(".mode-option").forEach(function (o) {
+        o.addEventListener("click", function () {
+            sides.set(o.getAttribute("data-side"));
+            close(true);
+        });
+    });
+    window.addEventListener("resize", function () { if (!menu.hidden) place(); });
+    window.addEventListener("routeiq-side", function (e) { sync(e.detail); });
+    sync(sides.get());
 })();
 
 // A red dot on the Notes link, and on the hamburger while the menu is closed, when a note's

@@ -4,12 +4,13 @@
 (function () {
     "use strict";
 
-    /* The menu has three sides (2026-11-02): Operations (the route work), Training (trainees and
-       development) and Commercial (commercial accounts). The menu shows one side's sections at a
-       time, picked in Settings → Menu Side (settings.js; in the menu itself until it moved there the
-       same day) and remembered. A section or link names the sides it shows on (data-sides); without
-       one it's Operations only. Notes shows on every side. */
-    var SIDES = [["ops", "Operations"], ["training", "Training"], ["commercial", "Commercial"]];
+    /* The menu has three sides (2026-11-02): Training (trainees and development), Residential (the
+       route work; called Operations until the same day) and Commercial (commercial accounts), in
+       that order. The menu shows one side's sections at a time, picked in Settings → Menu Side
+       (settings.js; in the menu itself until it moved there the same day) and remembered. A section
+       or link names the sides it shows on (data-sides); without one it's Residential only (its key
+       is still "ops", so a saved choice keeps working). Notes shows on every side. */
+    var SIDES = [["training", "Training"], ["ops", "Residential"], ["commercial", "Commercial"]];
 
     function link(href, label, sides) {
         return "<li" + (sides ? ' data-sides="' + sides + '"' : "") + '><a href="' + href + '">' + label + "</a></li>";
@@ -34,7 +35,7 @@
                 '<span class="site-nav-heading">Menu<span class="site-nav-side" id="site-nav-side"></span></span>' +
                 '<button type="button" class="nav-close" id="nav-close" aria-label="Close menu">&times;</button>' +
             "</div>" +
-            /* ---- Operations ---- */
+            /* ---- Residential (key "ops") ---- */
             section("KPI",
                 '<ul class="nav-link-list">' + link("kpi-dashboard.html", "Dashboard") + "</ul>") +
             section("Performance",
@@ -181,7 +182,7 @@
     }
 
     var side = "ops";
-    try { side = localStorage.getItem(KEY) || "ops"; } catch (e) { /* Operations */ }
+    try { side = localStorage.getItem(KEY) || "ops"; } catch (e) { /* Residential */ }
     if (!known(side)) side = "ops";
     show(side);
 

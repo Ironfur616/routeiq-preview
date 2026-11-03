@@ -2,7 +2,7 @@
    day (the default), or always light, or always dark (theme.js does the work). My Signature: the
    route manager's printed name and signature, put on the forms they sign (my-signature.js keeps
    it and fills the forms in; signature-pad.js draws it). Menu Side: which side of the menu shows,
-   Operations, Training or Commercial (nav.js does the work). Loaded only by the shell (index.html),
+   Training, Residential or Commercial (nav.js does the work). Loaded only by the shell (index.html),
    after nav.js has built the header and before recycle-calendar.js adds its button, so the gear
    sits to the left of the calendar. Each section (these, and Backup from backup.js) opens with a
    tap on its title; all are closed whenever Settings opens or closes. */

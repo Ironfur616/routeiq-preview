@@ -65,7 +65,7 @@ the detour. Re-importing a normal day (Replace GPS Trail) helps; these give cont
 
 ## Training & Commercial sides (2026-11-02)
 
-The menu has three sides now: Operations | Training | Commercial. Built 2026-11-02: the switch,
+The menu has three sides now: Training | Residential | Commercial (Residential was called Operations at first). Built 2026-11-02: the switch,
 Trainee Observation, the Trainee Roster and Commercial Accounts. Still to come:
 
 - [ ] **Try it on the tablet**: add a trainee, Observe from their card (the form opens filled in),
@@ -157,7 +157,7 @@ Trainee Observation, the Trainee Roster and Commercial Accounts. Still to come:
       publishes to Drive must be added as a test user, or the app published.
 
 ## Done
-- 2026-11-02: Menu sides Operations | Training | Commercial, picked in Settings → Menu Side (moved
+- 2026-11-02: Menu sides Training | Residential | Commercial, picked in Settings → Menu Side (moved
   there from the top of the menu the same day; the menu heading names the side). Training: Trainee Roster
   (start date, trainer, status, 10/30/60/90 Day observations from the Observation log, milestones,
   Sign-Off PDF) and Trainee Observation (the Observation form with trainee roles only); Employee

@@ -4849,6 +4849,14 @@ label.cp-house-row {
     cursor: pointer;
 }
 
+/* KPI Dashboard: which mode's KPIs are showing */
+.kpi-side {
+    margin: 0 0 0.5rem;
+    color: var(--heading);
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
 /* The Dashboard gauge (nav.js) takes the push to the right; the mode button and the calendar
    sit beside it */
 .kpi-open {

@@ -74,7 +74,6 @@ Trainee Observation, the Trainee Roster and Commercial Accounts. Still to come:
 - [ ] **Coaching log** for current employees (Development), fed by Write-Up follow-ups.
 - [ ] **Certification expirations** (CDL, med card, forklift) with reminders before they lapse.
 - [ ] **Red-dot reminders** for observations and account reviews coming due, like Notes has.
-- [ ] **KPI per side**: training and commercial numbers on the Dashboard.
 - [ ] **Sides by role** once sign-in (Firestore) is in: each person sees only their sides.
 
 ## Playbook (Routing → Playbook; called Map Lens until 2026-10-27)
@@ -157,6 +156,9 @@ Trainee Observation, the Trainee Roster and Commercial Accounts. Still to come:
       publishes to Drive must be added as a test user, or the app published.
 
 ## Done
+- 2026-11-02: KPI Dashboard follows the mode: Training (trainees, observations on time, over time,
+  by trainer, milestones) and Commercial (accounts, reviews, onboarding, requests at accounts, site
+  visits, by service) cards; Residential keeps the route-work cards.
 - 2026-11-02: Header mode button (letter T / R / C) switches the menu side in one tap; Settings'
   gear moved to the menu footer beside Saved PDFs; a gauge in the header opens the Dashboard.
 - 2026-11-02: Menu sides Training | Residential | Commercial, picked in Settings → Menu Side (moved

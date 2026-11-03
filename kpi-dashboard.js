@@ -4,6 +4,10 @@
    from Customize (remembered per device). It re-renders when another tab changes the data, so
    it stays current while you work.
 
+   The cards follow the menu's mode (Training / Residential / Commercial, fleetMgrNavSide, set by
+   the header's mode button or Settings): Residential shows the route work's cards, Training the
+   Trainee Roster's, Commercial the Commercial Accounts' (2026-11-02). Customize lists that mode's.
+
    Charts follow the app's data-viz rules: one series per chart in a single validated blue,
    thin marks with rounded data-ends, hairline gridlines, values on tap/hover/focus, and a
    table view so no value depends on the tooltip. */
@@ -17,8 +21,13 @@
         bulk: "fleetMgrBulkPickup",
         service: "fleetMgrServiceCustomers",
         serviceLog: "fleetMgrServiceLog",
-        rca: "fleetMgrRCA"
+        rca: "fleetMgrRCA",
+        trainees: "fleetMgrTrainees",
+        obsLog: "fleetMgrObservationLog",
+        accounts: "fleetMgrAccounts"
     };
+    var SIDE_KEY = "fleetMgrNavSide";
+    var SIDE_NAMES = { training: "Training", ops: "Residential", commercial: "Commercial" };
     var RANGES = [
         { value: "7", label: "7 days", days: 7 },
         { value: "30", label: "30 days", days: 30 },
@@ -35,8 +44,31 @@
         { id: "newcust-summary", label: "New Customers", build: buildNewCustomers },
         { id: "bulk-summary", label: "Bulk Pickup Requests", build: buildBulk },
         { id: "service-summary", label: "Backdoor Service", build: buildService },
-        { id: "rca-summary", label: "Root Cause Assessments", build: buildRca }
+        { id: "rca-summary", label: "Root Cause Assessments", build: buildRca },
+        // Training (Trainee Roster, Trainee Observation)
+        { id: "tr-summary", side: "training", label: "Trainees: summary", build: buildTraineeSummary },
+        { id: "tr-ontime", side: "training", label: "Trainee observations: on time", build: buildTraineeOnTime },
+        { id: "tr-trend", side: "training", label: "Observations over time", build: buildObservationTrend },
+        { id: "tr-trainers", side: "training", label: "Trainees by trainer", build: buildTrainers },
+        { id: "tr-milestones", side: "training", label: "Training milestones", build: buildMilestones },
+        // Commercial (Commercial Accounts)
+        { id: "ac-summary", side: "commercial", label: "Commercial accounts: summary", build: buildAccountsSummary },
+        { id: "ac-requests", side: "commercial", label: "Service requests at accounts", build: buildAccountRequests },
+        { id: "ac-visits", side: "commercial", label: "Site visits", build: buildVisits },
+        { id: "ac-service", side: "commercial", label: "Accounts by service", build: buildAccountServices }
     ];
+
+    function currentSide() {
+        var s = "ops";
+        try { s = localStorage.getItem(SIDE_KEY) || "ops"; } catch (e) { /* Residential */ }
+        return SIDE_NAMES[s] ? s : "ops";
+    }
+
+    // Cards without a side are the Residential (route work) ones
+    function sideCards() {
+        var side = currentSide();
+        return CARDS.filter(function (cd) { return (cd.side || "ops") === side; });
+    }
 
     var cardsEl = document.getElementById("kpi-cards");
     var tooltipEl = document.getElementById("kpi-tooltip");
@@ -556,6 +588,221 @@
         return c;
     }
 
+    /* ---------- Training ---------- */
+
+    var PERIODS = [10, 30, 60, 90];
+    var MILESTONE_NAMES = {
+        pretrip: "Pre-trip / post-trip inspection", backing: "Backing and spotting", ppe: "PPE and safety rules",
+        route: "Route knowledge", containers: "Cart / container handling", customer: "Customer service"
+    };
+
+    function activeTrainee(t) {
+        return t.status === "training" || t.status === "extended";
+    }
+
+    function sameName(a, b) {
+        return String(a || "").trim().toLowerCase().replace(/\s+/g, " ") === String(b || "").trim().toLowerCase().replace(/\s+/g, " ");
+    }
+
+    function logDate(o) {
+        return o.date || (o.created ? dateString(new Date(o.created)) : "");
+    }
+
+    // A trainee's 10 / 30 / 60 / 90 Day observations, as the roster counts them
+    function traineeObs(t, log) {
+        return PERIODS.map(function (n) {
+            var label = n + " Day";
+            var made = log.filter(function (o) { return o.period === label && sameName(o.name, t.name); })
+                .sort(function (a, b) { return b.created - a.created; })[0] || null;
+            return { label: label, due: t.start ? addDays(t.start, n) : "", made: made };
+        });
+    }
+
+    function buildTraineeSummary(range) {
+        var c = card("Trainees", "Signed off counts use the " + range.label);
+        var all = readList(KEYS.trainees);
+        if (!all.length) return empty(c, "No trainees on the roster yet.");
+        var log = readList(KEYS.obsLog);
+        var today = dateString(new Date());
+        var active = all.filter(activeTrainee);
+        var overdue = 0, soon = 0;
+        active.forEach(function (t) {
+            var next = traineeObs(t, log).filter(function (o) { return !o.made; })[0];
+            if (!next || !next.due) return;
+            if (next.due <= today) overdue++;
+            else if (next.due <= addDays(today, 7)) soon++;
+        });
+        c.appendChild(tiles([
+            { label: "In training", value: num(active.length), note: num(active.filter(function (t) { return t.status === "extended"; }).length) + " extended" },
+            { label: "Observations due or overdue", value: num(overdue), note: "Due today or before" },
+            { label: "Due in next 7 days", value: num(soon) },
+            { label: "Signed off", value: num(all.filter(function (t) { return t.status === "signed" && inRange(t.signedOff, range); }).length),
+                note: num(all.filter(function (t) { return t.status === "released"; }).length) + " released (all time)" }
+        ]));
+        return c;
+    }
+
+    function buildTraineeOnTime(range) {
+        var c = card("Trainee observations", "Made in the " + range.label + " · on time means by its due date");
+        var trainees = readList(KEYS.trainees);
+        var log = readList(KEYS.obsLog);
+        var made = [];
+        trainees.forEach(function (t) {
+            traineeObs(t, log).forEach(function (o) {
+                if (o.made && inRange(logDate(o.made), range)) made.push({ onTime: !o.due || logDate(o.made) <= o.due });
+            });
+        });
+        if (!trainees.length) return empty(c, "No trainees on the roster yet.");
+        var onTime = made.filter(function (m) { return m.onTime; }).length;
+        var allTrainee = log.filter(function (o) { return o.period && inRange(logDate(o), range); }).length;
+        c.appendChild(tiles([
+            { label: "Observations made", value: num(made.length), note: "For trainees on the roster" },
+            { label: "On time", value: percent(onTime, made.length), note: num(onTime) + " of " + num(made.length) },
+            { label: "Trainee observation PDFs", value: num(allTrainee), note: "Any trainee name" }
+        ]));
+        return c;
+    }
+
+    // Columns per day (a month or less) or per week, from a list of dates
+    function trendCard(title, what, dates, range, emptyText) {
+        var c = card(title, "Tap a column for its count");
+        if (!dates.length) return empty(c, emptyText);
+        var start = range.start || dates.reduce(function (m, d) { return d < m ? d : m; }, range.end);
+        var spanDays = Math.round((parseDate(range.end) - parseDate(start)) / 86400000) + 1;
+        var byWeek = spanDays > 31;
+        var buckets = [];
+        if (byWeek) {
+            var first = addDays(start, -parseDate(start).getDay());
+            for (var w = first; w <= range.end; w = addDays(w, 7)) {
+                buckets.push({ from: w, to: addDays(w, 6), label: shortDate(w), tip: "Week of " + shortDate(w), value: 0 });
+            }
+        } else {
+            for (var d = start; d <= range.end; d = addDays(d, 1)) {
+                buckets.push({ from: d, to: d, label: shortDate(d),
+                    tip: parseDate(d).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }), value: 0 });
+            }
+        }
+        dates.forEach(function (v) {
+            for (var i = 0; i < buckets.length; i++) {
+                if (v >= buckets[i].from && v <= buckets[i].to) { buckets[i].value++; break; }
+            }
+        });
+        c.querySelector(".kpi-card-sub").textContent = what + " per " + (byWeek ? "week" : "day") + " · tap a column for its count";
+        var wrap = el("div", "kpi-chart-wrap");
+        wrap.appendChild(columnChart(buckets, byWeek ? "week" : "day"));
+        c.appendChild(wrap);
+        c.appendChild(tableView([byWeek ? "Week of" : "Date", what], buckets.map(function (b) { return [b.tip.replace(/^Week of /, ""), b.value]; })));
+        return c;
+    }
+
+    function buildObservationTrend(range) {
+        var dates = readList(KEYS.obsLog).filter(function (o) { return o.period; }).map(logDate).filter(Boolean);
+        return trendCard("Trainee observations over time", "Observations", dates, range, "No trainee observations made yet.");
+    }
+
+    function buildTrainers() {
+        var c = card("Trainees by trainer", "Trainees in training now");
+        var active = readList(KEYS.trainees).filter(activeTrainee);
+        var top = topCounts(active.map(function (t) { return t.trainer || "No trainer entered"; }), 8);
+        if (!top.length) return empty(c, "No one in training.");
+        c.appendChild(barList(top));
+        return c;
+    }
+
+    function buildMilestones() {
+        var c = card("Training milestones", "How many trainees in training have each one ticked off");
+        var active = readList(KEYS.trainees).filter(activeTrainee);
+        if (!active.length) return empty(c, "No one in training.");
+        var items = Object.keys(MILESTONE_NAMES).map(function (k) {
+            return { name: MILESTONE_NAMES[k], value: active.filter(function (t) { return (t.steps || {})[k]; }).length };
+        });
+        var all = active.filter(function (t) { return Object.keys(MILESTONE_NAMES).every(function (k) { return (t.steps || {})[k]; }); }).length;
+        c.appendChild(tiles([{ label: "Every milestone done", value: percent(all, active.length), note: num(all) + " of " + num(active.length) + " in training" }]));
+        c.appendChild(barList(items));
+        return c;
+    }
+
+    /* ---------- Commercial ---------- */
+
+    var ONBOARDING_KEYS = ["agreement", "container", "route", "first"];
+
+    function activeAccount(a) {
+        return a.status !== "closed";
+    }
+
+    // The account's service requests, matched the way Commercial Accounts does
+    function accountRequests(a, requests) {
+        var key = addressKey(a.address || "");
+        if (!key) return [];
+        return requests.filter(function (r) {
+            var k = addressKey(r.address || "");
+            return k === key || k.indexOf(key + " ") === 0;
+        });
+    }
+
+    function buildAccountsSummary(range) {
+        var c = card("Commercial Accounts", "Added counts use the " + range.label);
+        var all = readList(KEYS.accounts);
+        if (!all.length) return empty(c, "No commercial accounts added yet.");
+        var today = dateString(new Date());
+        var active = all.filter(activeAccount);
+        var onboarding = active.filter(function (a) { return !ONBOARDING_KEYS.every(function (k) { return (a.onboard || {})[k]; }); });
+        c.appendChild(tiles([
+            { label: "Active accounts", value: num(active.length), note: num(all.length - active.length) + " closed" },
+            { label: "Added", value: num(all.filter(function (a) { return a.created && inRange(dateString(new Date(a.created)), range); }).length) },
+            { label: "Reviews due or overdue", value: num(active.filter(function (a) { return a.review && a.review <= today; }).length) },
+            { label: "Reviews in next 30 days", value: num(active.filter(function (a) { return a.review && a.review > today && a.review <= addDays(today, 30); }).length) },
+            { label: "Still onboarding", value: num(onboarding.length), note: "Checklist not finished" }
+        ]));
+        return c;
+    }
+
+    function buildAccountRequests(range) {
+        var c = card("Service requests at accounts", "Requests dated in the " + range.label + " at an account's address");
+        var accounts = readList(KEYS.accounts).filter(activeAccount);
+        if (!accounts.length) return empty(c, "No active commercial accounts yet.");
+        var requests = readList(KEYS.missed);
+        var inR = requests.filter(function (r) { return inRange(r.date, range); });
+        var per = accounts.map(function (a) { return { name: a.name, value: accountRequests(a, inR).length }; })
+            .filter(function (x) { return x.value; }).sort(function (x, y) { return y.value - x.value || x.name.localeCompare(y.name); });
+        var total = per.reduce(function (s, x) { return s + x.value; }, 0);
+        var openNow = accounts.reduce(function (s, a) {
+            return s + accountRequests(a, requests).filter(function (r) { return r.status !== "resolved"; }).length;
+        }, 0);
+        c.appendChild(tiles([
+            { label: "Requests", value: num(total), note: num(per.length) + " of " + num(accounts.length) + " accounts" },
+            { label: "Open now", value: num(openNow), note: "All dates" }
+        ]));
+        if (per.length) c.appendChild(barList(per.slice(0, 8)));
+        return c;
+    }
+
+    function buildVisits(range) {
+        var accounts = readList(KEYS.accounts).filter(activeAccount);
+        var dates = [];
+        accounts.forEach(function (a) { (a.visits || []).forEach(function (v) { if (v.date) dates.push(v.date); }); });
+        var c = trendCard("Site visits", "Visits", dates, range, "No site visits noted yet.");
+        if (!accounts.length) return c;
+        var today = dateString(new Date());
+        var stale = accounts.filter(function (a) {
+            var last = (a.visits || []).reduce(function (m, v) { return v.date > m ? v.date : m; }, "");
+            return !last || last < addDays(today, -90);
+        }).length;
+        c.insertBefore(tiles([
+            { label: "Visits", value: num(dates.filter(function (d) { return inRange(d, range); }).length), note: range.label.charAt(0).toUpperCase() + range.label.slice(1) },
+            { label: "Not visited in 90 days", value: num(stale), note: "Of " + num(accounts.length) + " active accounts" }
+        ]), c.children[1] || null);
+        return c;
+    }
+
+    function buildAccountServices() {
+        var c = card("Accounts by service", "Active accounts");
+        var top = topCounts(readList(KEYS.accounts).filter(activeAccount).map(function (a) { return a.service || "Other"; }), 8);
+        if (!top.length) return empty(c, "No active commercial accounts yet.");
+        c.appendChild(barList(top));
+        return c;
+    }
+
     /* ---------- Controls + render ---------- */
 
     function renderRange() {
@@ -581,7 +828,7 @@
     function renderCustomize() {
         var list = document.getElementById("kpi-customize-list");
         list.textContent = "";
-        CARDS.forEach(function (cd) {
+        sideCards().forEach(function (cd) {
             var id = "kpi-show-" + cd.id;
             var row = el("div", "mt-entry-contacted kpi-customize-row");
             var box = el("input");
@@ -606,7 +853,9 @@
         hideTip();
         var range = currentRange();
         cardsEl.textContent = "";
-        var shown = CARDS.filter(function (cd) { return !prefs.hidden[cd.id]; });
+        var side = currentSide();
+        document.getElementById("kpi-side").textContent = SIDE_NAMES[side] + " KPIs";
+        var shown = sideCards().filter(function (cd) { return !prefs.hidden[cd.id]; });
         shown.forEach(function (cd) {
             var built;
             try {
@@ -650,6 +899,11 @@
     window.addEventListener("storage", function (ev) {
         var watched = Object.keys(KEYS).map(function (k) { return KEYS[k]; });
         if (watched.indexOf(ev.key) !== -1) renderCards();
+        // The mode changed (header button or Settings): that mode's cards
+        if (ev.key === SIDE_KEY || ev.key === null) {
+            renderCustomize();
+            renderCards();
+        }
     });
     document.addEventListener("visibilitychange", function () {
         if (document.visibilityState === "visible") render();

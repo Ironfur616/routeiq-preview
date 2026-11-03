@@ -6086,6 +6086,12 @@ label.cp-house-row {
     height: 22px;
 }
 
+/* Bio-Waste's circled biohazard is drawn larger than the trash can and recycle symbol */
+.mt-entry-kinds .mt-bio-icon {
+    width: 30px;
+    height: 30px;
+}
+
 .mt-entry-flags {
     margin-top: 0.25rem;
 }

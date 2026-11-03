@@ -83,12 +83,15 @@
         'H11V21H7.4C6.5,21.08 5.56,20.63 5.05,19.76Z"/></svg>';
 
     // The biohazard symbol: three rings, each cut by a circle further out, around a center hole
-    var BIO_ICON = '<svg class="mt-reason-icon" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false">' +
+    // Drawn inside a circle, a little larger than the other icons (2026-11-02)
+    var BIO_ICON = '<svg class="mt-reason-icon mt-bio-icon" viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" focusable="false">' +
+        '<circle cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-width="1.5"/>' +
+        '<g transform="translate(12 12) scale(0.84) translate(-12 -12.2)">' +
         '<defs><mask id="mt-bio-cut"><rect width="24" height="24" fill="#fff"/>' +
         '<circle cx="12.0" cy="6.3" r="3.3" fill="#000"/><circle cx="17.46" cy="15.75" r="3.3" fill="#000"/><circle cx="6.54" cy="15.75" r="3.3" fill="#000"/>' +
         '<circle cx="12" cy="12.6" r="2" fill="#000"/><line x1="12.0" y1="12.6" x2="12.0" y2="17.8" stroke="#000" stroke-width="1"/><line x1="12.0" y1="12.6" x2="7.5" y2="10.0" stroke="#000" stroke-width="1"/><line x1="12.0" y1="12.6" x2="16.5" y2="10.0" stroke="#000" stroke-width="1"/></mask></defs>' +
         '<g fill="currentColor" mask="url(#mt-bio-cut)"><circle cx="12.0" cy="8.3" r="4.4"/><circle cx="15.72" cy="14.75" r="4.4"/><circle cx="8.28" cy="14.75" r="4.4"/>' +
-        '<circle cx="12" cy="12.6" r="4" fill="none" stroke="currentColor" stroke-width="1.2"/></g></svg>';
+        '<circle cx="12" cy="12.6" r="4" fill="none" stroke="currentColor" stroke-width="1.2"/></g></g></svg>';
 
     // Which kinds a request is about, from its reasons: MSW (Move out pile is trash too), RCY, both
     // (the older combined "Trash / RCY ..." wording), and Bio-Waste

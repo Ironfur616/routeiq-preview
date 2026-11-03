@@ -33,6 +33,7 @@
     --danger-fill-hover: #8C1D17;
     --danger-bg: #FDF1F0;
     --warn-ink: #8A4B00;
+    --bio-orange: #EA580C;
     --purple-ink: #5B2C83;
     --purple-fill: #5B2C83;
     --good-bg: #E8F5EC;
@@ -68,6 +69,7 @@
     --danger-fill-hover: #a52a22;
     --danger-bg: #3a1c1a;
     --warn-ink: #f0b866;
+    --bio-orange: #FB923C;
     --purple-ink: #c7a6ee;
     --purple-fill: #6a3a96;
     --good-bg: #183a28;
@@ -6084,6 +6086,11 @@ label.cp-house-row {
 .mt-entry-kinds .mt-reason-icon {
     width: 22px;
     height: 22px;
+}
+
+/* Bio-Waste's biohazard: orange, wherever it shows */
+.mt-bio-icon {
+    color: var(--bio-orange);
 }
 
 /* Bio-Waste's circled biohazard is drawn larger than the trash can and recycle symbol */

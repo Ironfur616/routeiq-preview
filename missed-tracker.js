@@ -93,15 +93,21 @@
         '<g fill="currentColor" mask="url(#mt-bio-cut)"><circle cx="12.0" cy="8.3" r="4.4"/><circle cx="15.72" cy="14.75" r="4.4"/><circle cx="8.28" cy="14.75" r="4.4"/>' +
         '<circle cx="12" cy="12.6" r="4" fill="none" stroke="currentColor" stroke-width="1.2"/></g></g></svg>';
 
+    // Hazardous waste: a red HM badge, the trash can's size (2026-11-02)
+    var HM_ICON = '<svg class="mt-reason-icon mt-hm-icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">' +
+        '<rect x="0.5" y="2.5" width="23" height="19" rx="4" fill="#DC2626"/>' +
+        '<text x="12" y="16.6" text-anchor="middle" font-family="Arial, sans-serif" font-size="12.5" font-weight="800" fill="#FFFFFF">HM</text></svg>';
+
     // Which kinds a request is about, from its reasons: MSW (Move out pile is trash too), RCY, both
     // (the older combined "Trash / RCY ..." wording), and Bio-Waste
     function streams(e) {
-        var s = { msw: false, rcy: false, bio: false };
+        var s = { msw: false, rcy: false, bio: false, hm: false };
         (e.reasons || []).forEach(function (r) {
             if (/^MSW\b|^Move out pile/.test(r)) s.msw = true;
             else if (/^RCY\b/.test(r)) s.rcy = true;
             else if (/^Trash \/ RCY\b/.test(r)) s.msw = s.rcy = true;
             else if (/^Bio-Waste/.test(r)) s.bio = true;
+            else if (/^Hazardous waste/.test(r)) s.hm = true;
         });
         return s;
     }
@@ -113,6 +119,7 @@
         if (/^MSW\b|^Move out pile/.test(r)) chip.innerHTML = TRASH_ICON;
         else if (/^RCY\b/.test(r)) chip.innerHTML = RECYCLE_ICON;
         else if (/^Bio-Waste/.test(r)) chip.innerHTML = BIO_ICON;
+        else if (/^Hazardous waste/.test(r)) chip.innerHTML = HM_ICON;
         chip.appendChild(document.createTextNode(r));
         return chip;
     }
@@ -531,13 +538,13 @@
             details.hidden = !now;
         });
         head.appendChild(toggle);
-        // MSW / RCY / Bio-Waste icons just left of the Resolved checkbox
+        // MSW / RCY / Bio-Waste / HM icons just left of the Resolved checkbox
         var kinds = streams(e);
-        if (kinds.msw || kinds.rcy || kinds.bio) {
+        if (kinds.msw || kinds.rcy || kinds.bio || kinds.hm) {
             var icons = el("span", "mt-entry-kinds");
             icons.setAttribute("role", "img");
-            icons.setAttribute("aria-label", [kinds.msw ? "MSW" : "", kinds.rcy ? "RCY" : "", kinds.bio ? "Bio-Waste" : ""].filter(Boolean).join(" and "));
-            icons.innerHTML = (kinds.msw ? TRASH_ICON : "") + (kinds.rcy ? RECYCLE_ICON : "") + (kinds.bio ? BIO_ICON : "");
+            icons.setAttribute("aria-label", [kinds.msw ? "MSW" : "", kinds.rcy ? "RCY" : "", kinds.bio ? "Bio-Waste" : "", kinds.hm ? "Hazardous waste" : ""].filter(Boolean).join(" and "));
+            icons.innerHTML = (kinds.msw ? TRASH_ICON : "") + (kinds.rcy ? RECYCLE_ICON : "") + (kinds.bio ? BIO_ICON : "") + (kinds.hm ? HM_ICON : "");
             head.appendChild(icons);
         }
         // One tap to Resolved without opening the status list; unticking puts the status back

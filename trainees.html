@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en" data-no-draft>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
+    <script src="theme.js"></script>
+    <script>
+        (function () {
+            try {
+                if (sessionStorage.getItem("fleetMgrUnlocked") !== "yes") {
+                    document.documentElement.classList.add("pin-locked");
+                }
+            } catch (e) {
+                document.documentElement.classList.add("pin-locked");
+            }
+        })();
+    </script>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+    <meta name="theme-color" content="#046635">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Route IQ">
+    <title>Trainee Roster · Route IQ</title>
+</head>
+
+<body>
+    <!-- Training → Trainee Roster: each trainee, their 10 / 30 / 60 / 90 Day observations (from the
+         Observation log), training milestones and a sign-off PDF. Kept on this tablet
+         (fleetMgrTrainees, in backups); trainees.js runs it. -->
+    <section class="emp-info-section mt-section">
+        <div class="form-actions">
+            <button type="button" class="generate-pdf" id="tr-new">+ Add Trainee</button>
+        </div>
+        <p class="mt-warning" id="tr-storage-warning" hidden>This browser is blocking storage, so trainees can't be saved.</p>
+    </section>
+
+    <dialog class="send-dialog mt-dialog" id="tr-dialog" aria-labelledby="tr-form-title">
+        <form class="emp-info" id="tr-form">
+            <div class="mt-dialog-head">
+                <h2 id="tr-form-title">Add Trainee</h2>
+                <button type="button" class="mt-dialog-close" aria-label="Close" data-dialog-close>&times;</button>
+            </div>
+
+            <fieldset class="emp-fields">
+                <legend class="visually-hidden">Trainee</legend>
+
+                <div class="field field-wide">
+                    <label for="tr-name">Name</label>
+                    <input type="text" id="tr-name" name="name" autocomplete="off" required>
+                </div>
+
+                <div class="field">
+                    <label for="tr-lob">L.O.B. (Line of Business)</label>
+                    <select id="tr-lob" name="lob">
+                        <option value="residential" selected>Residential</option>
+                        <option value="commercial">Commercial</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="tr-role">Role</label>
+                    <select id="tr-role" name="role">
+                        <option value="driver-trainee" selected>Driver Trainee</option>
+                        <option value="helper-trainee">Helper Trainee</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="tr-start">Start Date</label>
+                    <input type="date" id="tr-start" name="start" required>
+                </div>
+
+                <div class="field">
+                    <label for="tr-trainer">Trainer</label>
+                    <input type="text" id="tr-trainer" name="trainer" autocomplete="off">
+                </div>
+
+                <div class="field" id="tr-status-field" hidden>
+                    <label for="tr-status">Status</label>
+                    <select id="tr-status" name="status"></select>
+                </div>
+
+                <div class="field field-wide">
+                    <label for="tr-notes">Notes</label>
+                    <textarea id="tr-notes" name="notes" rows="3"></textarea>
+                </div>
+            </fieldset>
+
+            <p class="send-error" id="tr-error" hidden></p>
+            <div class="form-actions mt-dialog-actions">
+                <button type="button" class="send-email notes-delete" id="tr-delete" hidden>Delete</button>
+                <button type="submit" class="generate-pdf" id="tr-save">Save Trainee</button>
+            </div>
+        </form>
+    </dialog>
+
+    <section class="emp-info-section mt-section">
+        <div class="emp-info">
+            <fieldset>
+                <legend>TRAINEE ROSTER</legend>
+
+                <div class="mt-filters tr-filters">
+                    <div class="field">
+                        <label for="tr-search">Search</label>
+                        <input type="search" id="tr-search" placeholder="Name or trainer" autocomplete="off">
+                    </div>
+                    <div class="field">
+                        <label for="tr-filter">Show</label>
+                        <select id="tr-filter">
+                            <option value="active" selected>In training</option>
+                            <option value="signed">Signed off</option>
+                            <option value="released">Released</option>
+                            <option value="">All</option>
+                        </select>
+                    </div>
+                </div>
+
+                <p class="mt-count" id="tr-count" aria-live="polite"></p>
+                <div class="tr-list" id="tr-list"></div>
+            </fieldset>
+        </div>
+    </section>
+
+    <script src="date-select.js" defer></script>
+    <script src="tracker-dialog.js" defer></script>
+    <script src="brand.js" defer></script>
+    <script src="jspdf.umd.min.js" defer></script>
+    <script src="pdf-store.js" defer></script>
+    <script src="my-signature.js" defer></script>
+    <script src="trainees.js" defer></script>
+    <script src="pin-lock.js" defer></script>
+    <script src="sw-register.js" defer></script>
+</body>
+</html>

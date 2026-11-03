@@ -1,0 +1,679 @@
+/* Trainee Roster (trainees.html, Training → Trainee Roster, 2026-11-02): one card per trainee.
+
+   A trainee is their name, L.O.B., role (Driver / Helper Trainee), start date, trainer, status
+   (In training, Extended, Signed off, Released), milestones ticked off with the date, and notes.
+   Kept on this tablet in localStorage (fleetMgrTrainees), so it's in backups.
+
+   Observations aren't typed in twice: each Observation PDF made is noted in fleetMgrObservationLog
+   (observation.js), and a trainee's 10 / 30 / 60 / 90 Day observation counts as done when the log
+   has one for that name and training period. Each is due that many days after the start date; the
+   card shows the next one due (overdue in red, today in amber), with an Observe button that opens
+   Trainee Observation filled in for it. Sign-Off makes a PDF of the whole record in the house
+   format, signed with My Signature, with lines for the trainer and trainee to sign by hand. */
+(function () {
+    "use strict";
+
+    var KEY = "fleetMgrTrainees";
+    var LOG_KEY = "fleetMgrObservationLog";
+    var PERIODS = [10, 30, 60, 90];
+    var DAY_MS = 86400000;
+    var STATUSES = [
+        { value: "training", label: "In training" },
+        { value: "extended", label: "Extended" },
+        { value: "signed", label: "Signed off" },
+        { value: "released", label: "Released" }
+    ];
+    var ROLES = { "driver-trainee": "Driver Trainee", "helper-trainee": "Helper Trainee" };
+    var LOBS = { residential: "Residential", commercial: "Commercial" };
+    var MILESTONES = [
+        ["pretrip", "Pre-trip / post-trip inspection"],
+        ["backing", "Backing and spotting"],
+        ["ppe", "PPE and safety rules"],
+        ["route", "Route knowledge"],
+        ["containers", "Cart / container handling"],
+        ["customer", "Customer service"]
+    ];
+
+    var listEl = document.getElementById("tr-list");
+    var countEl = document.getElementById("tr-count");
+    var searchEl = document.getElementById("tr-search");
+    var filterEl = document.getElementById("tr-filter");
+    var form = document.getElementById("tr-form");
+    var titleEl = document.getElementById("tr-form-title");
+    var errorEl = document.getElementById("tr-error");
+    var deleteBtn = document.getElementById("tr-delete");
+    var statusField = document.getElementById("tr-status-field");
+    var f = {
+        name: document.getElementById("tr-name"),
+        lob: document.getElementById("tr-lob"),
+        role: document.getElementById("tr-role"),
+        start: document.getElementById("tr-start"),
+        trainer: document.getElementById("tr-trainer"),
+        status: document.getElementById("tr-status"),
+        notes: document.getElementById("tr-notes")
+    };
+
+    var editingId = null;
+    var expanded = {};
+
+    STATUSES.forEach(function (s) {
+        var o = document.createElement("option");
+        o.value = s.value;
+        o.textContent = s.label;
+        f.status.appendChild(o);
+    });
+
+    /* ---------- Storage ---------- */
+
+    function readList(key) {
+        try {
+            var data = JSON.parse(localStorage.getItem(key) || "[]");
+            return Array.isArray(data) ? data : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function load() {
+        return readList(KEY);
+    }
+
+    function save(list) {
+        try {
+            localStorage.setItem(KEY, JSON.stringify(list));
+            return true;
+        } catch (e) {
+            document.getElementById("tr-storage-warning").hidden = false;
+            return false;
+        }
+    }
+
+    function update(id, fn) {
+        var list = load();
+        list.forEach(function (t) {
+            if (t.id === id) {
+                fn(t);
+                t.updated = Date.now();
+            }
+        });
+        save(list);
+        render();
+    }
+
+    /* ---------- Dates ---------- */
+
+    function ymd(d) {
+        return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
+
+    function parse(v) {
+        var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || "");
+        return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+    }
+
+    function addDays(v, n) {
+        var d = parse(v);
+        if (!d) return "";
+        d.setDate(d.getDate() + n);
+        return ymd(d);
+    }
+
+    function pretty(v) {
+        var d = parse(v);
+        if (!d) return "";
+        return d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric",
+            year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
+    }
+
+    function usDate(v) {
+        var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || "");
+        return m ? m[2] + "/" + m[3] + "/" + m[1] : "";
+    }
+
+    function today() {
+        return ymd(new Date());
+    }
+
+    // Day 1 is the start date
+    function dayOf(t) {
+        var s = parse(t.start);
+        if (!s) return 0;
+        return Math.floor((parse(today()) - s) / DAY_MS) + 1;
+    }
+
+    /* ---------- Observations, from the Observation log ---------- */
+
+    function same(a, b) {
+        return String(a || "").trim().toLowerCase().replace(/\s+/g, " ") === String(b || "").trim().toLowerCase().replace(/\s+/g, " ");
+    }
+
+    // Each period: when it's due and the latest observation made for it (or null)
+    function observations(t, log) {
+        return PERIODS.map(function (n) {
+            var label = n + " Day";
+            var made = log.filter(function (o) { return o.period === label && same(o.name, t.name); })
+                .sort(function (a, b) { return b.created - a.created; })[0] || null;
+            // No Date of Observation on the form: the day its PDF was made
+            if (made && !made.date && made.created) made = Object.assign({}, made, { date: ymd(new Date(made.created)) });
+            return { n: n, label: label, due: addDays(t.start, n), made: made };
+        });
+    }
+
+    function dueState(v) {
+        var t = today();
+        return v < t ? "overdue" : v === t ? "today" : "upcoming";
+    }
+
+    function active(t) {
+        return t.status === "training" || t.status === "extended";
+    }
+
+    /* ---------- The list ---------- */
+
+    function el(tag, cls, text) {
+        var node = document.createElement(tag);
+        if (cls) node.className = cls;
+        if (text != null) node.textContent = text;
+        return node;
+    }
+
+    function labelOf(list, value) {
+        var hit = list.filter(function (s) { return s.value === value; })[0];
+        return hit ? hit.label : value;
+    }
+
+    function card(t, log) {
+        var obs = observations(t, log);
+        var next = obs.filter(function (o) { return !o.made; })[0] || null;
+        var isActive = active(t);
+        var state = isActive && next ? dueState(next.due) : "";
+        var open = !!expanded[t.id];
+        var c = el("article", "tr-card" + (state === "overdue" ? " is-overdue" : state === "today" ? " is-today" : "") +
+            (isActive ? "" : " is-closed") + (open ? " is-open" : ""));
+
+        /* ---- Head: name, role, progress, what's next; tap to open ---- */
+        var head = el("button", "tr-head");
+        head.type = "button";
+        head.setAttribute("aria-expanded", String(open));
+        head.appendChild(el("span", "tr-name", t.name));
+        head.appendChild(el("span", "tr-sub", [ROLES[t.role] || t.role, LOBS[t.lob] || t.lob, t.trainer ? "Trainer: " + t.trainer : ""].filter(Boolean).join(" · ")));
+        var meta = el("span", "tr-meta");
+        if (isActive) {
+            var day = dayOf(t), last = PERIODS[PERIODS.length - 1];
+            var prog = el("span", "tr-progress");
+            prog.setAttribute("role", "img");
+            prog.setAttribute("aria-label", "Day " + day + " of " + last);
+            var fill = el("span", "tr-progress-fill");
+            fill.style.width = Math.max(0, Math.min(100, day / last * 100)).toFixed(0) + "%";
+            prog.appendChild(fill);
+            meta.appendChild(prog);
+            meta.appendChild(el("span", "tr-day", day < 1 ? "Starts " + pretty(t.start) : day > last ? "Day " + day + " (past " + last + ")" : "Day " + day + " of " + last));
+            if (next) {
+                var label = state === "overdue" ? next.label + " observation overdue: " : state === "today" ? next.label + " observation today: " : next.label + " observation ";
+                meta.appendChild(el("span", "note-due" + (state !== "upcoming" ? " note-due-" + state : ""), label + pretty(next.due)));
+            } else {
+                meta.appendChild(el("span", "mt-chip tr-chip-ready", "All observations done: ready to sign off"));
+            }
+            if (t.status === "extended") meta.appendChild(el("span", "mt-chip", "Extended"));
+        } else {
+            meta.appendChild(el("span", "mt-chip" + (t.status === "signed" ? " tr-chip-ready" : ""),
+                labelOf(STATUSES, t.status) + (t.status === "signed" && t.signedOff ? " " + pretty(t.signedOff) : "")));
+        }
+        head.appendChild(meta);
+        head.addEventListener("click", function () {
+            expanded[t.id] = !expanded[t.id];
+            render();
+        });
+        c.appendChild(head);
+
+        if (!open) return c;
+
+        /* ---- Open: the details ---- */
+        var body = el("div", "tr-body");
+        var tools = el("div", "mt-entry-tools-row");
+        tools.appendChild(TrackerDialog.entryTools(t.name, function () { openForm(t); }, function () { remove(t); }));
+        body.appendChild(tools);
+        body.appendChild(el("p", "mt-entry-meta", "Started " + pretty(t.start) + " · " + labelOf(STATUSES, t.status)));
+        if (t.notes) body.appendChild(el("p", "mt-entry-notes", t.notes));
+
+        body.appendChild(el("h3", "tr-section-title", "Observations"));
+        var table = el("div", "tr-obs");
+        obs.forEach(function (o) {
+            var row = el("div", "tr-obs-row" + (o.made ? " is-done" : ""));
+            row.appendChild(el("span", "tr-obs-period", o.label));
+            if (o.made) {
+                row.appendChild(el("span", "tr-obs-when", o.made.date ? "Done " + pretty(o.made.date) : "Done"));
+                if (o.made.pdf) {
+                    var view = el("button", "mt-btn tr-obs-btn", "View PDF");
+                    view.type = "button";
+                    view.addEventListener("click", function () { viewPdf(o.made.pdf); });
+                    row.appendChild(view);
+                }
+            } else {
+                var st = isActive ? dueState(o.due) : "";
+                row.appendChild(el("span", "tr-obs-when" + (st === "overdue" ? " is-overdue" : st === "today" ? " is-today" : ""),
+                    (st === "overdue" ? "Overdue, was due " : "Due ") + pretty(o.due)));
+                if (isActive) {
+                    var go = el("button", "mt-btn tr-obs-btn" + (o === next ? " is-next" : ""), "Observe");
+                    go.type = "button";
+                    go.addEventListener("click", function () { observe(t, o); });
+                    row.appendChild(go);
+                }
+            }
+            table.appendChild(row);
+        });
+        body.appendChild(table);
+
+        body.appendChild(el("h3", "tr-section-title", "Training Milestones"));
+        var steps = el("div", "tr-steps");
+        MILESTONES.forEach(function (m) {
+            var done = (t.steps || {})[m[0]];
+            var row = el("div", "mt-entry-contacted tr-step");
+            var box = el("input");
+            box.type = "checkbox";
+            box.id = "tr-step-" + t.id + "-" + m[0];
+            box.checked = !!done;
+            box.addEventListener("change", function () {
+                update(t.id, function (x) {
+                    x.steps = Object.assign({}, x.steps);
+                    if (box.checked) x.steps[m[0]] = today();
+                    else delete x.steps[m[0]];
+                });
+            });
+            var lab = el("label", null, m[1]);
+            lab.htmlFor = box.id;
+            row.appendChild(box);
+            row.appendChild(lab);
+            if (done) row.appendChild(el("span", "tr-step-date", pretty(done)));
+            steps.appendChild(row);
+        });
+        body.appendChild(steps);
+
+        var actions = el("div", "form-actions tr-actions");
+        var sign = el("button", "generate-pdf", "Sign-Off PDF");
+        sign.type = "button";
+        sign.addEventListener("click", function () { signOff(t, obs, sign); });
+        actions.appendChild(sign);
+        body.appendChild(actions);
+
+        c.appendChild(body);
+        return c;
+    }
+
+    function render() {
+        var trainees = load();
+        var log = readList(LOG_KEY);
+        var term = searchEl.value.trim().toLowerCase();
+        var show = filterEl.value;
+        var shown = trainees.filter(function (t) {
+            var kind = active(t) ? "active" : t.status;
+            return (!show || kind === show) &&
+                (!term || (t.name + " " + (t.trainer || "")).toLowerCase().indexOf(term) !== -1);
+        });
+        // Soonest observation due first; the rest by name
+        function nextDue(t) {
+            if (!active(t)) return "9999";
+            var n = observations(t, log).filter(function (o) { return !o.made; })[0];
+            return n ? n.due : "9998";
+        }
+        shown.sort(function (a, b) {
+            var x = nextDue(a), y = nextDue(b);
+            return x < y ? -1 : x > y ? 1 : a.name.localeCompare(b.name);
+        });
+
+        listEl.textContent = "";
+        shown.forEach(function (t) { listEl.appendChild(card(t, log)); });
+
+        var activeCount = trainees.filter(active).length;
+        var due = trainees.filter(active).filter(function (t) {
+            var n = observations(t, log).filter(function (o) { return !o.made; })[0];
+            return n && n.due <= today();
+        }).length;
+        if (!trainees.length) countEl.textContent = "No trainees yet. Tap + Add Trainee to start the roster.";
+        else if (!shown.length) countEl.textContent = "No trainees match.";
+        else countEl.textContent = activeCount + " in training" + (due ? ", " + due + " with an observation due today or overdue" : "") +
+            (shown.length !== activeCount ? " · showing " + shown.length : "") + ".";
+    }
+
+    /* ---------- Add / edit ---------- */
+
+    var dialog = TrackerDialog(document.getElementById("tr-dialog"), {
+        focus: f.name,
+        onClose: function () { editingId = null; }
+    });
+
+    function openForm(t) {
+        editingId = t ? t.id : null;
+        titleEl.textContent = t ? "Edit Trainee" : "Add Trainee";
+        f.name.value = t ? t.name : "";
+        f.lob.value = t ? t.lob : "residential";
+        f.role.value = t ? t.role : "driver-trainee";
+        f.start.value = t ? t.start : today();
+        f.trainer.value = t ? t.trainer || "" : "";
+        f.status.value = t ? t.status : "training";
+        f.notes.value = t ? t.notes || "" : "";
+        statusField.hidden = !t;
+        deleteBtn.hidden = !t;
+        errorEl.hidden = true;
+        dialog.open();
+    }
+
+    form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var name = f.name.value.trim().replace(/\s+/g, " ");
+        if (!name || !f.start.value) {
+            errorEl.textContent = "A name and a start date are needed.";
+            errorEl.hidden = false;
+            return;
+        }
+        var list = load();
+        var t = editingId ? list.filter(function (x) { return x.id === editingId; })[0] : null;
+        if (!t) {
+            t = { id: "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), steps: {}, created: Date.now(), status: "training" };
+            list.push(t);
+            expanded[t.id] = true;
+        } else {
+            t.status = f.status.value;
+            if (t.status === "signed" && !t.signedOff) t.signedOff = today();
+        }
+        t.name = name;
+        t.lob = f.lob.value;
+        t.role = f.role.value;
+        t.start = f.start.value;
+        t.trainer = f.trainer.value.trim();
+        t.notes = f.notes.value.trim();
+        t.updated = Date.now();
+        if (save(list)) {
+            dialog.close();
+            render();
+        }
+    });
+
+    function remove(t) {
+        TrackerDialog.confirmDelete({
+            title: "Delete this trainee?",
+            message: t.name + " comes off the roster. Their observation PDFs stay in Saved PDFs.",
+            confirmLabel: "Delete Trainee"
+        }, function () {
+            save(load().filter(function (x) { return x.id !== t.id; }));
+            render();
+        });
+    }
+
+    deleteBtn.addEventListener("click", function () {
+        var t = load().filter(function (x) { return x.id === editingId; })[0];
+        if (!t) return;
+        dialog.close();
+        remove(t);
+    });
+
+    /* ---------- Observe: Trainee Observation, filled in ---------- */
+
+    function observe(t, o) {
+        var prefill = { "obs-lob": t.lob, "obs-role": t.role, "training-period": o.label, "emp-name": t.name };
+        var tabs = null;
+        try { tabs = window.top.RouteIQTabs; } catch (e) { /* not inside the app */ }
+        if (tabs && tabs.openNew) tabs.openNew("observation.html?trainee=1", prefill);
+        else location.href = "observation.html?trainee=1";
+    }
+
+    // An observation's PDF, from Saved PDFs, in the app's viewer
+    function viewPdf(name) {
+        if (!window.PdfStore) return;
+        PdfStore.list().then(function (rows) {
+            var hit = rows.filter(function (r) { return r.name === name; })[0];
+            if (!hit) {
+                alert("That PDF is no longer in Saved PDFs (it keeps the newest 100).");
+                return null;
+            }
+            return PdfStore.get(hit.id).then(function (rec) {
+                var file = new File([rec.blob], rec.name, { type: "application/pdf" });
+                var viewer = null;
+                try { viewer = window.top.PdfViewer; } catch (e) { /* not inside the app */ }
+                if (viewer) viewer.open(file);
+                else window.open(URL.createObjectURL(file));
+            });
+        });
+    }
+
+    /* ---------- Sign-Off PDF ---------- */
+
+    var NAVY = [4, 57, 96], GREEN = [4, 102, 53], INK = [26, 26, 26], GRAY = [110, 118, 126];
+    var RULE = [214, 222, 230], TINT = [244, 247, 250];
+    var PAGE_W = 612, PAGE_H = 792, M = 32, CONTENT_W = PAGE_W - M * 2, BOTTOM = PAGE_H - 40;
+    var PDF_TITLE = "Training Sign-Off";
+
+    function loadImage(url) {
+        return fetch(url)
+            .then(function (r) { return r.blob(); })
+            .then(function (blob) {
+                return new Promise(function (resolve, reject) {
+                    var reader = new FileReader();
+                    reader.onload = function () { resolve(reader.result); };
+                    reader.onerror = reject;
+                    reader.readAsDataURL(blob);
+                });
+            })
+            .catch(function () { return null; });
+    }
+
+    function buildPdf(t, obs, logo) {
+        var doc = new window.jspdf.jsPDF({ unit: "pt", format: "letter" });
+        var y = M;
+        function color(fn, c) { doc[fn](c[0], c[1], c[2]); }
+        function font(style, size, c) {
+            doc.setFont("helvetica", style);
+            doc.setFontSize(size);
+            color("setTextColor", c || INK);
+        }
+        function ensure(h) {
+            if (y + h <= BOTTOM) return;
+            doc.addPage();
+            y = M;
+        }
+        function bar(title) {
+            ensure(70);
+            y += 6;
+            color("setFillColor", NAVY);
+            doc.rect(M, y, CONTENT_W, 14, "F");
+            font("bold", 8, [255, 255, 255]);
+            doc.text(title, M + 8, y + 10);
+            y += 20;
+        }
+        function para(str, size, style, c) {
+            font(style || "normal", size || 9, c);
+            var lh = (size || 9) * 1.3;
+            doc.splitTextToSize(String(str), CONTENT_W).forEach(function (line) {
+                ensure(lh);
+                doc.text(line, M, y + lh - 2);
+                y += lh;
+            });
+        }
+        function check(x, on) {
+            color("setDrawColor", NAVY);
+            doc.setLineWidth(0.8);
+            doc.rect(x, y + 1, 9, 9, "S");
+            if (on) {
+                doc.setLineWidth(1.4);
+                doc.line(x + 2, y + 5.5, x + 4, y + 8);
+                doc.line(x + 4, y + 8, x + 7.5, y + 2.5);
+            }
+        }
+
+        /* ---- Header ---- */
+        var brand = window.RouteIQBrand || {};
+        if (logo) doc.addImage(logo, "PNG", M - 3, y - 3, 38, 38);
+        var titleX = logo ? M + 42 : M;
+        font("bold", 14, NAVY);
+        doc.text(PDF_TITLE, titleX, y + 16);
+        if (brand.company) {
+            font("normal", 7, GRAY);
+            doc.text(brand.company, titleX, y + 27);
+        }
+        y += 38;
+        color("setFillColor", GREEN);
+        doc.rect(M, y, CONTENT_W, 2, "F");
+        y += 8;
+
+        /* ---- Panel ---- */
+        var panelTop = y, panelH = 64;
+        color("setFillColor", TINT);
+        doc.roundedRect(M, y, CONTENT_W, panelH, 3, 3, "F");
+        font("bold", 6.5, NAVY);
+        doc.text("TRAINEE INFORMATION", M + 10, y + 10);
+        y += 14;
+        var GAP = 16, w = (CONTENT_W - 20 - GAP * 2) / 3;
+        function cell(label, value, i) {
+            var x = M + 10 + (w + GAP) * i;
+            font("normal", 6, GRAY);
+            doc.text(label.toUpperCase(), x, y + 7);
+            font("bold", 9, INK);
+            doc.text(doc.splitTextToSize(value || "—", w)[0], x, y + 17);
+            color("setDrawColor", RULE);
+            doc.setLineWidth(0.5);
+            doc.line(x, y + 20, x + w, y + 20);
+        }
+        cell("Trainee", t.name, 0);
+        cell("Role", ROLES[t.role] || t.role, 1);
+        cell("L.O.B.", LOBS[t.lob] || t.lob, 2);
+        y += 24;
+        cell("Start Date", usDate(t.start), 0);
+        cell("Trainer", t.trainer, 1);
+        cell("Sign-Off Date", usDate(today()), 2);
+        y = panelTop + panelH + 4;
+
+        /* ---- Observations ---- */
+        bar("OBSERVATIONS");
+        obs.forEach(function (o) {
+            ensure(16);
+            check(M + 4, !!o.made);
+            font("bold", 9, INK);
+            doc.text(o.label + " Observation", M + 20, y + 9);
+            font("normal", 9, o.made ? INK : GRAY);
+            doc.text("Due " + usDate(o.due), M + 190, y + 9);
+            doc.text(o.made ? "Observed " + usDate(o.made.date) : "Not done", M + 300, y + 9);
+            y += 16;
+        });
+        y += 4;
+
+        /* ---- Milestones ---- */
+        bar("TRAINING MILESTONES");
+        MILESTONES.forEach(function (m) {
+            var done = (t.steps || {})[m[0]];
+            ensure(16);
+            check(M + 4, !!done);
+            font(done ? "bold" : "normal", 9, done ? INK : GRAY);
+            doc.text(m[1], M + 20, y + 9);
+            if (done) {
+                font("normal", 9, INK);
+                doc.text(usDate(done), M + 300, y + 9);
+            }
+            y += 16;
+        });
+        y += 4;
+
+        /* ---- Notes ---- */
+        bar("NOTES");
+        if (t.notes) para(t.notes);
+        else {
+            color("setDrawColor", RULE);
+            doc.setLineWidth(0.6);
+            for (var i = 0; i < 3; i++) {
+                y += 22;
+                doc.line(M, y, M + CONTENT_W, y);
+            }
+            y += 6;
+        }
+
+        /* ---- Signatures: the manager's drawn (My Signature), the trainer and trainee by hand ---- */
+        ensure(230);
+        bar("SIGNATURES");
+        var sigW = CONTENT_W - 150, dateX = M + sigW + 24, dateW = CONTENT_W - sigW - 24, boxH = 36;
+        var mine = window.RouteIQSignature ? window.RouteIQSignature.load() : null;
+        function signLine(label, name, date, image) {
+            y += 4;
+            if (image) {
+                var pr = doc.getImageProperties(image);
+                var scale = Math.min((sigW - 10) / pr.width, (boxH - 4) / pr.height);
+                doc.addImage(image, "PNG", M + 4, y + boxH - 4 - pr.height * scale, pr.width * scale, pr.height * scale, undefined, "FAST");
+            }
+            color("setDrawColor", NAVY);
+            doc.setLineWidth(0.8);
+            doc.line(M, y + boxH, M + sigW, y + boxH);
+            doc.line(dateX, y + boxH, dateX + dateW, y + boxH);
+            if (date) {
+                font("bold", 9, INK);
+                doc.text(date, dateX + 2, y + boxH - 4);
+            }
+            font("bold", 6.5, NAVY);
+            doc.text(label.toUpperCase(), M, y + boxH + 9);
+            doc.text("DATE", dateX, y + boxH + 9);
+            if (name) {
+                font("normal", 7.5, INK);
+                doc.text(name, M + doc.getTextWidth(label.toUpperCase()) + 30, y + boxH + 9);
+            }
+            y += boxH + 22;
+        }
+        signLine("Manager Signature", mine && mine.name, mine && mine.sig ? usDate(today()) : "", mine && mine.sig);
+        signLine("Trainer Signature", t.trainer, "", null);
+        signLine("Trainee Signature", t.name, "", null);
+        para("Signatures confirm the training above was completed.", 7.5, "italic", GRAY);
+
+        /* ---- Footer ---- */
+        var pages = doc.getNumberOfPages();
+        var footer = [PDF_TITLE, t.name, usDate(today())].filter(Boolean).join("  ·  ");
+        for (var pg = 1; pg <= pages; pg++) {
+            doc.setPage(pg);
+            color("setDrawColor", RULE);
+            doc.setLineWidth(0.5);
+            doc.line(M, PAGE_H - 28, PAGE_W - M, PAGE_H - 28);
+            font("normal", 6.5, GRAY);
+            doc.text(footer, M, PAGE_H - 17);
+            doc.text("Page " + pg + " of " + pages, PAGE_W - M, PAGE_H - 17, { align: "right" });
+        }
+        return doc;
+    }
+
+    function signOff(t, obs, button) {
+        if (!window.jspdf) {
+            alert("Sorry, the PDF could not be created.");
+            return;
+        }
+        var missing = obs.filter(function (o) { return !o.made; }).length;
+        if (missing && !confirm(t.name + " has " + missing + " observation" + (missing === 1 ? "" : "s") + " not done yet. Make the sign-off PDF anyway?")) return;
+        var label = button.textContent;
+        button.disabled = true;
+        button.textContent = "Generating…";
+        loadImage((window.RouteIQBrand || {}).logo || "assets/icons/ew-logo-192.png").then(function (logo) {
+            var doc = buildPdf(t, obs, logo);
+            var name = [PDF_TITLE, t.name, today()].join(" - ").replace(/[\\/:*?"<>|]/g, "") + ".pdf";
+            doc.save(name);
+            if (window.PdfStore) PdfStore.add(name, doc.output("blob")).catch(function () {});
+            if (active(t) && confirm("Mark " + t.name + " as signed off? They move to the Signed off list.")) {
+                update(t.id, function (x) {
+                    x.status = "signed";
+                    x.signedOff = today();
+                });
+            }
+        }).catch(function (err) {
+            console.error(err);
+            alert("Sorry, the PDF could not be created.");
+        }).then(function () {
+            button.disabled = false;
+            button.textContent = label;
+        });
+    }
+
+    /* ---------- Wiring ---------- */
+
+    document.getElementById("tr-new").addEventListener("click", function () { openForm(null); });
+    searchEl.addEventListener("input", render);
+    filterEl.addEventListener("change", render);
+    // An observation made in another tab, or a restore
+    window.addEventListener("storage", function (e) {
+        if (e.key === KEY || e.key === LOG_KEY || e.key === null) render();
+    });
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) render(); });
+
+    render();
+})();

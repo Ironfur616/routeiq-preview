@@ -49,7 +49,10 @@
         ["fleetMgrServiceCustomers", "Backdoor Service customers"],
         ["fleetMgrServiceLog", "Service log entries"],
         ["fleetMgrRouteStreets", "Routes (Route Sheets)"],
-        ["fleetMgrNotes", "Notes"]
+        ["fleetMgrNotes", "Notes"],
+        ["fleetMgrTrainees", "Trainees"],
+        ["fleetMgrObservationLog", "Observations logged"],
+        ["fleetMgrAccounts", "Commercial accounts"]
     ];
 
     function el(tag, className, text) {

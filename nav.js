@@ -4,13 +4,19 @@
 (function () {
     "use strict";
 
-    function link(href, label) {
-        return '<li><a href="' + href + '">' + label + "</a></li>";
+    /* The menu has three sides (2026-11-02): Operations (the route work), Training (trainees and
+       development) and Commercial (commercial accounts). The switch at the top shows one side's
+       sections at a time and the app remembers the last one. A section or link names the sides it
+       shows on (data-sides); without one it's Operations only. Notes shows on every side. */
+    var SIDES = [["ops", "Operations"], ["training", "Training"], ["commercial", "Commercial"]];
+
+    function link(href, label, sides) {
+        return "<li" + (sides ? ' data-sides="' + sides + '"' : "") + '><a href="' + href + '">' + label + "</a></li>";
     }
 
     // A heading and its links; sections are always open
-    function section(title, content) {
-        return '<div class="nav-section">' +
+    function section(title, content, sides) {
+        return '<div class="nav-section" data-sides="' + (sides || "ops") + '">' +
             '<h2 class="nav-section-plain">' + title + "</h2>" +
             content + "</div>";
     }
@@ -27,6 +33,12 @@
                 '<span class="site-nav-heading">Menu</span>' +
                 '<button type="button" class="nav-close" id="nav-close" aria-label="Close menu">&times;</button>' +
             "</div>" +
+            '<div class="nav-sides" role="group" aria-label="Menu side">' +
+                SIDES.map(function (s) {
+                    return '<button type="button" class="nav-side" data-side="' + s[0] + '" aria-pressed="false">' + s[1] + "</button>";
+                }).join("") +
+            "</div>" +
+            /* ---- Operations ---- */
             section("KPI",
                 '<ul class="nav-link-list">' + link("kpi-dashboard.html", "Dashboard") + "</ul>") +
             section("Performance",
@@ -54,12 +66,29 @@
                     link("safety-lane-ck.html", "Safety Lane") +
                     link("incident-report.html", "Incident Report") +
                 "</ul>") +
-            // The route manager's own notes from the field (2026-11-01)
+            /* ---- Training ---- */
+            section("Training",
+                // The Observation form opened for trainees only (observation.js reads ?trainee=1)
+                '<ul class="nav-link-list">' +
+                    link("trainees.html", "Trainee Roster") +
+                    link("observation.html?trainee=1", "Trainee Observation") +
+                "</ul>", "training") +
+            section("Development",
+                '<ul class="nav-link-list">' +
+                    link("employee-writeup.html", "Employee Write-Up") +
+                "</ul>", "training") +
+            /* ---- Commercial ---- */
+            section("Accounts",
+                '<ul class="nav-link-list">' +
+                    link("accounts.html", "Commercial Accounts") +
+                "</ul>", "commercial") +
+            /* ---- Every side ---- */
+            // The route manager's own notes from the field (2026-11-01); Notes on every side (2026-11-02)
             section("Field Notes",
                 '<ul class="nav-link-list">' +
-                    link("crew-out.html", "Crew Out") +
-                    link("notes.html", "Notes") +
-                "</ul>") +
+                    link("crew-out.html", "Crew Out", "ops") +
+                    link("notes.html", "Notes", "ops training commercial") +
+                "</ul>", "ops training commercial") +
         "</nav>" +
         '<div class="nav-scrim" id="nav-scrim"></div>';
 
@@ -126,6 +155,39 @@
     if (scrim) {
         scrim.addEventListener("click", closeNav);
     }
+})();
+
+// The menu's sides: shows the chosen side's sections and links, remembered for next time
+(function () {
+    "use strict";
+
+    var KEY = "fleetMgrNavSide";
+    var nav = document.getElementById("site-nav");
+    if (!nav) {
+        return;
+    }
+    var buttons = nav.querySelectorAll(".nav-side");
+
+    function show(side) {
+        nav.setAttribute("data-side", side);
+        buttons.forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-side") === side)); });
+        nav.querySelectorAll("[data-sides]").forEach(function (node) {
+            node.hidden = node.getAttribute("data-sides").split(" ").indexOf(side) === -1;
+        });
+    }
+
+    var side = "ops";
+    try { side = localStorage.getItem(KEY) || "ops"; } catch (e) { /* Operations */ }
+    if (!nav.querySelector('.nav-side[data-side="' + side + '"]')) side = "ops";
+    show(side);
+
+    buttons.forEach(function (b) {
+        b.addEventListener("click", function () {
+            var s = b.getAttribute("data-side");
+            show(s);
+            try { localStorage.setItem(KEY, s); } catch (e) { /* this time only */ }
+        });
+    });
 })();
 
 // A red dot on the Notes link, and on the hamburger while the menu is closed, when a note's

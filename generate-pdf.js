@@ -583,7 +583,8 @@
             // Keep the app's own copy for Saved PDFs in the menu
             if (window.PdfStore) window.PdfStore.add(fileName(), doc.output("blob")).catch(function () {});
             // Tells the shell (tabs.js) the report exists, so it can drop this tab's autosaved draft
-            document.dispatchEvent(new CustomEvent("pdf-saved"));
+            // (with the file's name, which the Observation log keeps)
+            document.dispatchEvent(new CustomEvent("pdf-saved", { detail: { name: fileName() } }));
         });
     });
 

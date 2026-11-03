@@ -6,7 +6,13 @@
    - Commercial has no helpers, so the helper roles aren't offered there.
    The form's data-title follows along ("Commercial Driver Trainee Observation"), which the PDF and
    its file name use. Replaced the five separate forms on 2026-11-01; their drafts are moved over
-   by tabs.js. */
+   by tabs.js.
+
+   Opened as Trainee Observation (?trainee=1, the menu's Training side, 2026-11-02) only the trainee
+   roles are offered; opened as Observation, only Driver and Helper (a trainee role already chosen
+   on a draft stays). The Trainee Roster opens it with the trainee filled in (tabs.js openNew).
+   Each PDF made is noted in fleetMgrObservationLog (who, role, period, date, file), which
+   the roster reads to tick off a trainee's 10 / 30 / 60 / 90 Day observations. */
 (function () {
     "use strict";
 
@@ -15,6 +21,11 @@
     var lob = document.getElementById("obs-lob");
     var role = document.getElementById("obs-role");
     var period = document.getElementById("training-period");
+    var params = new URLSearchParams(location.search);
+    var traineeMode = params.get("trainee") === "1";
+    var LOG_KEY = "fleetMgrObservationLog";
+
+    if (traineeMode && !/-trainee$/.test(role.value)) role.value = role.value.indexOf("helper") === 0 ? "helper-trainee" : "driver-trainee";
 
     function text(select) {
         var opt = select.options[select.selectedIndex];
@@ -26,7 +37,9 @@
         // No helpers on Commercial: a helper role becomes the driver one
         Array.prototype.forEach.call(role.options, function (o) {
             var helper = o.value.indexOf("helper") === 0;
-            o.hidden = o.disabled = commercial && helper;
+            // Trainee Observation offers the trainee roles; Observation the others
+            var wrongKind = traineeMode !== /-trainee$/.test(o.value) && o.value !== role.value;
+            o.hidden = o.disabled = (commercial && helper) || wrongKind;
         });
         if (commercial && role.value.indexOf("helper") === 0) {
             role.value = role.value === "helper-trainee" ? "driver-trainee" : "driver";
@@ -52,4 +65,22 @@
     lob.addEventListener("change", sync);
     role.addEventListener("change", sync);
     sync();
+
+    // Each PDF made goes in the observation log (for the Trainee Roster)
+    document.addEventListener("pdf-saved", function (e) {
+        var val = function (id) { var el = document.getElementById(id); return el ? el.value.trim() : ""; };
+        var trainee = /-trainee$/.test(role.value);
+        var entry = {
+            id: "o" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+            name: val("emp-name"), lob: lob.value, role: role.value,
+            period: trainee ? val("training-period") : "",
+            date: val("obs-date"), pdf: (e.detail && e.detail.name) || "", created: Date.now()
+        };
+        try {
+            var log = JSON.parse(localStorage.getItem(LOG_KEY) || "[]");
+            if (!Array.isArray(log)) log = [];
+            log.push(entry);
+            localStorage.setItem(LOG_KEY, JSON.stringify(log));
+        } catch (err) { /* the PDF is still made and kept in Saved PDFs */ }
+    });
 })();

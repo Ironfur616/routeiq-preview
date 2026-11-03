@@ -63,6 +63,20 @@ the detour. Re-importing a normal day (Replace GPS Trail) helps; these give cont
 - [ ] **Scene photos stay on the tablet** (not in backups) until 7 days after their report is saved
   or closed; the PDF carries them. If photos must be kept longer, they'd need a home (Drive).
 
+## Training & Commercial sides (2026-11-02)
+
+The menu has three sides now: Operations | Training | Commercial. Built 2026-11-02: the switch,
+Trainee Observation, the Trainee Roster and Commercial Accounts. Still to come:
+
+- [ ] **Try it on the tablet**: add a trainee, Observe from their card (the form opens filled in),
+      make the PDF and see the observation ticked on the roster; add an account and a visit.
+- [ ] **Milestone list**: the six training milestones are a starting set; change them to the real ones.
+- [ ] **Coaching log** for current employees (Development), fed by Write-Up follow-ups.
+- [ ] **Certification expirations** (CDL, med card, forklift) with reminders before they lapse.
+- [ ] **Red-dot reminders** for observations and account reviews coming due, like Notes has.
+- [ ] **KPI per side**: training and commercial numbers on the Dashboard.
+- [ ] **Sides by role** once sign-in (Firestore) is in: each person sees only their sides.
+
 ## Playbook (Routing → Playbook; called Map Lens until 2026-10-27)
 
 - [ ] **Weekly navigation smoke test** (asked 2026-11-02): a utility that replays recorded drives
@@ -143,6 +157,11 @@ the detour. Re-importing a normal day (Replace GPS Trail) helps; these give cont
       publishes to Drive must be added as a test user, or the app published.
 
 ## Done
+- 2026-11-02: Menu sides Operations | Training | Commercial (remembered). Training: Trainee Roster
+  (start date, trainer, status, 10/30/60/90 Day observations from the Observation log, milestones,
+  Sign-Off PDF) and Trainee Observation (the Observation form with trainee roles only); Employee
+  Write-Up under Development. Commercial: Commercial Accounts (service, days, contact, review date,
+  onboarding, site visits, the address's service requests). Notes on every side.
 - 2026-11-02: Service Requests: Move out pile gets the trash can icon; new Bio-Waste reason with a
   biohazard icon; a search that's a reason name ("move out pile", "move") finds requests given that
   reason, not ones that only mention the words in their notes; Edit / Delete under the pills on the

@@ -287,6 +287,21 @@
         // Pages that keep their own saved data (the missed collection log) are not drafts:
         // nothing to autosave, nothing lost on close
         if (doc.documentElement.hasAttribute("data-no-draft")) return;
+        // Opened from another page with fields to start from (the Trainee Roster's Observe):
+        // set in order, each announced so the form adjusts to it
+        if (tab.prefill) {
+            Object.keys(tab.prefill).forEach(function (id) {
+                var el = doc.getElementById(id);
+                if (!el || tab.prefill[id] == null) return;
+                el.value = tab.prefill[id];
+                el.dispatchEvent(new Event("input", { bubbles: true }));
+                el.dispatchEvent(new Event("change", { bubbles: true }));
+            });
+            tab.prefill = null;
+            var who = doc.getElementById("emp-name");
+            tab.person = who ? who.value.trim() : "";
+            refreshLabels();
+        }
         if (tab.pending) {
             restore(doc, tab.pending);
             tab.pending = null;
@@ -298,10 +313,10 @@
         watchFrame(tab, doc);
     }
 
-    function openTab(href, title, draft) {
+    function openTab(href, title, draft, prefill) {
         var id = nextId++;
         var tab = {
-            id: id, href: href, title: title, person: "", dirty: false,
+            id: id, href: href, title: title, person: "", dirty: false, prefill: prefill || null,
             draftId: draft ? draft.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
             created: draft ? draft.created : Date.now(),
             pending: draft ? draft.values : null
@@ -469,6 +484,11 @@
             try {
                 tab.frame.contentWindow.dispatchEvent(new CustomEvent("routeiq-open", { detail: href }));
             } catch (e) { /* still loading; it reads its own address when it does */ }
+        },
+        // Always a new tab of a menu page (href as in the menu), its fields started from
+        // prefill ({ "element id": value }): the Trainee Roster's Observe button
+        openNew: function (href, prefill) {
+            openTab(href, titles[href] || href, null, prefill);
         }
     };
 

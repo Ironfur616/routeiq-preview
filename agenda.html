@@ -91,6 +91,12 @@
             <fieldset class="emp-fields">
                 <legend class="visually-hidden">Agenda item</legend>
 
+                <!-- New items only: fills the topic, objectives and action items from a template -->
+                <div class="field field-wide" id="ag-template-field">
+                    <label for="ag-template">Start from a template</label>
+                    <select id="ag-template"></select>
+                </div>
+
                 <div class="field">
                     <label for="ag-date">Date</label>
                     <input type="date" id="ag-date" name="date" required>
@@ -100,6 +106,18 @@
                     <label for="ag-due">Due Date (optional)</label>
                     <input type="date" id="ag-due" name="due">
                 </div>
+
+                <div class="field" id="ag-repeat-field">
+                    <label for="ag-repeat">Repeat</label>
+                    <select id="ag-repeat" name="repeat">
+                        <option value="">Doesn't repeat</option>
+                        <option value="weekdays">Every weekday (Mon–Fri)</option>
+                        <option value="weekly">Every week</option>
+                        <option value="biweekly">Every 2 weeks</option>
+                        <option value="monthly">Every month</option>
+                    </select>
+                </div>
+                <p class="mt-hint field-wide" id="ag-series-note" hidden></p>
 
                 <div class="field field-wide">
                     <label for="ag-topic">Topic</label>
@@ -115,11 +133,33 @@
                     <span class="ag-label" id="ag-actions-label">Action Items</span>
                     <div class="ag-actions-edit" id="ag-actions" role="group" aria-labelledby="ag-actions-label"></div>
                     <button type="button" class="mt-btn ag-add-action" id="ag-add-action">+ Add action item</button>
+                    <datalist id="ag-people"></datalist>
                 </div>
 
                 <div class="field field-wide">
-                    <label for="ag-notes">Notes</label>
+                    <label for="ag-notes">Notes / Discussion</label>
                     <textarea id="ag-notes" name="notes" rows="4"></textarea>
+                </div>
+
+                <div class="field field-wide">
+                    <label for="ag-outcome">Outcome / Decisions</label>
+                    <textarea id="ag-outcome" name="outcome" rows="3"></textarea>
+                </div>
+
+                <!-- Trainees and commercial accounts this is about: it shows on their cards too -->
+                <div class="field field-wide">
+                    <label for="ag-link">Linked to</label>
+                    <div class="mt-chips ag-links-edit" id="ag-links"></div>
+                    <select id="ag-link"></select>
+                </div>
+
+                <div class="field field-wide ag-pdf-row">
+                    <div class="mt-entry-contacted">
+                        <input type="checkbox" id="ag-signin">
+                        <label for="ag-signin">Add a sign-in sheet to the PDF</label>
+                    </div>
+                    <button type="button" class="mt-btn" id="ag-pdf">Agenda PDF</button>
+                    <button type="button" class="mt-btn" id="ag-save-template">Save as Template</button>
                 </div>
             </fieldset>
 
@@ -139,7 +179,7 @@
                 <div class="mt-filters ag-filters">
                     <div class="field">
                         <label for="ag-search">Search every agenda item</label>
-                        <input type="search" id="ag-search" placeholder="Topic, objectives, action items, notes" autocomplete="off">
+                        <input type="search" id="ag-search" placeholder="Topic, objectives, action items, people, notes" autocomplete="off">
                     </div>
                 </div>
 
@@ -151,6 +191,9 @@
 
     <script src="date-select.js" defer></script>
     <script src="tracker-dialog.js" defer></script>
+    <script src="brand.js" defer></script>
+    <script src="jspdf.umd.min.js" defer></script>
+    <script src="pdf-store.js" defer></script>
     <script src="agenda.js" defer></script>
     <script src="pin-lock.js" defer></script>
     <script src="sw-register.js" defer></script>

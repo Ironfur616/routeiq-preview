@@ -76,6 +76,30 @@ Trainee Observation, the Trainee Roster and Commercial Accounts. Still to come:
 - [ ] **Red-dot reminders** for observations and account reviews coming due, like Notes has.
 - [ ] **Sides by role** once sign-in (Firestore) is in: each person sees only their sides.
 
+## Agenda: ideas for later (from open-source planners, 2026-11-02)
+
+Built 2026-11-02: roll forward (Carried over / Move to today), repeating items, templates, who each
+action item is for, Outcome / Decisions, links to trainees and accounts, Agenda PDF with sign-in
+sheet. Still on the list (source in brackets):
+
+- [ ] **Deadline early warning**: "Due in 3 days" before the due date (Org-mode).
+- [ ] **Time blocks and a timeline** with a "now" line: huddle 6:00, ride-along 9:00 (Obsidian Day
+      Planner, Super Productivity).
+- [ ] **Priorities** A / B / C or High / Normal / Low, sorted and colored (Org-mode, Tasks.org).
+- [ ] **Week view and an All open action items view** across every day (Org-mode, Vikunja).
+- [ ] **Carry a meeting's unfinished items to its next session** in a repeating series (OpenProject).
+- [ ] **Add to Agenda** from a Note, Service Request, RCA or a trainee's overdue observation
+      (Super Productivity, Tasks.org).
+- [ ] **Tags / labels** (Safety, Coaching, Customer, Equipment) with a filter; items following the
+      mode (T / R / C) (Vikunja, Tasks.org).
+- [ ] **Attachments**: photos or PDFs on an item (Vikunja, Nextcloud Deck).
+- [ ] **Reminders**: a red dot for due agenda items now; pop-up notifications with Firestore (Tasks.org).
+- [ ] **End-of-day review**: done today, still open, roll to tomorrow (Super Productivity).
+- [ ] **Time tracking** per item, for a KPI card (Org-mode clocking, Super Productivity).
+- [ ] **Archive** fully done items after a while, still searchable (Org-mode, Vikunja).
+- [ ] **Calendar export** (.ics) to see the agenda in Google Calendar (Nextcloud, Thunderbird).
+- [ ] **Remove saved templates** (only adding / replacing by name today).
+
 ## Playbook (Routing → Playbook; called Map Lens until 2026-10-27)
 
 - [ ] **Weekly navigation smoke test** (asked 2026-11-02): a utility that replays recorded drives
@@ -156,6 +180,12 @@ Trainee Observation, the Trainee Roster and Commercial Accounts. Still to come:
       publishes to Drive must be added as a test user, or the app published.
 
 ## Done
+- 2026-11-02: Agenda: Carried over (earlier items with open action items or past due) with Move to
+  today; Repeat (weekdays, weekly, every 2 weeks, monthly; days show until touched, then save on
+  their own); templates (Driver Huddle, Safety Meeting, Account Review, Trainee Check-in, Save as
+  Template); Who on each action item; Outcome / Decisions; Linked to trainees and accounts (listed on
+  their cards, opening the item); Agenda PDF with an optional sign-in sheet. Recycle calendar's
+  header icon is now a green recycle symbol (the calendar icon clashed with the Agenda).
 - 2026-11-02: Agenda (header hexagon icon beside the gauge, and Field Notes → Agenda on every mode): a
   day planner of agenda items (Date, Topic, Objectives, Action Items, Due Date, Notes), all editable,
   action items tick off on the card, search across every item; in backups.

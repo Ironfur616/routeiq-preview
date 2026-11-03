@@ -34,6 +34,7 @@
     --danger-bg: #FDF1F0;
     --warn-ink: #8A4B00;
     --bio-orange: #EA580C;
+    --recycle-green: #15803D;
     --purple-ink: #5B2C83;
     --purple-fill: #5B2C83;
     --good-bg: #E8F5EC;
@@ -70,6 +71,7 @@
     --danger-bg: #3a1c1a;
     --warn-ink: #f0b866;
     --bio-orange: #FB923C;
+    --recycle-green: #4ADE80;
     --purple-ink: #c7a6ee;
     --purple-fill: #6a3a96;
     --good-bg: #183a28;
@@ -1925,6 +1927,133 @@ body.shell {
     opacity: 0.75;
 }
 
+/* Who an action item is for, the outcome, links, the repeat, Move to today */
+.ag-who {
+    margin-left: auto;
+    padding: 0.0625rem 0.5rem;
+    border-radius: 999px;
+    background-color: rgba(var(--navy-rgb), 0.12);
+    color: var(--heading);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.ag-outcome {
+    margin: 0.5rem 0 0;
+    padding: 0.5rem;
+    border-left: 3px solid var(--forest-green);
+    background-color: rgba(4, 102, 53, 0.08);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.ag-links {
+    margin: 0;
+}
+
+.ag-link-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.ag-link-trainee {
+    border-color: #7C3AED;
+    color: #7C3AED;
+}
+
+.ag-link-account {
+    border-color: #0E7490;
+    color: #0E7490;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .ag-link-trainee {
+        border-color: #C4B5FD;
+        color: #C4B5FD;
+    }
+
+    :root:not([data-theme="light"]) .ag-link-account {
+        border-color: #67E8F9;
+        color: #67E8F9;
+    }
+}
+
+:root[data-theme="dark"] .ag-link-trainee {
+    border-color: #C4B5FD;
+    color: #C4B5FD;
+}
+
+:root[data-theme="dark"] .ag-link-account {
+    border-color: #67E8F9;
+    color: #67E8F9;
+}
+
+.ag-link-remove {
+    min-width: 28px;
+    min-height: 28px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: 1.125rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.ag-links-edit {
+    margin: 0.25rem 0;
+}
+
+.ag-repeat-chip {
+    font-weight: 600;
+}
+
+.ag-move {
+    margin-top: 0.5rem;
+}
+
+.ag-pdf-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.ag-pdf-row .mt-entry-contacted {
+    flex: 1 1 100%;
+}
+
+/* On a trainee's or account's card: its agenda items, each opening the Agenda at it */
+.ag-linked-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    width: 100%;
+    min-height: 44px;
+    padding: 0.25rem 0;
+    border: 0;
+    border-top: 1px solid rgba(var(--navy-rgb), 0.1);
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ag-linked-topic {
+    flex: 1 1 8rem;
+    font-weight: 600;
+}
+
+.ag-linked-open {
+    color: var(--heading);
+    font-size: 0.8125rem;
+    font-weight: 700;
+}
+
 /* The dialog's action item list: tick, text, remove */
 .ag-label {
     display: block;
@@ -1953,8 +2082,17 @@ body.shell {
     accent-color: var(--forest-green);
 }
 
+.ag-action-edit {
+    flex-wrap: wrap;
+}
+
 .ag-action-text {
-    flex: 1 1 auto;
+    flex: 1 1 10rem;
+    min-width: 0;
+}
+
+.ag-action-who {
+    flex: 0 1 8rem;
     min-width: 0;
 }
 
@@ -3596,7 +3734,8 @@ body.shell {
     border: 0;
     border-radius: 4px;
     background: none;
-    color: var(--heading);
+    /* The recycle symbol, in green (a calendar until 2026-11-02, when the Agenda came) */
+    color: var(--recycle-green);
     cursor: pointer;
 }
 
@@ -3609,15 +3748,16 @@ body.shell {
     outline-offset: 2px;
 }
 
+/* Today is a recycle day: a small dot at the symbol's corner */
 .rc-badge {
     position: absolute;
-    top: 2px;
-    right: 0;
+    top: 4px;
+    right: 3px;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 20px;
-    height: 20px;
+    width: 12px;
+    height: 12px;
     border: 2px solid var(--surface);
     border-radius: 50%;
     background-color: var(--forest-green);

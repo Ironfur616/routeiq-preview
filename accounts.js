@@ -282,6 +282,8 @@
         add.appendChild(addBtn);
         body.appendChild(add);
 
+        body.appendChild(agendaSection("account", a.id));
+
         body.appendChild(el("h3", "tr-section-title", "Service Requests at this address"));
         if (!a.address) body.appendChild(el("p", "mt-entry-meta", "Add the account's address to see its service requests."));
         else if (!reqs.length) body.appendChild(el("p", "mt-entry-meta", "None logged."));
@@ -325,6 +327,38 @@
         else if (!shown.length) countEl.textContent = "No accounts match.";
         else countEl.textContent = activeN + " active account" + (activeN === 1 ? "" : "s") +
             (due ? ", " + due + " with a review due today or overdue" : "") + (shown.length !== activeN ? " · showing " + shown.length : "") + ".";
+    }
+
+
+    /* ---------- Agenda items linked to this account (agenda.js), newest day first ---------- */
+
+    function agendaSection(type, id) {
+        var items = readList("fleetMgrAgenda").filter(function (it) {
+            return (it.links || []).some(function (l) { return l.type === type && l.id === id; });
+        }).sort(function (a, b) { return (b.date || "").localeCompare(a.date || ""); });
+        var box = el("div", "ag-linked");
+        box.appendChild(el("h3", "tr-section-title", "Agenda"));
+        if (!items.length) {
+            box.appendChild(el("p", "mt-entry-meta", "Nothing on the Agenda yet. Link an agenda item to it under Linked to."));
+            return box;
+        }
+        items.forEach(function (it) {
+            var open = (it.actions || []).filter(function (a) { return a && a.text && !a.done; }).length;
+            var b = el("button", "ag-linked-item");
+            b.type = "button";
+            b.appendChild(el("span", "mt-prev-date", pretty(it.date)));
+            b.appendChild(el("span", "ag-linked-topic", it.topic || "(no topic)"));
+            if (open) b.appendChild(el("span", "ag-linked-open", open + " open"));
+            b.addEventListener("click", function () {
+                var href = "agenda.html?day=" + encodeURIComponent(it.date) + "&item=" + encodeURIComponent(it.id);
+                var tabs = null;
+                try { tabs = window.top.RouteIQTabs; } catch (e) { /* not inside the app */ }
+                if (tabs) tabs.open(href);
+                else location.href = href;
+            });
+            box.appendChild(b);
+        });
+        return box;
     }
 
     /* ---------- Add / edit ---------- */
@@ -409,7 +443,7 @@
     searchEl.addEventListener("input", render);
     filterEl.addEventListener("change", render);
     window.addEventListener("storage", function (e) {
-        if (e.key === KEY || e.key === REQUESTS_KEY || e.key === null) render();
+        if (e.key === KEY || e.key === REQUESTS_KEY || e.key === "fleetMgrAgenda" || e.key === null) render();
     });
     document.addEventListener("visibilitychange", function () { if (!document.hidden) render(); });
 

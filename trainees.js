@@ -289,6 +289,8 @@
         });
         body.appendChild(steps);
 
+        body.appendChild(agendaSection("trainee", t.id));
+
         var actions = el("div", "form-actions tr-actions");
         var sign = el("button", "generate-pdf", "Sign-Off PDF");
         sign.type = "button";
@@ -333,6 +335,38 @@
         else if (!shown.length) countEl.textContent = "No trainees match.";
         else countEl.textContent = activeCount + " in training" + (due ? ", " + due + " with an observation due today or overdue" : "") +
             (shown.length !== activeCount ? " · showing " + shown.length : "") + ".";
+    }
+
+
+    /* ---------- Agenda items linked to this trainee (agenda.js), newest day first ---------- */
+
+    function agendaSection(type, id) {
+        var items = readList("fleetMgrAgenda").filter(function (it) {
+            return (it.links || []).some(function (l) { return l.type === type && l.id === id; });
+        }).sort(function (a, b) { return (b.date || "").localeCompare(a.date || ""); });
+        var box = el("div", "ag-linked");
+        box.appendChild(el("h3", "tr-section-title", "Agenda"));
+        if (!items.length) {
+            box.appendChild(el("p", "mt-entry-meta", "Nothing on the Agenda yet. Link an agenda item to it under Linked to."));
+            return box;
+        }
+        items.forEach(function (it) {
+            var open = (it.actions || []).filter(function (a) { return a && a.text && !a.done; }).length;
+            var b = el("button", "ag-linked-item");
+            b.type = "button";
+            b.appendChild(el("span", "mt-prev-date", pretty(it.date)));
+            b.appendChild(el("span", "ag-linked-topic", it.topic || "(no topic)"));
+            if (open) b.appendChild(el("span", "ag-linked-open", open + " open"));
+            b.addEventListener("click", function () {
+                var href = "agenda.html?day=" + encodeURIComponent(it.date) + "&item=" + encodeURIComponent(it.id);
+                var tabs = null;
+                try { tabs = window.top.RouteIQTabs; } catch (e) { /* not inside the app */ }
+                if (tabs) tabs.open(href);
+                else location.href = href;
+            });
+            box.appendChild(b);
+        });
+        return box;
     }
 
     /* ---------- Add / edit ---------- */
@@ -671,7 +705,7 @@
     filterEl.addEventListener("change", render);
     // An observation made in another tab, or a restore
     window.addEventListener("storage", function (e) {
-        if (e.key === KEY || e.key === LOG_KEY || e.key === null) render();
+        if (e.key === KEY || e.key === LOG_KEY || e.key === "fleetMgrAgenda" || e.key === null) render();
     });
     document.addEventListener("visibilitychange", function () { if (!document.hidden) render(); });
 

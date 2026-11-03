@@ -1,4 +1,5 @@
-/* Recycle calendar, opened from the calendar button at the right of the app header.
+/* Recycle calendar, opened from the green recycle button at the right of the app header (a
+   calendar icon until 2026-11-02, when the Agenda's planner made that confusing).
    A quick reference for which days are recycle days in each service area. Days are marked by
    hand: Edit, tap the first day and then the last day, and everything from one to the other is
    marked (tap the same day twice for a single day). Starting on a day that's already marked
@@ -6,8 +7,8 @@
    of "YYYY-MM-DD" dates. The calendar opens view-only so a stray tap while checking it can't
    change anything.
 
-   The header button shows a small recycle badge when today is a recycle day for the selected
-   area, so the answer is visible without opening the calendar.
+   The header button shows a small dot when today is a recycle day for the selected area, so the
+   answer is visible without opening the calendar.
 
    Loaded only by the shell (index.html), after nav.js has built the header. */
 (function () {
@@ -188,12 +189,15 @@
     openBtn.type = "button";
     openBtn.setAttribute("aria-label", "Recycle calendar");
     openBtn.innerHTML =
-        '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false">' +
-            '<rect x="3" y="5" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>' +
-            '<path d="M3 10h18M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' +
-            '<rect x="7" y="13" width="3" height="3" rx="0.5" fill="currentColor"/>' +
+        // The recycle symbol from Material Design Icons (Apache License 2.0), as on Service Requests
+        '<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false">' +
+            '<path fill="currentColor" d="M21.82,15.42L19.32,19.75C18.83,20.61 17.92,21.06 17,21H15V23L12.5,18.5L15,14V16H17.82L15.6,12.15' +
+            'L19.93,9.65L21.73,12.77C22.25,13.54 22.32,14.57 21.82,15.42M9.21,3.06H14.21C15.19,3.06 16.04,3.63 16.45,4.45L17.45,6.19' +
+            'L19.18,5.19L16.54,9.6L11.39,9.69L13.12,8.69L11.71,6.24L9.5,10.09L5.16,7.59L6.96,4.47C7.37,3.64 8.22,3.06 9.21,3.06' +
+            'M5.05,19.76L2.55,15.43C2.06,14.58 2.13,13.56 2.64,12.79L3.64,11.06L1.91,10.06L7.05,10.14L9.7,14.56L7.97,13.56L6.56,16' +
+            'H11V21H7.4C6.5,21.08 5.56,20.63 5.05,19.76Z"/>' +
         "</svg>" +
-        '<span class="rc-badge" aria-hidden="true" hidden>♻</span>';
+        '<span class="rc-badge" aria-hidden="true" hidden></span>';
     header.appendChild(openBtn);
 
     function updateBadge() {

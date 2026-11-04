@@ -817,8 +817,10 @@ body.nav-open {
     outline-offset: 2px;
 }
 
-/* Tablet and up: two-column grid, form kept to a readable width */
-@media (min-width: 48em) {
+/* Tablet and up: two-column grid, form kept to a readable width. Set in px, not em: an iPad
+   (768 across) with its text size turned up made 48em wider than the screen, so its fields
+   went one to a line. */
+@media (min-width: 600px) {
     .emp-info-section,
     .obs-key-section {
         max-width: 48rem;

@@ -1660,6 +1660,15 @@ body.shell {
     font-weight: 400;
 }
 
+/* Shirt on its own line, a little wider; Pants Waist and Length together under it */
+.tr-size-shirt {
+    flex: 0 0 100%;
+}
+
+.tr-size-shirt select {
+    width: 8.5rem;
+}
+
 .tr-add-reminders {
     margin-top: 0.5rem;
 }

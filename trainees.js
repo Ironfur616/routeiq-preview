@@ -215,7 +215,7 @@
         var sizes = t.sizes || {};
         var row = el("div", "tr-sizes");
         function field(label, input) {
-            var wrap = el("div", "tr-size");
+            var wrap = el("div", "tr-size" + (label === "Shirt" ? " tr-size-shirt" : ""));
             var lab = el("label", null, label);
             input.id = "tr-size-" + t.id + "-" + label.toLowerCase().replace(/\W+/g, "-");
             lab.htmlFor = input.id;

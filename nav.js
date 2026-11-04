@@ -75,6 +75,7 @@
             section("Development",
                 '<ul class="nav-link-list">' +
                     link("employee-writeup.html", "Employee Write-Up") +
+                    link("post-accident.html", "Post Accident") +
                 "</ul>", "training") +
             /* ---- Commercial ---- */
             section("Accounts",

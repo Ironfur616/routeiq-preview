@@ -7355,3 +7355,37 @@ label.cp-house-row {
         margin-top: 0;
     }
 }
+
+/* Suggestions under a text box (suggest.js), in place of the browser's own datalist */
+.suggest-list {
+    position: absolute;
+    z-index: 50;
+    max-height: 18rem;
+    margin: 0.125rem 0 0;
+    padding: 0.25rem 0;
+    overflow-y: auto;
+    list-style: none;
+    border: 1px solid rgba(var(--navy-rgb), 0.25);
+    border-radius: 8px;
+    background-color: var(--surface);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+
+.suggest-list li {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0.25rem 0.75rem;
+    color: var(--ink);
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+.suggest-list li + li {
+    border-top: 1px solid rgba(var(--navy-rgb), 0.08);
+}
+
+.suggest-list li.is-active,
+.suggest-list li:hover {
+    background-color: rgba(var(--navy-rgb), 0.1);
+}

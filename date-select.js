@@ -1,7 +1,8 @@
 /* Dates and times entered right on the form, in place of the tablet's pop-ups (2026-11-01).
    - Dates: three dropdowns, Month / Day / Year, instead of the calendar, which is hard to use. A
      date counts once all three are picked; clearing one clears the date.
-   - Times: hour and minute boxes (the number keypad) with an AM / PM switch and a Now button: the
+   - Times: hour and minute boxes (the number keypad) with an AM / PM switch and a Now button (which
+     also sets today on the field's date, the input named the same with "date" for "time"): the
      clock pop-up's keyboard screen, compact and without the pop-up, which a web page can't set.
    Every <input type="date"> and <input type="time"> gets them, including ones added later (RCA
    evidence, the Incident Report's vehicles). The input stays as the field's real value, hidden:
@@ -228,11 +229,19 @@
         [hour, minute].forEach(function (b) { b.addEventListener("focus", function () { b.select(); }); });
         am.addEventListener("click", function () { isPm = false; showHalf(); commit(); });
         pm.addEventListener("click", function () { isPm = true; showHalf(); commit(); });
+        // Now sets the time, and today on the date beside it (obs-time -> obs-date, ir-time -> ir-date)
         now.addEventListener("click", function () {
             var d = new Date();
-            input.value = pad(d.getHours()) + ":" + pad(d.getMinutes());
-            input.dispatchEvent(new Event("input", { bubbles: true }));
-            input.dispatchEvent(new Event("change", { bubbles: true }));
+            var date = input.id && /time$/.test(input.id) ? document.getElementById(input.id.replace(/time$/, "date")) : null;
+            var stamps = [[input, pad(d.getHours()) + ":" + pad(d.getMinutes())]];
+            if (date && date.type === "date" && !date.readOnly && !date.disabled) {
+                stamps.push([date, d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate())]);
+            }
+            stamps.forEach(function (s) {
+                s[0].value = s[1];
+                s[0].dispatchEvent(new Event("input", { bubbles: true }));
+                s[0].dispatchEvent(new Event("change", { bubbles: true }));
+            });
         });
 
         watchValue(input, show);

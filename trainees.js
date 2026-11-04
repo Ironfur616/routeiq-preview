@@ -50,8 +50,48 @@
         start: document.getElementById("tr-start"),
         trainer: document.getElementById("tr-trainer"),
         status: document.getElementById("tr-status"),
-        notes: document.getElementById("tr-notes")
+        notes: document.getElementById("tr-notes"),
+        phone: document.getElementById("tr-phone"),
+        email: document.getElementById("tr-email"),
+        ecName: document.getElementById("tr-ec-name"),
+        ecRelation: document.getElementById("tr-ec-relation"),
+        ecPhone: document.getElementById("tr-ec-phone"),
+        ecAddress: document.getElementById("tr-ec-address"),
+        ecEmail: document.getElementById("tr-ec-email")
     };
+
+    /* ---------- Phone numbers: 555-555-5555 as they're typed ---------- */
+
+    // Ten digits, dashed after the 3rd and 6th. No area code starts with 1, so a leading 1
+    // (the country code, "1 (484) ..." or "+1 484 ...") is dropped as it's typed or pasted.
+    function formatPhone(text) {
+        var d = String(text || "").replace(/\D/g, "").replace(/^1/, "");
+        d = d.slice(0, 10);
+        if (d.length > 6) return d.slice(0, 3) + "-" + d.slice(3, 6) + "-" + d.slice(6);
+        if (d.length > 3) return d.slice(0, 3) + "-" + d.slice(3);
+        return d;
+    }
+
+    function phoneDigits(text) {
+        return String(text || "").replace(/\D/g, "").length;
+    }
+
+    Array.prototype.forEach.call(document.querySelectorAll("input[data-phone]"), function (input) {
+        input.addEventListener("input", function () {
+            // Keeps the cursor after the same digit when a dash goes in or comes out
+            var caret = input.selectionStart == null ? input.value.length : input.selectionStart;
+            var before = input.value.slice(0, caret).replace(/\D/g, "").length;
+            var formatted = formatPhone(input.value);
+            if (formatted === input.value) return;
+            input.value = formatted;
+            var pos = 0, seen = 0;
+            while (pos < formatted.length && seen < before) {
+                if (/\d/.test(formatted.charAt(pos))) seen++;
+                pos++;
+            }
+            try { input.setSelectionRange(pos, pos); } catch (e) { /* not focused */ }
+        });
+    });
 
     var editingId = null;
     var expanded = {};
@@ -170,6 +210,23 @@
 
     /* ---------- The list ---------- */
 
+    // Phone (tap to call) and email (tap to write), side by side
+    function contactLine(phone, email) {
+        if (!phone && !email) return null;
+        var p = el("p", "ac-contact");
+        if (phone) {
+            var tel = el("a", null, phone);
+            tel.href = "tel:" + phone.replace(/[^\d+]/g, "");
+            p.appendChild(tel);
+        }
+        if (email) {
+            var mail = el("a", null, email);
+            mail.href = "mailto:" + email;
+            p.appendChild(mail);
+        }
+        return p;
+    }
+
     function el(tag, cls, text) {
         var node = document.createElement(tag);
         if (cls) node.className = cls;
@@ -235,6 +292,18 @@
         body.appendChild(tools);
         body.appendChild(el("p", "mt-entry-meta", "Started " + pretty(t.start) + " · " + labelOf(STATUSES, t.status)));
         if (t.notes) body.appendChild(el("p", "mt-entry-notes", t.notes));
+
+        var reach = contactLine(t.phone, t.email);
+        if (reach) body.appendChild(reach);
+
+        var ec = t.emergency || {};
+        if (ec.name || ec.phone || ec.email || ec.address) {
+            body.appendChild(el("h3", "tr-section-title", "Emergency Contact"));
+            body.appendChild(el("p", "tr-ec-who", [ec.name, ec.relation ? "(" + ec.relation + ")" : ""].filter(Boolean).join(" ")));
+            var ecReach = contactLine(ec.phone, ec.email);
+            if (ecReach) body.appendChild(ecReach);
+            if (ec.address) body.appendChild(el("p", "mt-entry-meta", ec.address));
+        }
 
         body.appendChild(el("h3", "tr-section-title", "Observations"));
         var table = el("div", "tr-obs");
@@ -386,6 +455,14 @@
         f.trainer.value = t ? t.trainer || "" : "";
         f.status.value = t ? t.status : "training";
         f.notes.value = t ? t.notes || "" : "";
+        var ec = (t && t.emergency) || {};
+        f.phone.value = t ? formatPhone(t.phone) : "";
+        f.email.value = t ? t.email || "" : "";
+        f.ecName.value = ec.name || "";
+        f.ecRelation.value = ec.relation || "";
+        f.ecPhone.value = formatPhone(ec.phone);
+        f.ecAddress.value = ec.address || "";
+        f.ecEmail.value = ec.email || "";
         statusField.hidden = !t;
         deleteBtn.hidden = !t;
         errorEl.hidden = true;
@@ -398,6 +475,16 @@
         if (!name || !f.start.value) {
             errorEl.textContent = "A name and a start date are needed.";
             errorEl.hidden = false;
+            return;
+        }
+        var shortPhone = [[f.phone, "The phone number"], [f.ecPhone, "The emergency contact's phone number"]].filter(function (p) {
+            var n = phoneDigits(p[0].value);
+            return n > 0 && n < 10;
+        })[0];
+        if (shortPhone) {
+            errorEl.textContent = shortPhone[1] + " needs all 10 digits (555-555-5555).";
+            errorEl.hidden = false;
+            shortPhone[0].focus();
             return;
         }
         var list = load();
@@ -416,6 +503,15 @@
         t.start = f.start.value;
         t.trainer = f.trainer.value.trim();
         t.notes = f.notes.value.trim();
+        t.phone = formatPhone(f.phone.value);
+        t.email = f.email.value.trim();
+        t.emergency = {
+            name: f.ecName.value.trim().replace(/\s+/g, " "),
+            relation: f.ecRelation.value.trim(),
+            phone: formatPhone(f.ecPhone.value),
+            address: f.ecAddress.value.trim().replace(/\s+/g, " "),
+            email: f.ecEmail.value.trim()
+        };
         t.updated = Date.now();
         if (save(list)) {
             dialog.close();

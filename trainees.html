@@ -53,6 +53,46 @@
                 </div>
 
                 <div class="field">
+                    <label for="tr-phone">Phone Number</label>
+                    <input type="tel" id="tr-phone" name="phone" inputmode="numeric" placeholder="555-555-5555" autocomplete="off" data-phone>
+                </div>
+
+                <div class="field">
+                    <label for="tr-email">Email</label>
+                    <input type="email" id="tr-email" name="email" autocomplete="off" autocapitalize="off" spellcheck="false">
+                </div>
+
+                <!-- Emergency Contact: who to call for this trainee -->
+                <h3 class="tr-section-title tr-form-section field-wide">Emergency Contact</h3>
+
+                <div class="field">
+                    <label for="tr-ec-name">Name</label>
+                    <input type="text" id="tr-ec-name" name="ec-name" autocomplete="off">
+                </div>
+
+                <div class="field">
+                    <label for="tr-ec-relation">Relationship</label>
+                    <input type="text" id="tr-ec-relation" name="ec-relation" autocomplete="off" placeholder="Spouse, parent, friend…">
+                </div>
+
+                <div class="field">
+                    <label for="tr-ec-phone">Phone Number</label>
+                    <input type="tel" id="tr-ec-phone" name="ec-phone" inputmode="numeric" placeholder="555-555-5555" autocomplete="off" data-phone>
+                </div>
+
+                <div class="field">
+                    <label for="tr-ec-email">Email</label>
+                    <input type="email" id="tr-ec-email" name="ec-email" autocomplete="off" autocapitalize="off" spellcheck="false">
+                </div>
+
+                <div class="field field-wide">
+                    <label for="tr-ec-address">Address</label>
+                    <input type="text" id="tr-ec-address" name="ec-address" autocomplete="off">
+                </div>
+
+                <h3 class="tr-section-title tr-form-section field-wide">Training</h3>
+
+                <div class="field">
                     <label for="tr-lob">L.O.B. (Line of Business)</label>
                     <select id="tr-lob" name="lob">
                         <option value="residential" selected>Residential</option>
@@ -104,10 +144,6 @@
 
                 <div class="mt-filters tr-filters tr-filters-stacked">
                     <div class="field">
-                        <label for="tr-search">Search</label>
-                        <input type="search" id="tr-search" placeholder="Name or trainer" autocomplete="off">
-                    </div>
-                    <div class="field">
                         <label for="tr-filter">Filter</label>
                         <select id="tr-filter">
                             <option value="active" selected>In Training</option>
@@ -115,6 +151,10 @@
                             <option value="released">Released</option>
                             <option value="">All</option>
                         </select>
+                    </div>
+                    <div class="field">
+                        <label for="tr-search">Search</label>
+                        <input type="search" id="tr-search" placeholder="Name or trainer" autocomplete="off">
                     </div>
                 </div>
 

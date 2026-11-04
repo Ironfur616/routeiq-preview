@@ -189,6 +189,11 @@ sheet. Still on the list (source in brackets):
       publishes to Drive must be added as a test user, or the app published.
 
 ## Done
+- 2026-11-03: Work days (work-days.js): no work on New Year's Day, Memorial Day, the 4th of July, Labor Day,
+  Thanksgiving, Christmas Day; a weekday holiday makes that week's Saturday a make-up work day. Trainee
+  observations land on work days (holiday on a day, Saturday back to Friday unless make-up, Sunday on to
+  Monday); repeating agenda items move off holidays (every-weekday ones skip it and show on the make-up
+  Saturday); the Agenda says "Thanksgiving: no work" / "Make-up work day" under the date.
 - 2026-11-03: Trainee Roster: observations are 5 / 15 / 30 / 60 / 90 Day (10 Day became 15 Day; a logged 10 Day counts
   as the 15 Day); new milestones Defensive Driving, Fueling Procedure, Tablet Training, PPE and Uniforms (with shirt and
   pants sizes), and PPE and safety rules renamed Safety rules; a new trainee gets Agenda items (Onboarding on the start

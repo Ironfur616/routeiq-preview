@@ -598,10 +598,10 @@
         defensive: "Defensive Driving", fueling: "Fueling Procedure", tablet: "Tablet Training", uniforms: "PPE and Uniforms"
     };
 
-    // As the roster has it: n days from the start, a Saturday back to Friday, a Sunday on to Monday
+    // As the roster has it: n days from the start, on a work day (work-days.js)
     function obsDue(start, n) {
-        var v = addDays(start, n), wd = parseDate(v).getDay();
-        return wd === 6 ? addDays(v, -1) : wd === 0 ? addDays(v, 1) : v;
+        var v = addDays(start, n);
+        return window.WorkDays ? WorkDays.due(v) : v;
     }
 
     function activeTrainee(t) {

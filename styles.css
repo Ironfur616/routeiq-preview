@@ -1802,6 +1802,18 @@ body.shell {
     text-align: center;
 }
 
+/* Under the day: a holiday (no work) or a holiday week's make-up Saturday */
+.ag-day-note {
+    margin: 0.25rem 0 0;
+    color: var(--green-ink);
+    font-weight: 700;
+    text-align: center;
+}
+
+.ag-day-note.is-holiday {
+    color: var(--warn-ink);
+}
+
 @media (min-width: 30em) {
     .ag-day-title {
         font-size: 1.25rem;

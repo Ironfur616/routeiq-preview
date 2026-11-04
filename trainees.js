@@ -366,12 +366,12 @@
         return ymd(d);
     }
 
-    // When an observation is due: n days from the start, off the weekend (a Saturday moves back
-    // to Friday, a Sunday on to Monday)
+    // When an observation is due: n days from the start, on a work day (work-days.js: a holiday
+    // moves on a day, a Saturday back to Friday unless it's a holiday week's make-up day, a Sunday
+    // on to Monday)
     function obsDue(start, n) {
-        var v = addDays(start, n), d = parse(v);
-        if (!d) return v;
-        return d.getDay() === 6 ? addDays(v, -1) : d.getDay() === 0 ? addDays(v, 1) : v;
+        var v = addDays(start, n);
+        return v && window.WorkDays ? WorkDays.due(v) : v;
     }
 
     function pretty(v) {

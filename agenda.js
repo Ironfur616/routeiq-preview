@@ -46,6 +46,7 @@
     ];
 
     var dayTitle = document.getElementById("ag-day-title");
+    var dayNote = document.getElementById("ag-day-note");
     var weekEl = document.getElementById("ag-week");
     var jumpEl = document.getElementById("ag-jump");
     var groupsEl = document.getElementById("ag-groups");
@@ -188,14 +189,27 @@
 
     /* ---------- Repeating items ---------- */
 
-    function occursOn(src, d) {
-        if (!src.repeat || !src.date || d <= src.date || (src.skip || []).indexOf(d) !== -1) return false;
+    // Whether a repeating item's pattern lands on d, before holidays
+    function patternOn(src, d) {
+        if (d <= src.date) return false;
         var n = daysBetween(src.date, d), wd = parse(d).getDay();
         if (src.repeat === "weekdays") return wd >= 1 && wd <= 5;
         if (src.repeat === "weekly") return n % 7 === 0;
         if (src.repeat === "biweekly") return n % 14 === 0;
         if (src.repeat === "monthly") return parse(d).getDate() === parse(src.date).getDate();
         return false;
+    }
+
+    // No repeats on a holiday (work-days.js): an every-weekday item skips it (and shows on the
+    // week's make-up Saturday); any other moves on to the next day
+    function occursOn(src, d) {
+        if (!src.repeat || !src.date || (src.skip || []).indexOf(d) !== -1) return false;
+        var W = window.WorkDays;
+        if (!W) return patternOn(src, d);
+        if (W.holiday(d)) return false;
+        if (src.repeat === "weekdays") return d > src.date && W.isWorkDay(d);
+        var prev = addDays(d, -1);
+        return patternOn(src, d) || (!!W.holiday(prev) && patternOn(src, prev));
     }
 
     // A repeating item's day, as it would be: shown, not saved
@@ -430,6 +444,11 @@
         var items = load();
         var t = today();
         dayTitle.textContent = (day === t ? "Today, " : day === addDays(t, 1) ? "Tomorrow, " : day === addDays(t, -1) ? "Yesterday, " : "") + pretty(day, true);
+        var hol = window.WorkDays && WorkDays.holiday(day);
+        var makeUp = !hol && window.WorkDays && WorkDays.makeUpSaturday(day);
+        dayNote.hidden = !hol && !makeUp;
+        dayNote.textContent = hol ? hol + ": no work" : makeUp ? "Make-up work day (holiday week)" : "";
+        dayNote.classList.toggle("is-holiday", !!hol);
         renderWeek(items);
         groupsEl.textContent = "";
         var opts = { items: items };

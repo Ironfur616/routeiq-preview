@@ -773,14 +773,23 @@
                     <input type="text" id="observer-name" name="observer-name" autocomplete="off">
                 </div>
 
-                <div class="field">
-                    <label for="observer-date">Observer Date</label>
-                    <input type="date" id="observer-date" name="observer-date" data-mirror="obs-date" readonly>
+                <!-- When the observer signed: now, shown on one line; Edit opens the boxes (the PDF reads them) -->
+                <div class="sig-when" data-sig-when="observer">
+                    <span class="sig-when-label">Observer Date &amp; Time</span>
+                    <div class="sig-when-row">
+                        <span class="sig-when-text" aria-live="polite"></span>
+                        <button type="button" class="mt-btn sig-when-edit" aria-expanded="false">Edit</button>
+                    </div>
                 </div>
 
-                <div class="field">
+                <div class="field sig-when-box" data-sig-when-box="observer" hidden>
+                    <label for="observer-date">Observer Date</label>
+                    <input type="date" id="observer-date" name="observer-date">
+                </div>
+
+                <div class="field sig-when-box" data-sig-when-box="observer" hidden>
                     <label for="observer-time">Observer Time</label>
-                    <input type="time" id="observer-time" name="observer-time" data-mirror="obs-time" readonly>
+                    <input type="time" id="observer-time" name="observer-time">
                 </div>
 
                 <div class="signature-field" data-signature data-signer-title="Observer Signature" data-manager="observer-name">
@@ -795,14 +804,23 @@
                     <input type="text" id="employee-name-sig" name="employee-name-sig" data-mirror="emp-name" readonly>
                 </div>
 
-                <div class="field">
-                    <label for="employee-date">Employee Date</label>
-                    <input type="date" id="employee-date" name="employee-date" data-mirror="obs-date" readonly>
+                <!-- When the employee signed: now, shown on one line; Edit opens the boxes (the PDF reads them) -->
+                <div class="sig-when" data-sig-when="employee">
+                    <span class="sig-when-label">Employee Date &amp; Time</span>
+                    <div class="sig-when-row">
+                        <span class="sig-when-text" aria-live="polite"></span>
+                        <button type="button" class="mt-btn sig-when-edit" aria-expanded="false">Edit</button>
+                    </div>
                 </div>
 
-                <div class="field">
+                <div class="field sig-when-box" data-sig-when-box="employee" hidden>
+                    <label for="employee-date">Employee Date</label>
+                    <input type="date" id="employee-date" name="employee-date">
+                </div>
+
+                <div class="field sig-when-box" data-sig-when-box="employee" hidden>
                     <label for="employee-time">Employee Time</label>
-                    <input type="time" id="employee-time" name="employee-time" data-mirror="obs-time" readonly>
+                    <input type="time" id="employee-time" name="employee-time">
                 </div>
 
                 <div class="signature-field" data-signature data-signer-title="Employee Signature">

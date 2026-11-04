@@ -96,6 +96,82 @@
     role.addEventListener("change", sync);
     sync();
 
+    /* ---------- When each signer signed ----------
+       The date and time fill in with now when the form opens (a draft put back keeps its own) and
+       again when that person signs, unless they were changed by hand. One line shows them; Edit
+       opens the Month / Day / Year and time boxes. */
+    function pad2(n) { return (n < 10 ? "0" : "") + n; }
+
+    function nowParts() {
+        var d = new Date();
+        return { date: d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()), time: pad2(d.getHours()) + ":" + pad2(d.getMinutes()) };
+    }
+
+    function showWhen(date, time) {
+        var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date || "");
+        var t = /^(\d{2}):(\d{2})/.exec(time || "");
+        var parts = [];
+        if (m) parts.push(new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" }));
+        if (t) {
+            var h = +t[1];
+            parts.push((h % 12 || 12) + ":" + t[2] + " " + (h < 12 ? "AM" : "PM"));
+        }
+        return parts.join(" · ") || "Not set";
+    }
+
+    Array.prototype.forEach.call(document.querySelectorAll("[data-sig-when]"), function (line) {
+        var who = line.getAttribute("data-sig-when");
+        var date = document.getElementById(who + "-date");
+        var time = document.getElementById(who + "-time");
+        var boxes = document.querySelectorAll('[data-sig-when-box="' + who + '"]');
+        var textEl = line.querySelector(".sig-when-text");
+        var edit = line.querySelector(".sig-when-edit");
+        var byHand = false, filling = false;
+
+        function refresh() { textEl.textContent = showWhen(date.value, time.value); }
+
+        function fillNow() {
+            var n = nowParts();
+            filling = true;
+            date.value = n.date;
+            time.value = n.time;
+            [date, time].forEach(function (input) { input.dispatchEvent(new Event("change", { bubbles: true })); });
+            filling = false;
+            refresh();
+        }
+
+        // Changed in the open boxes: kept as entered, not restamped at signing
+        [date, time].forEach(function (input) {
+            ["input", "change"].forEach(function (type) {
+                input.addEventListener(type, function () {
+                    if (!filling && edit.getAttribute("aria-expanded") === "true") byHand = true;
+                    refresh();
+                });
+            });
+        });
+
+        edit.addEventListener("click", function () {
+            var open = edit.getAttribute("aria-expanded") !== "true";
+            edit.setAttribute("aria-expanded", String(open));
+            edit.textContent = open ? "Done" : "Edit";
+            Array.prototype.forEach.call(boxes, function (b) { b.hidden = !open; });
+        });
+
+        // Signing stamps the time it was signed
+        var next = boxes[boxes.length - 1].nextElementSibling;
+        while (next && !next.hasAttribute("data-signature")) next = next.nextElementSibling;
+        if (next) {
+            next.addEventListener("pointerup", function () { if (!byHand) fillNow(); });
+            var clear = next.querySelector(".signature-clear");
+            if (clear) clear.addEventListener("click", function () { byHand = false; });
+        }
+
+        // A new form (and one cleared after its PDF) starts at now
+        if (form) form.addEventListener("reset", function () { setTimeout(function () { byHand = false; fillNow(); }, 0); });
+        if (!date.value && !time.value) fillNow();
+        else refresh();
+    });
+
     // Each PDF made goes in the observation log (for the Trainee Roster)
     document.addEventListener("pdf-saved", function (e) {
         var val = function (id) { var el = document.getElementById(id); return el ? el.value.trim() : ""; };

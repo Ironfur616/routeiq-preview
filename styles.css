@@ -1802,6 +1802,35 @@ body.shell {
     text-align: center;
 }
 
+/* Observation signatures: when each person signed, on one line with Edit (observation.js) */
+.sig-when {
+    margin-top: 1rem;
+}
+
+.sig-when-label {
+    display: block;
+    color: var(--heading);
+    font-weight: 600;
+}
+
+.sig-when-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    margin-top: 0.25rem;
+}
+
+.sig-when-text {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.sig-when-row .sig-when-edit {
+    flex: 0 0 auto;
+    min-width: 5rem;
+}
+
 /* Under the day: a holiday (no work) or a holiday week's make-up Saturday */
 .ag-day-note {
     margin: 0.25rem 0 0;

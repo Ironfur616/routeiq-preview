@@ -49,7 +49,7 @@
         { id: "tr-summary", side: "training", label: "Trainees: summary", build: buildTraineeSummary },
         { id: "tr-ontime", side: "training", label: "Trainee observations: on time", build: buildTraineeOnTime },
         { id: "tr-trend", side: "training", label: "Observations over time", build: buildObservationTrend },
-        { id: "tr-trainers", side: "training", label: "Trainees by trainer", build: buildTrainers },
+        { id: "tr-trainers", side: "training", label: "Trainees by mentor", build: buildTrainers },
         { id: "tr-milestones", side: "training", label: "Training milestones", build: buildMilestones },
         // Commercial (Commercial Accounts)
         { id: "ac-summary", side: "commercial", label: "Commercial accounts: summary", build: buildAccountsSummary },
@@ -701,9 +701,9 @@
     }
 
     function buildTrainers() {
-        var c = card("Trainees by trainer", "Trainees in training now");
+        var c = card("Trainees by mentor", "Trainees in training now");
         var active = readList(KEYS.trainees).filter(activeTrainee);
-        var top = topCounts(active.map(function (t) { return t.trainer || "No trainer entered"; }), 8);
+        var top = topCounts(active.map(function (t) { return t.trainer || "No mentor entered"; }), 8);
         if (!top.length) return empty(c, "No one in training.");
         c.appendChild(barList(top));
         return c;

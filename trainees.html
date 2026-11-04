@@ -93,11 +93,21 @@
                 <h3 class="tr-section-title tr-form-section field-wide">Training</h3>
 
                 <div class="field">
+                    <label for="tr-start">Start Date</label>
+                    <input type="date" id="tr-start" name="start" required>
+                </div>
+
+                <div class="field">
                     <label for="tr-lob">L.O.B. (Line of Business)</label>
                     <select id="tr-lob" name="lob">
                         <option value="residential" selected>Residential</option>
                         <option value="commercial">Commercial</option>
                     </select>
+                </div>
+
+                <div class="field field-wide">
+                    <label for="tr-trainer">Mentor</label>
+                    <input type="text" id="tr-trainer" name="trainer" autocomplete="off">
                 </div>
 
                 <div class="field">
@@ -117,16 +127,6 @@
                         <option value="auto">Auto</option>
                         <option value="unrestricted">Unrestricted</option>
                     </select>
-                </div>
-
-                <div class="field">
-                    <label for="tr-start">Start Date</label>
-                    <input type="date" id="tr-start" name="start" required>
-                </div>
-
-                <div class="field">
-                    <label for="tr-trainer">Trainer</label>
-                    <input type="text" id="tr-trainer" name="trainer" autocomplete="off">
                 </div>
 
                 <div class="field" id="tr-status-field" hidden>
@@ -165,7 +165,7 @@
                     </div>
                     <div class="field">
                         <label for="tr-search">Search</label>
-                        <input type="search" id="tr-search" placeholder="Name or trainer" autocomplete="off">
+                        <input type="search" id="tr-search" placeholder="Name or mentor" autocomplete="off">
                     </div>
                 </div>
 

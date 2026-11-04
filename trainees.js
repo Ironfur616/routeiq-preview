@@ -296,7 +296,7 @@
         head.type = "button";
         head.setAttribute("aria-expanded", String(open));
         head.appendChild(el("span", "tr-name", t.name));
-        head.appendChild(el("span", "tr-sub", [ROLES[t.role] || t.role, ROLE_LOB[t.role] ? "" : LOBS[t.lob] || t.lob, t.transmission === "auto" ? "Auto only" : "", t.trainer ? "Trainer: " + t.trainer : ""].filter(Boolean).join(" · ")));
+        head.appendChild(el("span", "tr-sub", [ROLES[t.role] || t.role, ROLE_LOB[t.role] ? "" : LOBS[t.lob] || t.lob, t.transmission === "auto" ? "Auto only" : "", t.trainer ? "Mentor: " + t.trainer : ""].filter(Boolean).join(" · ")));
         var meta = el("span", "tr-meta");
         if (isActive) {
             var day = dayOf(t), last = PERIODS[PERIODS.length - 1];
@@ -716,7 +716,7 @@
         cell("L.O.B.", LOBS[t.lob] || t.lob, 2);
         y += 24;
         cell("Start Date", usDate(t.start), 0);
-        cell("Trainer", t.trainer, 1);
+        cell("Mentor", t.trainer, 1);
         cell("Sign-Off Date", usDate(today()), 2);
         y += 24;
         cell("Transmission Restriction", TRANSMISSIONS[t.transmission], 0);
@@ -797,7 +797,7 @@
             y += boxH + 22;
         }
         signLine("Manager Signature", mine && mine.name, mine && mine.sig ? usDate(today()) : "", mine && mine.sig);
-        signLine("Trainer Signature", t.trainer, "", null);
+        signLine("Mentor Signature", t.trainer, "", null);
         signLine("Trainee Signature", t.name, "", null);
         para("Signatures confirm the training above was completed.", 7.5, "italic", GRAY);
 

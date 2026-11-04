@@ -164,6 +164,11 @@ sheet. Still on the list (source in brackets):
       (generate-pdf.js, rca.js, route-streets.js, map-live.js prints), the logo on PDFs
       (assets/icons/ew-logo-192.png), and "Earthwise Uniform" items on the observation forms. Outside
       PDFs the app shows only the Route IQ logo since 2026-10-27 (home screen, PIN / sign-in screen).
+- [ ] **Driver Road Test form** (Training → Driver Road Test). A placeholder page (cone, "under development") since
+      2026-11-03; the user is brainstorming what goes on the form.
+- [ ] **Onboarding section** (asked 2026-11-03, not built): a day-one checklist per trainee (paperwork, Paycor,
+      direct deposit, benefits with an enrollment deadline on the Agenda, safety, day-one basics), editable list,
+      on the trainee card and its own page, feeding the Onboarding agenda item; Onboarding PDF. Proposed, waiting on the user.
 - [ ] **Crew Out form** (Field Notes → Crew Out; under Performance until 2026-11-01). A placeholder page (cone, "under development") since
       2026-11-01; the user is working out what goes on the form and how it's laid out.
 - [ ] **Shared data across tablets (Firestore).** On hold while only one tablet runs the app.

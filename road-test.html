@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" data-no-draft>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="theme.js"></script>
+    <script>
+        (function () {
+            try {
+                if (sessionStorage.getItem("fleetMgrUnlocked") !== "yes") {
+                    document.documentElement.classList.add("pin-locked");
+                }
+            } catch (e) {
+                document.documentElement.classList.add("pin-locked");
+            }
+        })();
+    </script>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+    <meta name="theme-color" content="#046635">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Route IQ">
+    <title>Driver Road Test · Route IQ</title>
+</head>
+
+<body>
+    <!-- Placeholder (2026-11-03): the Driver Road Test form is still being worked out -->
+    <section class="emp-info-section">
+        <div class="under-construction" role="status">
+            <svg class="under-construction-cone" viewBox="0 0 24 24" width="96" height="96" aria-hidden="true" focusable="false">
+                <path d="M10.1 2.5h3.8l5 15.5H5.1z" fill="#EA580C"/>
+                <path d="M8.5 8h7l1 3h-9zM6.9 13h10.2l1 3H5.9z" fill="#FFFFFF"/>
+                <rect x="2.5" y="18" width="19" height="3.5" rx="1.2" fill="#EA580C"/>
+            </svg>
+            <h2>Driver Road Test</h2>
+            <p>This form is under development. It will be ready in a future update.</p>
+        </div>
+    </section>
+
+    <script src="pin-lock.js" defer></script>
+    <script src="sw-register.js" defer></script>
+</body>
+</html>

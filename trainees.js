@@ -310,9 +310,15 @@
         return readList(KEY);
     }
 
-    // Trainee Observation has a driver form and a helper form; every role is one or the other
+    // The same role on Trainee Observation (an older plain driver role picks by line of business there)
     function observationRole(role) {
-        return role === "res-helper" || role === "helper-trainee" ? "helper-trainee" : "driver-trainee";
+        return {
+            "res-rear-driver": "rear-driver-trainee",
+            "res-helper": "helper-trainee",
+            "com-fel-driver": "fel-driver-trainee",
+            "com-roll-off-driver": "ro-driver-trainee",
+            "helper-trainee": "helper-trainee"
+        }[role] || "driver-trainee";
     }
 
     // The older two roles become the specific ones where the line of business says which

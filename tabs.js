@@ -406,7 +406,7 @@
         "resi-helper.html": { lob: "residential", role: "helper" },
         "resi-trainee.html": { lob: "residential", role: "trainee" },
         "com-driver.html": { lob: "commercial", role: "driver" },
-        "com-trainee.html": { lob: "commercial", role: "driver-trainee" }
+        "com-trainee.html": { lob: "commercial", role: "fel-driver-trainee" }
     };
     var HELPER_SECTIONS = /^(general|collection|backing|ppe|post-collection)-\d+\|/;
 

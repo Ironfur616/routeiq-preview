@@ -25,24 +25,53 @@
     var traineeMode = params.get("trainee") === "1";
     var LOG_KEY = "fleetMgrObservationLog";
 
-    if (traineeMode && !/-trainee$/.test(role.value)) role.value = role.value.indexOf("helper") === 0 ? "helper-trainee" : "driver-trainee";
+    var equipment = document.getElementById("equipment-type");
+
+    // The trainee roles (the Trainee Roster's): each one's line of business, and a commercial one's equipment
+    var TRAINEE_ROLES = {
+        "rear-driver-trainee": { lob: "residential" },
+        "helper-trainee": { lob: "residential" },
+        "fel-driver-trainee": { lob: "commercial", equipment: "front-load" },
+        "ro-driver-trainee": { lob: "commercial", equipment: "roll-off" }
+    };
+
+    // The trainee role that fits: a draft saved before 2026-11-03 had plain "driver-trainee"
+    function traineeRole(value) {
+        if (TRAINEE_ROLES[value]) return value;
+        if (value.indexOf("helper") === 0 && lob.value !== "commercial") return "helper-trainee";
+        if (lob.value === "commercial") return equipment.value === "roll-off" ? "ro-driver-trainee" : "fel-driver-trainee";
+        return "rear-driver-trainee";
+    }
+
+    if (traineeMode) role.value = traineeRole(role.value);
 
     function text(select) {
         var opt = select.options[select.selectedIndex];
         return opt ? opt.textContent.trim() : "";
     }
 
-    function sync() {
+    function sync(e) {
+        // Trainee Observation: a role sets its line of business (and equipment); a line of business
+        // moves the role to one of its own
+        if (traineeMode) {
+            if (e && e.target === role && TRAINEE_ROLES[role.value]) lob.value = TRAINEE_ROLES[role.value].lob;
+            if (!TRAINEE_ROLES[role.value] || TRAINEE_ROLES[role.value].lob !== lob.value) {
+                role.value = Object.keys(TRAINEE_ROLES).filter(function (r) { return TRAINEE_ROLES[r].lob === lob.value; })[0];
+            }
+            var eq = TRAINEE_ROLES[role.value].equipment;
+            if (eq && equipment.value !== eq) equipment.value = eq;
+        }
         var commercial = lob.value === "commercial";
         // No helpers on Commercial: a helper role becomes the driver one
         Array.prototype.forEach.call(role.options, function (o) {
             var helper = o.value.indexOf("helper") === 0;
             // Trainee Observation offers the trainee roles; Observation the others
             var wrongKind = traineeMode !== /-trainee$/.test(o.value) && o.value !== role.value;
-            o.hidden = o.disabled = (commercial && helper) || wrongKind;
+            var wrongLob = traineeMode && TRAINEE_ROLES[o.value] && TRAINEE_ROLES[o.value].lob !== lob.value;
+            o.hidden = o.disabled = (commercial && helper) || wrongKind || !!wrongLob;
         });
         if (commercial && role.value.indexOf("helper") === 0) {
-            role.value = role.value === "helper-trainee" ? "driver-trainee" : "driver";
+            role.value = role.value === "helper-trainee" ? "fel-driver-trainee" : "driver";
             role.dispatchEvent(new Event("change", { bubbles: true }));
         }
         var who = role.value.indexOf("helper") === 0 ? "helper" : "driver";
@@ -57,7 +86,8 @@
         });
         period.required = trainee;
 
-        var title = text(lob) + " " + text(role) + " Observation";
+        // A trainee role names its line of business already: "Commercial FEL Driver Trainee Observation"
+        var title = trainee ? text(role) + " Trainee Observation" : text(lob) + " " + text(role) + " Observation";
         form.setAttribute("data-title", title);
         document.title = title + " · Route IQ";
     }

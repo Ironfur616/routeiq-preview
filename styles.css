@@ -544,6 +544,19 @@ body.nav-open {
     font-weight: 700;
 }
 
+/* On a two-column fieldset an iPad (iPadOS 17) lays the legend out in one column, which wrapped
+   "EMPLOYEE INFORMATION" onto two lines: it spans both, and on a tablet keeps to one line */
+.emp-info .emp-fields > legend {
+    grid-column: 1 / -1;
+    max-width: 100%;
+}
+
+@media (min-width: 600px) {
+    .emp-info .emp-fields > legend {
+        white-space: nowrap;
+    }
+}
+
 .emp-info .field + .field {
     margin-top: 1rem;
 }

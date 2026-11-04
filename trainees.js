@@ -23,7 +23,23 @@
         { value: "signed", label: "Signed off" },
         { value: "released", label: "Released" }
     ];
-    var ROLES = { "driver-trainee": "Driver Trainee", "helper-trainee": "Helper Trainee" };
+    var ROLES = {
+        "res-rear-driver": "Residential Rear Load Driver",
+        "res-helper": "Residential Helper",
+        "com-fel-driver": "Commercial FEL Driver",
+        "com-roll-off-driver": "Commercial Roll-Off Driver",
+        // Before 2026-11-03 (a commercial driver trainee stays this until edited)
+        "driver-trainee": "Driver Trainee",
+        "helper-trainee": "Helper Trainee"
+    };
+    // Each role's line of business, so picking one sets the other
+    var ROLE_LOB = {
+        "res-rear-driver": "residential",
+        "res-helper": "residential",
+        "com-fel-driver": "commercial",
+        "com-roll-off-driver": "commercial"
+    };
+    var TRANSMISSIONS = { auto: "Auto", unrestricted: "Unrestricted" };
     var LOBS = { residential: "Residential", commercial: "Commercial" };
     var MILESTONES = [
         ["pretrip", "Pre-trip / post-trip inspection"],
@@ -50,6 +66,7 @@
         start: document.getElementById("tr-start"),
         trainer: document.getElementById("tr-trainer"),
         status: document.getElementById("tr-status"),
+        trans: document.getElementById("tr-trans"),
         notes: document.getElementById("tr-notes"),
         phone: document.getElementById("tr-phone"),
         email: document.getElementById("tr-email"),
@@ -59,6 +76,16 @@
         ecAddress: document.getElementById("tr-ec-address"),
         ecEmail: document.getElementById("tr-ec-email")
     };
+
+    // A role sets its line of business; a line of business that doesn't fit the role moves the
+    // role to that line's first one
+    f.role.addEventListener("change", function () {
+        if (ROLE_LOB[f.role.value]) f.lob.value = ROLE_LOB[f.role.value];
+    });
+    f.lob.addEventListener("change", function () {
+        if (ROLE_LOB[f.role.value] === f.lob.value) return;
+        f.role.value = Object.keys(ROLE_LOB).filter(function (r) { return ROLE_LOB[r] === f.lob.value; })[0];
+    });
 
     /* ---------- Phone numbers: 555-555-5555 as they're typed ---------- */
 
@@ -117,6 +144,22 @@
     function load() {
         return readList(KEY);
     }
+
+    // Trainee Observation has a driver form and a helper form; every role is one or the other
+    function observationRole(role) {
+        return role === "res-helper" || role === "helper-trainee" ? "helper-trainee" : "driver-trainee";
+    }
+
+    // The older two roles become the specific ones where the line of business says which
+    // (a residential driver is rear load; a helper is residential). Commercial drivers wait for an edit.
+    (function migrateRoles() {
+        var list = load(), changed = false;
+        list.forEach(function (t) {
+            if (t.role === "helper-trainee") { t.role = "res-helper"; t.lob = "residential"; changed = true; }
+            else if (t.role === "driver-trainee" && t.lob !== "commercial") { t.role = "res-rear-driver"; changed = true; }
+        });
+        if (changed) save(list);
+    })();
 
     function save(list) {
         try {
@@ -253,7 +296,7 @@
         head.type = "button";
         head.setAttribute("aria-expanded", String(open));
         head.appendChild(el("span", "tr-name", t.name));
-        head.appendChild(el("span", "tr-sub", [ROLES[t.role] || t.role, LOBS[t.lob] || t.lob, t.trainer ? "Trainer: " + t.trainer : ""].filter(Boolean).join(" · ")));
+        head.appendChild(el("span", "tr-sub", [ROLES[t.role] || t.role, ROLE_LOB[t.role] ? "" : LOBS[t.lob] || t.lob, t.transmission === "auto" ? "Auto only" : "", t.trainer ? "Trainer: " + t.trainer : ""].filter(Boolean).join(" · ")));
         var meta = el("span", "tr-meta");
         if (isActive) {
             var day = dayOf(t), last = PERIODS[PERIODS.length - 1];
@@ -290,7 +333,8 @@
         var tools = el("div", "mt-entry-tools-row");
         tools.appendChild(TrackerDialog.entryTools(t.name, function () { openForm(t); }, function () { remove(t); }));
         body.appendChild(tools);
-        body.appendChild(el("p", "mt-entry-meta", "Started " + pretty(t.start) + " · " + labelOf(STATUSES, t.status)));
+        body.appendChild(el("p", "mt-entry-meta", ["Started " + pretty(t.start), labelOf(STATUSES, t.status),
+            t.transmission ? "Transmission: " + TRANSMISSIONS[t.transmission] : ""].filter(Boolean).join(" · ")));
         if (t.notes) body.appendChild(el("p", "mt-entry-notes", t.notes));
 
         var reach = contactLine(t.phone, t.email);
@@ -450,7 +494,10 @@
         titleEl.textContent = t ? "Edit Trainee" : "Add Trainee";
         f.name.value = t ? t.name : "";
         f.lob.value = t ? t.lob : "residential";
-        f.role.value = t ? t.role : "driver-trainee";
+        f.role.value = t && ROLE_LOB[t.role] ? t.role : "";
+        // An older "Driver Trainee" opens on its line's first role, to be checked before saving
+        if (!f.role.value) f.lob.dispatchEvent(new Event("change"));
+        f.trans.value = t ? t.transmission || "" : "";
         f.start.value = t ? t.start : today();
         f.trainer.value = t ? t.trainer || "" : "";
         f.status.value = t ? t.status : "training";
@@ -500,6 +547,7 @@
         t.name = name;
         t.lob = f.lob.value;
         t.role = f.role.value;
+        t.transmission = f.trans.value;
         t.start = f.start.value;
         t.trainer = f.trainer.value.trim();
         t.notes = f.notes.value.trim();
@@ -540,7 +588,7 @@
     /* ---------- Observe: Trainee Observation, filled in ---------- */
 
     function observe(t, o) {
-        var prefill = { "obs-lob": t.lob, "obs-role": t.role, "training-period": o.label, "emp-name": t.name };
+        var prefill = { "obs-lob": t.lob, "obs-role": observationRole(t.role), "training-period": o.label, "emp-name": t.name };
         var tabs = null;
         try { tabs = window.top.RouteIQTabs; } catch (e) { /* not inside the app */ }
         if (tabs && tabs.openNew) tabs.openNew("observation.html?trainee=1", prefill);
@@ -646,7 +694,7 @@
         y += 8;
 
         /* ---- Panel ---- */
-        var panelTop = y, panelH = 64;
+        var panelTop = y, panelH = 88;
         color("setFillColor", TINT);
         doc.roundedRect(M, y, CONTENT_W, panelH, 3, 3, "F");
         font("bold", 6.5, NAVY);
@@ -670,6 +718,10 @@
         cell("Start Date", usDate(t.start), 0);
         cell("Trainer", t.trainer, 1);
         cell("Sign-Off Date", usDate(today()), 2);
+        y += 24;
+        cell("Transmission Restriction", TRANSMISSIONS[t.transmission], 0);
+        cell("Phone", t.phone, 1);
+        cell("Email", t.email, 2);
         y = panelTop + panelH + 4;
 
         /* ---- Observations ---- */

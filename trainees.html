@@ -54,7 +54,7 @@
 
                 <div class="field">
                     <label for="tr-phone">Phone Number</label>
-                    <input type="tel" id="tr-phone" name="phone" inputmode="numeric" placeholder="555-555-5555" autocomplete="off" data-phone>
+                    <input type="tel" id="tr-phone" name="phone" inputmode="numeric" autocomplete="off" data-phone>
                 </div>
 
                 <div class="field">
@@ -72,12 +72,12 @@
 
                 <div class="field">
                     <label for="tr-ec-relation">Relationship</label>
-                    <input type="text" id="tr-ec-relation" name="ec-relation" autocomplete="off" placeholder="Spouse, parent, friend…">
+                    <input type="text" id="tr-ec-relation" name="ec-relation" autocomplete="off">
                 </div>
 
                 <div class="field">
                     <label for="tr-ec-phone">Phone Number</label>
-                    <input type="tel" id="tr-ec-phone" name="ec-phone" inputmode="numeric" placeholder="555-555-5555" autocomplete="off" data-phone>
+                    <input type="tel" id="tr-ec-phone" name="ec-phone" inputmode="numeric" autocomplete="off" data-phone>
                 </div>
 
                 <div class="field">
@@ -103,8 +103,19 @@
                 <div class="field">
                     <label for="tr-role">Role</label>
                     <select id="tr-role" name="role">
-                        <option value="driver-trainee" selected>Driver Trainee</option>
-                        <option value="helper-trainee">Helper Trainee</option>
+                        <option value="res-rear-driver" selected>Residential Rear Load Driver</option>
+                        <option value="res-helper">Residential Helper</option>
+                        <option value="com-fel-driver">Commercial FEL Driver</option>
+                        <option value="com-roll-off-driver">Commercial Roll-Off Driver</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="tr-trans">Transmission Restriction</label>
+                    <select id="tr-trans" name="transmission">
+                        <option value="">Select…</option>
+                        <option value="auto">Auto</option>
+                        <option value="unrestricted">Unrestricted</option>
                     </select>
                 </div>
 

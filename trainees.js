@@ -627,12 +627,12 @@
     }
 
 
-    /* ---------- Agenda items linked to this trainee (agenda.js), newest day first ---------- */
+    /* ---------- Agenda items linked to this trainee (agenda.js), soonest day first ---------- */
 
     function agendaSection(type, id) {
         var items = readList("fleetMgrAgenda").filter(function (it) {
             return (it.links || []).some(function (l) { return l.type === type && l.id === id; });
-        }).sort(function (a, b) { return (b.date || "").localeCompare(a.date || ""); });
+        }).sort(function (a, b) { return (a.date || "").localeCompare(b.date || ""); });
         var box = el("div", "ag-linked");
         box.appendChild(el("h3", "tr-section-title", "Agenda"));
         if (!items.length) {

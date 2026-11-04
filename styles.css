@@ -110,6 +110,13 @@ body {
     overscroll-behavior-y: none;
 }
 
+/* The size is the app's own (Settings → Display Size): no browser making text bigger on its own,
+   as an iPad does when turned sideways */
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
 body {
     margin: 0;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;

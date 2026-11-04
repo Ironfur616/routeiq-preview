@@ -54,6 +54,10 @@
                 '<p class="settings-now" aria-live="polite"></p>' +
             "</fieldset>" +
             '<fieldset class="settings-group">' +
+                "<legend>Display Size</legend>" +
+                '<div class="settings-options settings-sizes"></div>' +
+            "</fieldset>" +
+            '<fieldset class="settings-group">' +
                 "<legend>Menu Side</legend>" +
                 '<div class="settings-options settings-sides"></div>' +
             "</fieldset>" +
@@ -108,6 +112,42 @@
         label.appendChild(input);
         label.appendChild(text);
         optionsEl.appendChild(label);
+    });
+
+    /* ---------- Display Size ---------- */
+
+    var SIZE_OPTIONS = [
+        { value: "auto", title: "Automatic", hint: "Small on an iPad, Normal on other tablets." },
+        { value: "smaller", title: "Smaller", hint: "Fits the most on the screen." },
+        { value: "small", title: "Small", hint: "A little smaller than Normal." },
+        { value: "normal", title: "Normal", hint: "The standard size." },
+        { value: "large", title: "Large", hint: "Bigger text and buttons." }
+    ];
+    var sizesEl = dialog.querySelector(".settings-sizes");
+    SIZE_OPTIONS.forEach(function (o) {
+        var label = document.createElement("label");
+        label.className = "settings-option";
+        var input = document.createElement("input");
+        input.type = "radio";
+        input.name = "display-size";
+        input.value = o.value;
+        // Picking one resizes the app straight away
+        input.addEventListener("change", function () {
+            if (input.checked) RouteIQTheme.setSize(o.value);
+        });
+        var text = document.createElement("span");
+        text.className = "settings-option-text";
+        var title = document.createElement("span");
+        title.className = "settings-option-title";
+        title.textContent = o.title;
+        var hint = document.createElement("span");
+        hint.className = "settings-option-hint";
+        hint.textContent = o.hint;
+        text.appendChild(title);
+        text.appendChild(hint);
+        label.appendChild(input);
+        label.appendChild(text);
+        sizesEl.appendChild(label);
     });
 
     /* ---------- Menu Side ---------- */
@@ -289,6 +329,8 @@
         if (nav && nav.classList.contains("is-open") && navClose) navClose.click();
         var pref = RouteIQTheme.preference();
         Array.prototype.forEach.call(optionsEl.querySelectorAll("input"), function (i) { i.checked = i.value === pref; });
+        var size = RouteIQTheme.sizePreference ? RouteIQTheme.sizePreference() : "auto";
+        Array.prototype.forEach.call(sizesEl.querySelectorAll("input"), function (i) { i.checked = i.value === size; });
         var side = window.RouteIQSides && window.RouteIQSides.get ? window.RouteIQSides.get() : "ops";
         Array.prototype.forEach.call(sidesEl.querySelectorAll("input"), function (i) { i.checked = i.value === side; });
         describe();

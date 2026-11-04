@@ -495,7 +495,7 @@
         var tools = el("div", "mt-entry-tools-row tr-top-tools");
         tools.appendChild(TrackerDialog.entryTools(t.name, function () { openForm(t); }, function () { remove(t); }));
         c.appendChild(tools);
-        var body = el("div", "tr-body");
+        var body = el("div", "tr-body tr-detail");
         body.appendChild(el("p", "mt-entry-meta", ["Started " + pretty(t.start), labelOf(STATUSES, t.status),
             t.transmission ? "Transmission: " + TRANSMISSIONS[t.transmission] : ""].filter(Boolean).join(" · ")));
         if (t.notes) body.appendChild(el("p", "mt-entry-notes", t.notes));
@@ -505,11 +505,13 @@
 
         var ec = t.emergency || {};
         if (ec.name || ec.phone || ec.email || ec.address) {
-            body.appendChild(el("h3", "tr-section-title tr-ec-title", "Emergency Contact"));
-            body.appendChild(el("p", "tr-ec-who", [ec.name, ec.relation ? "(" + ec.relation + ")" : ""].filter(Boolean).join(" ")));
+            var ecBox = el("div", "tr-ec");
+            ecBox.appendChild(el("h3", "tr-section-title tr-ec-title", "Emergency Contact"));
+            ecBox.appendChild(el("p", "tr-ec-who", [ec.name, ec.relation ? "(" + ec.relation + ")" : ""].filter(Boolean).join(" ")));
             var ecReach = contactLine(ec.phone, ec.email);
-            if (ecReach) body.appendChild(ecReach);
-            if (ec.address) body.appendChild(el("p", "mt-entry-meta", ec.address));
+            if (ecReach) ecBox.appendChild(ecReach);
+            if (ec.address) ecBox.appendChild(el("p", "mt-entry-meta", ec.address));
+            body.appendChild(ecBox);
         }
 
         body.appendChild(el("h3", "tr-section-title", "Observations"));

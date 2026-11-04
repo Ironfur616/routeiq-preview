@@ -1500,6 +1500,47 @@ body.shell {
     border-top: 1px solid rgba(var(--navy-rgb), 0.2);
 }
 
+/* An open trainee card: green headings over plain text, everything under a heading set in a
+   little, and the emergency contact between two lines */
+.tr-detail {
+    color: var(--ink);
+}
+
+.tr-detail .tr-section-title {
+    color: var(--green-ink);
+}
+
+.tr-detail > :not(.tr-section-title):not(.tr-actions):not(.tr-ec):not(.ag-linked),
+.tr-detail .tr-ec > :not(.tr-section-title),
+.tr-detail .ag-linked > :not(.tr-section-title) {
+    margin-left: 0.75rem;
+}
+
+.tr-detail .mt-entry-meta,
+.tr-detail .mt-entry-contacted label,
+.tr-detail .tr-obs-period,
+.tr-detail .tr-size,
+.tr-detail .tr-ec-who {
+    color: var(--ink);
+}
+
+.tr-detail .tr-obs-when {
+    flex-basis: 6rem;
+}
+
+.tr-detail .ag-linked-item {
+    width: calc(100% - 0.75rem);
+}
+
+.tr-detail .tr-actions {
+    margin-left: 0;
+}
+
+.tr-ec {
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid rgba(var(--navy-rgb), 0.25);
+}
+
 /* Trainee card: a line between the trainee's own details and their emergency contact */
 .tr-ec-title {
     padding-top: 0.75rem;

@@ -598,6 +598,12 @@
         defensive: "Defensive Driving", fueling: "Fueling Procedure", tablet: "Tablet Training", uniforms: "PPE and Uniforms"
     };
 
+    // As the roster has it: n days from the start, a Saturday back to Friday, a Sunday on to Monday
+    function obsDue(start, n) {
+        var v = addDays(start, n), wd = parseDate(v).getDay();
+        return wd === 6 ? addDays(v, -1) : wd === 0 ? addDays(v, 1) : v;
+    }
+
     function activeTrainee(t) {
         return t.status === "training" || t.status === "extended";
     }
@@ -617,7 +623,7 @@
             var labels = [label].concat(PERIOD_ALIASES[label] || []);
             var made = log.filter(function (o) { return labels.indexOf(o.period) !== -1 && sameName(o.name, t.name); })
                 .sort(function (a, b) { return b.created - a.created; })[0] || null;
-            return { label: label, due: t.start ? addDays(t.start, n) : "", made: made };
+            return { label: label, due: t.start ? obsDue(t.start, n) : "", made: made };
         });
     }
 

@@ -126,7 +126,7 @@
     }
 
     function agendaDate(kind, period, start) {
-        return kind === "onboarding" ? start : addDays(start, parseInt(period, 10));
+        return kind === "onboarding" ? start : obsDue(start, parseInt(period, 10));
     }
 
     function createAgendaItems(t) {
@@ -143,7 +143,7 @@
             notes: "", outcome: "", links: link.slice(), auto: { trainee: t.id, kind: "onboarding" }, created: now, updated: now
         });
         PERIODS.forEach(function (p) {
-            var label = p + " Day", d = addDays(t.start, p);
+            var label = p + " Day", d = obsDue(t.start, p);
             list.push({
                 id: id("g"), date: d, due: d, topic: agendaTopic("obs", label, t.name),
                 objectives: "", actions: [{ id: id("x"), text: "Observe " + t.name + " (" + label + ")", who: "", done: false, ref: "obs:" + label }],
@@ -193,6 +193,10 @@
         list.forEach(function (it) {
             var t = it.auto && byId[it.auto.trainee];
             if (!t) return;
+            if (it.auto.kind === "obs" && !(it.actions || []).every(function (a) { return a.done; })) {
+                var due = agendaDate("obs", it.auto.period, t.start);
+                if (due && (it.date !== due || it.due !== due)) { it.date = due; it.due = due; it.updated = Date.now(); changed = true; }
+            }
             var obs = null;
             (it.actions || []).forEach(function (a) {
                 if (!a.ref) return;
@@ -362,6 +366,14 @@
         return ymd(d);
     }
 
+    // When an observation is due: n days from the start, off the weekend (a Saturday moves back
+    // to Friday, a Sunday on to Monday)
+    function obsDue(start, n) {
+        var v = addDays(start, n), d = parse(v);
+        if (!d) return v;
+        return d.getDay() === 6 ? addDays(v, -1) : d.getDay() === 0 ? addDays(v, 1) : v;
+    }
+
     function pretty(v) {
         var d = parse(v);
         if (!d) return "";
@@ -400,7 +412,7 @@
                 .sort(function (a, b) { return b.created - a.created; })[0] || null;
             // No Date of Observation on the form: the day its PDF was made
             if (made && !made.date && made.created) made = Object.assign({}, made, { date: ymd(new Date(made.created)) });
-            return { n: n, label: label, due: addDays(t.start, n), made: made };
+            return { n: n, label: label, due: obsDue(t.start, n), made: made };
         });
     }
 

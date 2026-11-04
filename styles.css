@@ -1500,6 +1500,28 @@ body.shell {
     border-top: 1px solid rgba(var(--navy-rgb), 0.2);
 }
 
+/* Trainee card: a line between the trainee's own details and their emergency contact */
+.tr-ec-title {
+    padding-top: 0.75rem;
+    border-top: 1px solid rgba(var(--navy-rgb), 0.25);
+}
+
+/* An open trainee card: edit and delete in the top right corner, the name kept clear of them */
+.tr-card.has-top-tools {
+    position: relative;
+}
+
+.has-top-tools > .tr-head {
+    padding-right: 6.5rem;
+}
+
+.tr-card > .tr-top-tools {
+    position: absolute;
+    top: 0.25rem;
+    right: 0.5rem;
+    margin: 0;
+}
+
 .tr-ec-who {
     margin: 0;
     font-weight: 600;

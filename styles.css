@@ -1385,9 +1385,14 @@ body.shell {
     grid-template-columns: 2fr 1fr;
 }
 
-/* Trainee Roster: Filter sits under Search at every width */
+/* Trainee Roster: Filter sits under Search at every width, only as wide as its longest choice */
 .mt-filters.tr-filters-stacked {
     grid-template-columns: 1fr;
+}
+
+.emp-info .tr-filters-stacked .field select {
+    width: auto;
+    max-width: 100%;
 }
 
 .tr-list {

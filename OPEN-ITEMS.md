@@ -189,6 +189,12 @@ sheet. Still on the list (source in brackets):
       publishes to Drive must be added as a test user, or the app published.
 
 ## Done
+- 2026-11-03: Trainee Roster: observations are 5 / 15 / 30 / 60 / 90 Day (10 Day became 15 Day; a logged 10 Day counts
+  as the 15 Day); new milestones Defensive Driving, Fueling Procedure, Tablet Training, PPE and Uniforms (with shirt and
+  pants sizes), and PPE and safety rules renamed Safety rules; a new trainee gets Agenda items (Onboarding on the start
+  date, one per observation on its due date) that move with the start date and tick with the roster both ways; older
+  trainees get them from Add Agenda Reminders on their card. Also: phone, email, emergency contact, specific roles,
+  Transmission Restriction, Trainer renamed Mentor.
 - 2026-11-03: Suggestions under text boxes (addresses, routes, drivers, cities, units, Who) now come
   from Route IQ's own dropdown (suggest.js) on every page, in place of the browser's datalist, which an
   iPad only shows in the bar above the keyboard (and not at all with Predictive off).

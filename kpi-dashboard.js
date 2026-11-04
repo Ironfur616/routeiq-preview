@@ -590,10 +590,12 @@
 
     /* ---------- Training ---------- */
 
-    var PERIODS = [10, 30, 60, 90];
+    var PERIODS = [5, 15, 30, 60, 90];
+    var PERIOD_ALIASES = { "15 Day": ["10 Day"] };   // 10 Day became 15 Day, 2026-11-03
     var MILESTONE_NAMES = {
-        pretrip: "Pre-trip / post-trip inspection", backing: "Backing and spotting", ppe: "PPE and safety rules",
-        route: "Route knowledge", containers: "Cart / container handling", customer: "Customer service"
+        pretrip: "Pre-trip / post-trip inspection", backing: "Backing and spotting", ppe: "Safety rules",
+        route: "Route knowledge", containers: "Cart / container handling", customer: "Customer service",
+        defensive: "Defensive Driving", fueling: "Fueling Procedure", tablet: "Tablet Training", uniforms: "PPE and Uniforms"
     };
 
     function activeTrainee(t) {
@@ -608,11 +610,12 @@
         return o.date || (o.created ? dateString(new Date(o.created)) : "");
     }
 
-    // A trainee's 10 / 30 / 60 / 90 Day observations, as the roster counts them
+    // A trainee's 5 / 15 / 30 / 60 / 90 Day observations, as the roster counts them
     function traineeObs(t, log) {
         return PERIODS.map(function (n) {
             var label = n + " Day";
-            var made = log.filter(function (o) { return o.period === label && sameName(o.name, t.name); })
+            var labels = [label].concat(PERIOD_ALIASES[label] || []);
+            var made = log.filter(function (o) { return labels.indexOf(o.period) !== -1 && sameName(o.name, t.name); })
                 .sort(function (a, b) { return b.created - a.created; })[0] || null;
             return { label: label, due: t.start ? addDays(t.start, n) : "", made: made };
         });

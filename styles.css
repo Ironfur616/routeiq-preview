@@ -1567,6 +1567,40 @@ body.shell {
     opacity: 0.85;
 }
 
+/* Uniform sizes, under PPE and Uniforms: Shirt, Pants Waist, Pants Length */
+.tr-sizes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+    margin: 0 0 0.5rem 2.25rem;
+}
+
+.tr-size {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--heading);
+}
+
+.tr-size select,
+.tr-size input {
+    width: 6.5rem;
+    min-height: 44px;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid rgba(var(--navy-rgb), 0.35);
+    border-radius: 6px;
+    background-color: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 400;
+}
+
+.tr-add-reminders {
+    margin-top: 0.5rem;
+}
+
 .tr-actions {
     margin-top: 1rem;
 }

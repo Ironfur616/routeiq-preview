@@ -1,11 +1,11 @@
 /* Trainee Roster (trainees.html, Training → Trainee Roster, 2026-11-02): one card per trainee.
 
-   A trainee is their name, L.O.B., role (Driver / Helper Trainee), start date, trainer, status
+   A trainee is their name, L.O.B., role, start date, mentor (stored as trainer), status
    (In training, Extended, Signed off, Released), milestones ticked off with the date, and notes.
    Kept on this tablet in localStorage (fleetMgrTrainees), so it's in backups.
 
    Observations aren't typed in twice: each Observation PDF made is noted in fleetMgrObservationLog
-   (observation.js), and a trainee's 10 / 30 / 60 / 90 Day observation counts as done when the log
+   (observation.js), and a trainee's 5 / 15 / 30 / 60 / 90 Day observation counts as done when the log
    has one for that name and training period. Each is due that many days after the start date; the
    card shows the next one due (overdue in red, today in amber), with an Observe button that opens
    Trainee Observation filled in for it. Sign-Off makes a PDF of the whole record in the house
@@ -15,7 +15,11 @@
 
     var KEY = "fleetMgrTrainees";
     var LOG_KEY = "fleetMgrObservationLog";
-    var PERIODS = [10, 30, 60, 90];
+    var PERIODS = [5, 15, 30, 60, 90];
+    // Observations logged under a period that's since changed still count (10 Day became 15 Day, 2026-11-03)
+    var PERIOD_ALIASES = { "15 Day": ["10 Day"] };
+    var AGENDA_KEY = "fleetMgrAgenda";
+    var SHIRT_SIZES = ["S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"];
     var DAY_MS = 86400000;
     var STATUSES = [
         { value: "training", label: "In training" },
@@ -44,11 +48,17 @@
     var MILESTONES = [
         ["pretrip", "Pre-trip / post-trip inspection"],
         ["backing", "Backing and spotting"],
-        ["ppe", "PPE and safety rules"],
+        ["ppe", "Safety rules"],
         ["route", "Route knowledge"],
         ["containers", "Cart / container handling"],
-        ["customer", "Customer service"]
+        ["customer", "Customer service"],
+        ["defensive", "Defensive Driving"],
+        ["fueling", "Fueling Procedure"],
+        ["tablet", "Tablet Training"],
+        ["uniforms", "PPE and Uniforms"]
     ];
+    // Ticked off in the trainee's Onboarding agenda item as well as here
+    var ONBOARDING = ["uniforms", "tablet", "fueling", "defensive"];
 
     var listEl = document.getElementById("tr-list");
     var countEl = document.getElementById("tr-count");
@@ -86,6 +96,157 @@
         if (ROLE_LOB[f.role.value] === f.lob.value) return;
         f.role.value = Object.keys(ROLE_LOB).filter(function (r) { return ROLE_LOB[r] === f.lob.value; })[0];
     });
+
+    /* ---------- Agenda items made for each trainee ----------
+       A new trainee gets an Onboarding item on their start date (the onboarding milestones as
+       action items) and one per observation on its due date, each linked to them. They carry
+       auto: { trainee, kind, period } so a changed start date or name moves them, and their action
+       items carry a ref so ticking one here or in the Agenda ticks the other. */
+
+    function agendaList() {
+        return readList(AGENDA_KEY);
+    }
+
+    function saveAgenda(list) {
+        try {
+            localStorage.setItem(AGENDA_KEY, JSON.stringify(list));
+        } catch (e) { /* the roster still saves; the agenda shows its own warning */ }
+    }
+
+    function agendaItemsFor(id) {
+        return agendaList().filter(function (it) { return it.auto && it.auto.trainee === id; });
+    }
+
+    function milestoneName(key) {
+        return MILESTONES.filter(function (m) { return m[0] === key; })[0][1];
+    }
+
+    function agendaTopic(kind, period, name) {
+        return kind === "onboarding" ? "Onboarding: " + name : period + " Observation: " + name;
+    }
+
+    function agendaDate(kind, period, start) {
+        return kind === "onboarding" ? start : addDays(start, parseInt(period, 10));
+    }
+
+    function createAgendaItems(t) {
+        var list = agendaList(), now = Date.now(), n = 0;
+        function id(p) { return p + now.toString(36) + (n++) + Math.random().toString(36).slice(2, 5); }
+        var link = [{ type: "trainee", id: t.id }];
+        var steps = t.steps || {};
+        list.push({
+            id: id("g"), date: t.start, due: t.start, topic: agendaTopic("onboarding", "", t.name),
+            objectives: "Get " + t.name + " set up: uniforms and PPE, the tablet, fueling, defensive driving.",
+            actions: ONBOARDING.map(function (k) {
+                return { id: id("x"), text: milestoneName(k), who: t.trainer || "", done: !!steps[k], ref: "step:" + k };
+            }),
+            notes: "", outcome: "", links: link.slice(), auto: { trainee: t.id, kind: "onboarding" }, created: now, updated: now
+        });
+        PERIODS.forEach(function (p) {
+            var label = p + " Day", d = addDays(t.start, p);
+            list.push({
+                id: id("g"), date: d, due: d, topic: agendaTopic("obs", label, t.name),
+                objectives: "", actions: [{ id: id("x"), text: "Observe " + t.name + " (" + label + ")", who: "", done: false, ref: "obs:" + label }],
+                notes: "", outcome: "", links: link.slice(), auto: { trainee: t.id, kind: "obs", period: label }, created: now, updated: now
+            });
+        });
+        saveAgenda(list);
+    }
+
+    // A new start date moves the items not yet done; a new name renames the ones still titled the old way
+    function refreshAgendaItems(t, before) {
+        var list = agendaList(), changed = false;
+        list.forEach(function (it) {
+            if (!it.auto || it.auto.trainee !== t.id) return;
+            var done = (it.actions || []).length && it.actions.every(function (a) { return a.done; });
+            if (before.start !== t.start && !done) {
+                var d = agendaDate(it.auto.kind, it.auto.period, t.start);
+                if (it.date !== d) { it.date = d; it.due = d; changed = true; }
+            }
+            if (before.name !== t.name && it.topic === agendaTopic(it.auto.kind, it.auto.period, before.name)) {
+                it.topic = agendaTopic(it.auto.kind, it.auto.period, t.name);
+                (it.actions || []).forEach(function (a) {
+                    if (a.ref && a.ref.indexOf("obs:") === 0) a.text = "Observe " + t.name + " (" + it.auto.period + ")";
+                });
+                changed = true;
+            }
+            if (changed) it.updated = Date.now();
+        });
+        if (changed) saveAgenda(list);
+    }
+
+    // A deleted trainee's items go, unless something in them was ticked or written
+    function removeAgendaItems(id) {
+        var list = agendaList();
+        var keep = list.filter(function (it) {
+            if (!it.auto || it.auto.trainee !== id) return true;
+            return (it.actions || []).some(function (a) { return a.done; }) || it.notes || it.outcome;
+        });
+        if (keep.length !== list.length) saveAgenda(keep);
+    }
+
+    // Milestones ticked here and observations made tick their agenda action items
+    function syncAgenda(trainees, log) {
+        var list = agendaList(), changed = false;
+        var byId = {};
+        trainees.forEach(function (t) { byId[t.id] = t; });
+        list.forEach(function (it) {
+            var t = it.auto && byId[it.auto.trainee];
+            if (!t) return;
+            var obs = null;
+            (it.actions || []).forEach(function (a) {
+                if (!a.ref) return;
+                var want = a.done;
+                if (a.ref.indexOf("step:") === 0) want = !!(t.steps || {})[a.ref.slice(5)];
+                else if (a.ref.indexOf("obs:") === 0) {
+                    obs = obs || observations(t, log);
+                    var o = obs.filter(function (x) { return x.label === a.ref.slice(4); })[0];
+                    if (o && o.made) want = true;
+                }
+                if (want !== !!a.done) { a.done = want; changed = true; it.updated = Date.now(); }
+            });
+        });
+        if (changed) saveAgenda(list);
+    }
+
+    /* ---------- Uniform sizes, under PPE and Uniforms ---------- */
+
+    function sizesRow(t) {
+        var sizes = t.sizes || {};
+        var row = el("div", "tr-sizes");
+        function field(label, input) {
+            var wrap = el("div", "tr-size");
+            var lab = el("label", null, label);
+            input.id = "tr-size-" + t.id + "-" + label.toLowerCase().replace(/\W+/g, "-");
+            lab.htmlFor = input.id;
+            wrap.appendChild(lab);
+            wrap.appendChild(input);
+            row.appendChild(wrap);
+        }
+        function store(key, value) {
+            update(t.id, function (x) {
+                x.sizes = Object.assign({}, x.sizes);
+                if (value) x.sizes[key] = value; else delete x.sizes[key];
+            });
+        }
+        var shirt = el("select");
+        shirt.appendChild(new Option("—", ""));
+        SHIRT_SIZES.forEach(function (s) { shirt.appendChild(new Option(s, s)); });
+        if (sizes.shirt && SHIRT_SIZES.indexOf(sizes.shirt) === -1) shirt.appendChild(new Option(sizes.shirt, sizes.shirt));
+        shirt.value = sizes.shirt || "";
+        shirt.addEventListener("change", function () { store("shirt", shirt.value); });
+        field("Shirt", shirt);
+        [["waist", "Pants Waist"], ["length", "Pants Length"]].forEach(function (p) {
+            var input = el("input");
+            input.type = "text";
+            input.inputMode = "numeric";
+            input.autocomplete = "off";
+            input.value = sizes[p[0]] || "";
+            input.addEventListener("change", function () { store(p[0], input.value.replace(/[^\d.]/g, "")); });
+            field(p[1], input);
+        });
+        return row;
+    }
 
     /* ---------- Phone numbers: 555-555-5555 as they're typed ---------- */
 
@@ -234,7 +395,8 @@
     function observations(t, log) {
         return PERIODS.map(function (n) {
             var label = n + " Day";
-            var made = log.filter(function (o) { return o.period === label && same(o.name, t.name); })
+            var labels = [label].concat(PERIOD_ALIASES[label] || []);
+            var made = log.filter(function (o) { return labels.indexOf(o.period) !== -1 && same(o.name, t.name); })
                 .sort(function (a, b) { return b.created - a.created; })[0] || null;
             // No Date of Observation on the form: the day its PDF was made
             if (made && !made.date && made.created) made = Object.assign({}, made, { date: ymd(new Date(made.created)) });
@@ -399,10 +561,20 @@
             row.appendChild(lab);
             if (done) row.appendChild(el("span", "tr-step-date", pretty(done)));
             steps.appendChild(row);
+            if (m[0] === "uniforms") steps.appendChild(sizesRow(t));
         });
         body.appendChild(steps);
 
         body.appendChild(agendaSection("trainee", t.id));
+        if (isActive && !agendaItemsFor(t.id).length) {
+            var addRem = el("button", "mt-btn tr-add-reminders", "Add Agenda Reminders");
+            addRem.type = "button";
+            addRem.addEventListener("click", function () {
+                createAgendaItems(t);
+                render();
+            });
+            body.appendChild(addRem);
+        }
 
         var actions = el("div", "form-actions tr-actions");
         var sign = el("button", "generate-pdf", "Sign-Off PDF");
@@ -418,6 +590,7 @@
     function render() {
         var trainees = load();
         var log = readList(LOG_KEY);
+        syncAgenda(trainees, log);
         var term = searchEl.value.trim().toLowerCase();
         var show = filterEl.value;
         var shown = trainees.filter(function (t) {
@@ -536,6 +709,7 @@
         }
         var list = load();
         var t = editingId ? list.filter(function (x) { return x.id === editingId; })[0] : null;
+        var isNew = !t, before = t ? { name: t.name, start: t.start } : null;
         if (!t) {
             t = { id: "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), steps: {}, created: Date.now(), status: "training" };
             list.push(t);
@@ -562,6 +736,8 @@
         };
         t.updated = Date.now();
         if (save(list)) {
+            if (isNew) createAgendaItems(t);
+            else if (before.name !== t.name || before.start !== t.start) refreshAgendaItems(t, before);
             dialog.close();
             render();
         }
@@ -574,6 +750,7 @@
             confirmLabel: "Delete Trainee"
         }, function () {
             save(load().filter(function (x) { return x.id !== t.id; }));
+            removeAgendaItems(t.id);
             render();
         });
     }
@@ -751,6 +928,13 @@
                 doc.text(usDate(done), M + 300, y + 9);
             }
             y += 16;
+            var sz = t.sizes || {};
+            if (m[0] === "uniforms" && (sz.shirt || sz.waist || sz.length)) {
+                ensure(14);
+                font("normal", 8.5, INK);
+                doc.text("Shirt " + (sz.shirt || "—") + "   ·   Pants " + (sz.waist || "—") + " x " + (sz.length || "—"), M + 20, y + 7);
+                y += 14;
+            }
         });
         y += 4;
 

@@ -105,6 +105,25 @@
         }
     }
 
+    // A trainee's Onboarding item (made by the Trainee Roster): ticking a milestone's action item
+    // ticks that milestone on the trainee's card, and unticking clears it
+    function tickMilestones(it) {
+        if (!it.auto || !it.auto.trainee) return;
+        var trainees = readList("fleetMgrTrainees");
+        var t = trainees.filter(function (x) { return x.id === it.auto.trainee; })[0];
+        if (!t) return;
+        var changed = false;
+        t.steps = Object.assign({}, t.steps);
+        (it.actions || []).forEach(function (a) {
+            if (!a.ref || a.ref.indexOf("step:") !== 0) return;
+            var k = a.ref.slice(5);
+            if (a.done && !t.steps[k]) { t.steps[k] = today(); changed = true; }
+            else if (!a.done && t.steps[k]) { delete t.steps[k]; changed = true; }
+        });
+        if (!changed) return;
+        try { localStorage.setItem("fleetMgrTrainees", JSON.stringify(trainees)); } catch (e) { /* storage warning shows on save */ }
+    }
+
     function newId(p) {
         return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     }
@@ -220,6 +239,7 @@
         (it.actions || []).forEach(function (a) { if (a.id === actionId) a.done = done; });
         it.updated = Date.now();
         save(list);
+        tickMilestones(it);
         render();
     }
 
@@ -588,6 +608,7 @@
     function actionRow(a) {
         var row = el("div", "ag-action-edit");
         row.setAttribute("data-id", a.id);
+        if (a.ref) row.setAttribute("data-ref", a.ref);
         var box = el("input");
         box.type = "checkbox";
         box.checked = !!a.done;
@@ -634,8 +655,10 @@
 
     function readActions() {
         return Array.prototype.map.call(actionsEl.querySelectorAll(".ag-action-edit"), function (row) {
-            return { id: row.getAttribute("data-id"), text: row.querySelector(".ag-action-text").value.trim(),
+            var a = { id: row.getAttribute("data-id"), text: row.querySelector(".ag-action-text").value.trim(),
                 who: row.querySelector(".ag-action-who").value.trim(), done: row.querySelector("input[type=checkbox]").checked };
+            if (row.getAttribute("data-ref")) a.ref = row.getAttribute("data-ref");
+            return a;
         }).filter(function (a) { return a.text; });
     }
 
@@ -730,6 +753,7 @@
         it.actions = data.actions;
         it.links = data.links;
         it.updated = Date.now();
+        tickMilestones(it);
         if (save(list)) messageEl.textContent = "Saved " + new Date(it.updated).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
     }
 

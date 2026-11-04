@@ -12,7 +12,7 @@
    roles are offered; opened as Observation, only Driver and Helper (a trainee role already chosen
    on a draft stays). The Trainee Roster opens it with the trainee filled in (tabs.js openNew).
    Each PDF made is noted in fleetMgrObservationLog (who, role, period, date, file), which
-   the roster reads to tick off a trainee's 10 / 30 / 60 / 90 Day observations. */
+   the roster reads to tick off a trainee's 5 / 15 / 30 / 60 / 90 Day observations. */
 (function () {
     "use strict";
 

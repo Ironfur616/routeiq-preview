@@ -630,8 +630,8 @@
         notes("Areas to Work On", text("ra-improve"));
         notes("Plan for the Next Ride-Along", text("ra-plan"));
 
-        /* ---- Ready to run on their own (clerical) and what they still need ---- */
-        ensure(70);
+        /* ---- Ready to run on their own (clerical) ---- */
+        ensure(40);
         bar("Ready to Run on Their Own?");
         y += 6;
         var rx = M, rd = ready();
@@ -649,8 +649,7 @@
             doc.text(READY[k], rx + 14, y + 7.5);
             rx += 14 + doc.getTextWidth(READY[k]) + 22;
         });
-        y += 16;
-        notes("What They Still Need to Work On", text("ra-ready-notes"));
+        y += 18;
 
         /* ---- The trainer's sign-off and the signatures ---- */
         ensure(190);

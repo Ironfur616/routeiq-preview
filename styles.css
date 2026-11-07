@@ -7594,3 +7594,168 @@ html[data-device="phone"].keyboard-up .tab-bar {
     }
 }
 
+/* ---------- DQ Documents (dq-docs.js) ----------
+   Three photo slots (one column on a phone, three from 900px), and the full-screen corner editor. */
+.dq-slots {
+    display: grid;
+    gap: 1rem;
+}
+
+@media (min-width: 900px) {
+    .dq-slots {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.dq-slot {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+}
+
+.dq-slot-title {
+    margin: 0;
+    color: var(--heading);
+    font-size: 1rem;
+}
+
+.dq-slot-frame {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 1.586;
+    overflow: hidden;
+    border-radius: 4px;
+    background-color: rgba(var(--navy-rgb), 0.08);
+}
+
+.dq-slot-img {
+    display: block;
+    max-width: 100%;
+    max-height: 100%;
+}
+
+.dq-slot-empty {
+    margin: 0;
+    color: var(--ink);
+    opacity: 0.7;
+}
+
+.dq-slot-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.dq-slot-actions .dq-take {
+    flex: 1 1 100%;
+}
+
+.dq-editor {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background-color: var(--viewer-bg);
+    color: var(--ink);
+}
+
+.dq-editor[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+.dq-stage {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    touch-action: none;
+}
+
+.dq-stage-inner {
+    position: relative;
+}
+
+.dq-canvas {
+    display: block;
+}
+
+.dq-outline {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.dq-outline polygon {
+    fill: rgba(86, 157, 214, 0.18);
+    stroke: #569DD6;
+    stroke-width: 2;
+}
+
+/* Each corner: a 44px target with a ring at its centre */
+.dq-handle {
+    position: absolute;
+    width: 44px;
+    height: 44px;
+    margin: -22px 0 0 -22px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    touch-action: none;
+    cursor: grab;
+}
+
+.dq-handle::after {
+    content: "";
+    position: absolute;
+    inset: 10px;
+    border: 3px solid #FFFFFF;
+    border-radius: 50%;
+    background-color: rgba(86, 157, 214, 0.85);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+}
+
+.dq-handle.is-dragging::after {
+    inset: 4px;
+}
+
+.dq-tools {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    background-color: var(--chrome);
+}
+
+.dq-tool-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.dq-tool-row .mt-btn {
+    flex: 1 1 auto;
+}
+
+/* The trainee card's license and medical card lines (trainees.js) */
+.tr-expired {
+    color: var(--danger);
+    font-weight: 700;
+}
+
+.tr-expiring {
+    color: var(--warn-ink);
+    font-weight: 700;
+}
+

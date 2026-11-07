@@ -84,8 +84,21 @@
         ecRelation: document.getElementById("tr-ec-relation"),
         ecPhone: document.getElementById("tr-ec-phone"),
         ecAddress: document.getElementById("tr-ec-address"),
-        ecEmail: document.getElementById("tr-ec-email")
+        ecEmail: document.getElementById("tr-ec-email"),
+        dlNumber: document.getElementById("tr-dl-number"),
+        dlClass: document.getElementById("tr-dl-class"),
+        dlExpires: document.getElementById("tr-dl-expires"),
+        medIssued: document.getElementById("tr-med-issued"),
+        medExpires: document.getElementById("tr-med-expires")
     };
+    var endorseBoxes = document.querySelectorAll('input[name="dl-endorse"]');
+    var DL_CLASSES = { A: "Class A CDL", B: "Class B CDL", C: "Class C CDL", "non-cdl": "Not a CDL" };
+
+    // Endorsements are a CDL's
+    function syncEndorse() {
+        document.getElementById("tr-endorse-field").hidden = !/^[ABC]$/.test(f.dlClass.value);
+    }
+    f.dlClass.addEventListener("change", syncEndorse);
 
     // A role sets its line of business; a line of business that doesn't fit the role moves the
     // role to that line's first one
@@ -532,6 +545,8 @@
             body.appendChild(ecBox);
         }
 
+        body.appendChild(docsSection(t));
+
         body.appendChild(el("h3", "tr-section-title", "Observations"));
         var table = el("div", "tr-obs");
         obs.forEach(function (o) {
@@ -704,6 +719,15 @@
         f.ecPhone.value = formatPhone(ec.phone);
         f.ecAddress.value = ec.address || "";
         f.ecEmail.value = ec.email || "";
+        var dl = (t && t.license) || {}, med = (t && t.medical) || {};
+        f.dlNumber.value = dl.number || "";
+        f.dlClass.value = dl.class || "";
+        f.dlExpires.value = dl.expires || "";
+        Array.prototype.forEach.call(endorseBoxes, function (b) { b.checked = (dl.endorsements || []).indexOf(b.value) !== -1; });
+        f.medIssued.value = med.issued || "";
+        f.medExpires.value = med.expires || "";
+        [f.dlExpires, f.medIssued, f.medExpires].forEach(function (i) { i.dispatchEvent(new Event("change", { bubbles: true })); });
+        syncEndorse();
         statusField.hidden = !t;
         deleteBtn.hidden = !t;
         errorEl.hidden = true;
@@ -755,14 +779,78 @@
             address: f.ecAddress.value.trim().replace(/\s+/g, " "),
             email: f.ecEmail.value.trim()
         };
+        t.license = {
+            number: f.dlNumber.value.trim().toUpperCase(),
+            class: f.dlClass.value,
+            expires: f.dlExpires.value,
+            endorsements: /^[ABC]$/.test(f.dlClass.value)
+                ? Array.prototype.filter.call(endorseBoxes, function (b) { return b.checked; }).map(function (b) { return b.value; }) : []
+        };
+        t.medical = { issued: f.medIssued.value, expires: f.medExpires.value };
         t.updated = Date.now();
         if (save(list)) {
             if (isNew) createAgendaItems(t);
             else if (before.name !== t.name || before.start !== t.start) refreshAgendaItems(t, before);
             dialog.close();
             render();
+            if (scanAfterSave) scanDocs(t);
         }
+        scanAfterSave = false;
     });
+
+    // Save and Scan: the trainee is saved (or the form says what's missing), then DQ Documents opens
+    var scanAfterSave = false;
+    document.getElementById("tr-scan-docs").addEventListener("click", function () {
+        scanAfterSave = true;
+        if (form.requestSubmit) form.requestSubmit();
+        else form.dispatchEvent(new Event("submit", { cancelable: true }));
+        scanAfterSave = false;
+    });
+
+    /* ---------- DQ Documents: the license and medical card photographed, filled in ---------- */
+
+    function scanDocs(t) {
+        var tabs = null;
+        try { tabs = window.top.RouteIQTabs; } catch (e) { /* not inside the app */ }
+        if (tabs && tabs.openNew) tabs.openNew("dq-docs.html", { "dq-name": t.name });
+        else location.href = "dq-docs.html";
+    }
+
+    // A date with how close it is: expired, or within 30 days
+    function expiryText(v) {
+        if (!v) return null;
+        var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+        if (!m) return { text: v, cls: "" };
+        var days = Math.round((new Date(+m[1], +m[2] - 1, +m[3]) - new Date(new Date().toDateString())) / 86400000);
+        return {
+            text: pretty(v) + (days < 0 ? " (expired)" : days <= 30 ? " (expires soon)" : ""),
+            cls: days < 0 ? "tr-expired" : days <= 30 ? "tr-expiring" : ""
+        };
+    }
+
+    function docsSection(t) {
+        var box = el("div", "tr-docs");
+        box.appendChild(el("h3", "tr-section-title", "License and Medical Card"));
+        var dl = t.license || {}, med = t.medical || {};
+        function line(label, parts, exp) {
+            var p = el("p", "mt-entry-meta");
+            p.appendChild(document.createTextNode(label + ": " + (parts.filter(Boolean).join(" · ") || "not entered")));
+            if (exp) {
+                p.appendChild(document.createTextNode(" · Expires "));
+                p.appendChild(el("span", exp.cls, exp.text));
+            }
+            box.appendChild(p);
+        }
+        var cdl = /^[ABC]$/.test(dl.class || "");
+        line("License", [DL_CLASSES[dl.class] || "", dl.number ? "No. " + dl.number : "",
+            cdl ? "Endorsements: " + ((dl.endorsements || []).join(", ") || "none") : ""], expiryText(dl.expires));
+        line("Medical card", [med.issued ? "Issued " + pretty(med.issued) : ""], expiryText(med.expires));
+        var scan = el("button", "mt-btn tr-scan-btn", "Scan License and Med Card");
+        scan.type = "button";
+        scan.addEventListener("click", function () { scanDocs(t); });
+        box.appendChild(scan);
+        return box;
+    }
 
     function remove(t) {
         TrackerDialog.confirmDelete({

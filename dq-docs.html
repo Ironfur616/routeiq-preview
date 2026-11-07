@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
+    <script src="theme.js"></script>
+    <script>
+        (function () {
+            try {
+                if (sessionStorage.getItem("fleetMgrUnlocked") !== "yes") {
+                    document.documentElement.classList.add("pin-locked");
+                }
+            } catch (e) {
+                document.documentElement.classList.add("pin-locked");
+            }
+        })();
+    </script>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+    <meta name="theme-color" content="#046635">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Route IQ">
+    <title>DQ Documents · Route IQ</title>
+</head>
+
+<body>
+    <!-- A trainee's driver's license (front and back) and medical card, photographed and flattened
+         like a scanner app, for their driver qualification file (dq-docs.js). The license and
+         medical card details typed here are saved to the trainee's roster card; the photos stay
+         on this device for 30 days (dq-store.js), and the PDF isn't kept in Saved PDFs. -->
+    <section class="emp-info-section">
+        <form class="emp-info" id="dq-form" data-title="DQ Documents" data-pdf-builder="DqDocsPdf">
+            <fieldset class="emp-fields">
+                <legend>TRAINEE</legend>
+
+                <div class="field field-wide">
+                    <label for="dq-name">Trainee</label>
+                    <input type="text" id="dq-name" name="dq-name" list="dq-trainees" autocomplete="off" required>
+                    <datalist id="dq-trainees"></datalist>
+                    <p class="ir-note" id="dq-roster-note"></p>
+                </div>
+
+                <div class="field">
+                    <label for="dq-date">Date</label>
+                    <input type="date" id="dq-date" name="dq-date" required>
+                </div>
+            </fieldset>
+
+            <fieldset class="emp-fields">
+                <legend>DRIVER'S LICENSE</legend>
+
+                <div class="field">
+                    <label for="dq-dl-number">License Number</label>
+                    <input type="text" id="dq-dl-number" name="dq-dl-number" autocomplete="off" autocapitalize="characters">
+                </div>
+
+                <div class="field">
+                    <label for="dq-dl-class">License Class</label>
+                    <select id="dq-dl-class" name="dq-dl-class">
+                        <option value="">Select…</option>
+                        <option value="A">Class A CDL</option>
+                        <option value="B">Class B CDL</option>
+                        <option value="C">Class C CDL</option>
+                        <option value="non-cdl">Not a CDL</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="dq-dl-expires">Expiration Date</label>
+                    <input type="date" id="dq-dl-expires" name="dq-dl-expires">
+                </div>
+
+                <div class="field field-wide dq-endorsements" id="dq-endorse-field">
+                    <span class="field-label" id="dq-endorse-label">Endorsements</span>
+                    <div class="role-options" role="group" aria-labelledby="dq-endorse-label">
+                        <label class="role-option"><input type="checkbox" name="dq-endorse" value="H"> H Hazmat</label>
+                        <label class="role-option"><input type="checkbox" name="dq-endorse" value="N"> N Tank</label>
+                        <label class="role-option"><input type="checkbox" name="dq-endorse" value="P"> P Passenger</label>
+                        <label class="role-option"><input type="checkbox" name="dq-endorse" value="S"> S School Bus</label>
+                        <label class="role-option"><input type="checkbox" name="dq-endorse" value="T"> T Doubles / Triples</label>
+                        <label class="role-option"><input type="checkbox" name="dq-endorse" value="X"> X Tank and Hazmat</label>
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset class="emp-fields">
+                <legend>MEDICAL CARD</legend>
+
+                <div class="field">
+                    <label for="dq-med-issued">Date Issued</label>
+                    <input type="date" id="dq-med-issued" name="dq-med-issued">
+                </div>
+
+                <div class="field">
+                    <label for="dq-med-expires">Expiration Date</label>
+                    <input type="date" id="dq-med-expires" name="dq-med-expires">
+                </div>
+            </fieldset>
+
+            <fieldset class="emp-fields">
+                <legend>PHOTOS</legend>
+                <p class="ir-note field-wide">Lay the card on a plain, darker surface and fill most of the picture with it. After the photo, drag the four corners onto the card's corners; it's straightened and cleaned up like a scan.</p>
+                <div class="dq-slots field-wide" id="dq-slots"></div>
+                <p class="ir-note field-wide" id="dq-keep-note"></p>
+            </fieldset>
+
+            <div class="form-actions">
+                <button type="button" class="generate-pdf" id="generate-pdf">Generate PDF</button>
+            </div>
+        </form>
+    </section>
+
+    <!-- Adjust a photo: the four corners onto the card, a turn, and the look -->
+    <dialog class="dq-editor" id="dq-editor" aria-labelledby="dq-editor-title">
+        <div class="ml-bar">
+            <div class="ml-bar-text">
+                <h2 class="ml-title" id="dq-editor-title">Adjust the Photo</h2>
+                <p class="ml-status">Drag the four corners onto the card's corners.</p>
+            </div>
+            <button type="button" class="pdf-viewer-close" id="dq-editor-cancel">Cancel</button>
+        </div>
+        <div class="dq-stage" id="dq-stage">
+            <div class="dq-stage-inner" id="dq-stage-inner">
+                <canvas class="dq-canvas" id="dq-canvas"></canvas>
+                <svg class="dq-outline" id="dq-outline" aria-hidden="true"><polygon></polygon></svg>
+                <button type="button" class="dq-handle" data-corner="0" aria-label="Top left corner"></button>
+                <button type="button" class="dq-handle" data-corner="1" aria-label="Top right corner"></button>
+                <button type="button" class="dq-handle" data-corner="2" aria-label="Bottom right corner"></button>
+                <button type="button" class="dq-handle" data-corner="3" aria-label="Bottom left corner"></button>
+            </div>
+        </div>
+        <div class="dq-tools">
+            <div class="dq-tool-row">
+                <button type="button" class="mt-btn" id="dq-rotate">Turn</button>
+                <button type="button" class="mt-btn" id="dq-find">Find Card</button>
+                <button type="button" class="mt-btn" id="dq-whole">Whole Photo</button>
+            </div>
+            <div class="dq-tool-row dq-looks" role="radiogroup" aria-label="Look">
+                <label class="role-option"><input type="radio" name="dq-look" value="scan" checked> Scan</label>
+                <label class="role-option"><input type="radio" name="dq-look" value="color"> Color</label>
+                <label class="role-option"><input type="radio" name="dq-look" value="bw"> Black &amp; White</label>
+            </div>
+            <button type="button" class="generate-pdf" id="dq-editor-use">Use Photo</button>
+        </div>
+    </dialog>
+
+    <script src="date-select.js" defer></script>
+    <script src="tracker-dialog.js" defer></script>
+    <script src="brand.js" defer></script>
+    <script src="jspdf.umd.min.js" defer></script>
+    <script src="pdf-store.js" defer></script>
+    <script src="dq-store.js" defer></script>
+    <script src="dq-docs.js" defer></script>
+    <script src="generate-pdf.js" defer></script>
+    <script src="pin-lock.js" defer></script>
+    <script src="sw-register.js" defer></script>
+</body>
+</html>

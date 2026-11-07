@@ -129,6 +129,57 @@
                     </select>
                 </div>
 
+                <!-- What the roster keeps from the license and medical card (the photos are on DQ Documents) -->
+                <h3 class="tr-section-title tr-form-section field-wide">Driver's License and Medical Card</h3>
+
+                <div class="field">
+                    <label for="tr-dl-number">License Number</label>
+                    <input type="text" id="tr-dl-number" name="dl-number" autocomplete="off" autocapitalize="characters">
+                </div>
+
+                <div class="field">
+                    <label for="tr-dl-class">License Class</label>
+                    <select id="tr-dl-class" name="dl-class">
+                        <option value="">Select…</option>
+                        <option value="A">Class A CDL</option>
+                        <option value="B">Class B CDL</option>
+                        <option value="C">Class C CDL</option>
+                        <option value="non-cdl">Not a CDL</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="tr-dl-expires">License Expires</label>
+                    <input type="date" id="tr-dl-expires" name="dl-expires">
+                </div>
+
+                <div class="field field-wide" id="tr-endorse-field" hidden>
+                    <span class="field-label" id="tr-endorse-label">Endorsements</span>
+                    <div class="role-options" role="group" aria-labelledby="tr-endorse-label">
+                        <label class="role-option"><input type="checkbox" name="dl-endorse" value="H"> H Hazmat</label>
+                        <label class="role-option"><input type="checkbox" name="dl-endorse" value="N"> N Tank</label>
+                        <label class="role-option"><input type="checkbox" name="dl-endorse" value="P"> P Passenger</label>
+                        <label class="role-option"><input type="checkbox" name="dl-endorse" value="S"> S School Bus</label>
+                        <label class="role-option"><input type="checkbox" name="dl-endorse" value="T"> T Doubles / Triples</label>
+                        <label class="role-option"><input type="checkbox" name="dl-endorse" value="X"> X Tank and Hazmat</label>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="tr-med-issued">Medical Card Issued</label>
+                    <input type="date" id="tr-med-issued" name="med-issued">
+                </div>
+
+                <div class="field">
+                    <label for="tr-med-expires">Medical Card Expires</label>
+                    <input type="date" id="tr-med-expires" name="med-expires">
+                </div>
+
+                <div class="field field-wide">
+                    <button type="button" class="mt-btn" id="tr-scan-docs">Save and Scan License and Med Card</button>
+                    <p class="ir-note">At orientation: saves the trainee, then opens DQ Documents to photograph the license (front and back) and the medical card for the DQ file.</p>
+                </div>
+
                 <div class="field" id="tr-status-field" hidden>
                     <label for="tr-status">Status</label>
                     <select id="tr-status" name="status"></select>

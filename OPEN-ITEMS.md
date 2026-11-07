@@ -188,7 +188,17 @@ sheet. Still on the list (source in brackets):
       open, theme.js) picks keyboard behavior. A future iOS build should add its own choices there (iPad, iPhone)
       and bring the iPad fixes over from the `ipad` branch behind them, so Android tablet and phone stay as they are.
 
+- [ ] **Employee ID format** (noted 2026-11-07, not urgent). The company has no employee ID numbers yet. When it
+      does: if they're digits only, switch the Driver Road Test's Employee ID (rt-emp-id) to the number pad
+      (inputmode="numeric"), and consider adding the ID to the Trainee Roster.
+
 ## Done
+- 2026-11-07: DQ Documents (Training menu, and Save and Scan / Scan License and Med Card on the Trainee Roster):
+  photos of the license front and back and the medical card, scanner-style (finds the card, corners to drag,
+  flattened, Scan / Color / Black & White), PDF with one document per page, not kept in Saved PDFs. The roster keeps
+  only license number, class, expiration, endorsements and the medical card's issue and expiration dates (shown on
+  the card, expired / expiring soon marked). Photos live in IndexedDB (routeiq-dq), are never backed up, and are
+  removed 30 days after they're taken (checked every time the app opens).
 - 2026-11-07: Device Type (Settings, asked the first time the app opens on a device): Tablet keeps every form as it
   was; Phone stops code and pop-ups from opening the keyboard on their own (it waits for a tap; moving on while
   typing still works), scrolls the box being typed in into view, and hides the header and tab bar while the

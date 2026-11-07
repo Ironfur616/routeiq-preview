@@ -581,7 +581,8 @@
         run(button, "Generating…", function (doc) {
             doc.save(fileName());
             // Keep the app's own copy for Saved PDFs in the menu
-            if (window.PdfStore) window.PdfStore.add(fileName(), doc.output("blob")).catch(function () {});
+            // (a report marked noStore, DQ Documents' license and medical card, isn't kept)
+            if (window.PdfStore && !(custom() && custom().noStore)) window.PdfStore.add(fileName(), doc.output("blob")).catch(function () {});
             // Tells the shell (tabs.js) the report exists, so it can drop this tab's autosaved draft
             // (with the file's name, which the Observation log keeps)
             document.dispatchEvent(new CustomEvent("pdf-saved", { detail: { name: fileName() } }));
@@ -613,7 +614,7 @@
 
     // The sent report goes into Saved PDFs too
     function keepCopy(file) {
-        if (window.PdfStore) window.PdfStore.add(file.name, file).catch(function () {});
+        if (window.PdfStore && !(custom() && custom().noStore)) window.PdfStore.add(file.name, file).catch(function () {});
     }
 
     if (sendButton && dialog && sendForm) {

@@ -5113,7 +5113,8 @@
 
     searchEl.addEventListener("input", renderList);
     try { if (localStorage.getItem(SORT_KEY)) sortEl.value = localStorage.getItem(SORT_KEY); } catch (e) { /* default order */ }
-    if (!sortEl.value) sortEl.value = "route";
+    // All: every map in route order (the default)
+    if (!sortEl.value) sortEl.value = "all";
     sortEl.addEventListener("change", function () {
         try { localStorage.setItem(SORT_KEY, sortEl.value); } catch (e) { /* just this visit */ }
         renderList();

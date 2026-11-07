@@ -550,7 +550,7 @@
         signLine("Examiner Signature", [text("rt-examiner"), text("rt-ex-title")].filter(Boolean).join(", "), text("rt-sig-date"), sig);
         y += 4;
         // The driver's, signed on the tablet or left as a line to sign by hand: they reviewed the
-        // results (a pre-employment test's form stays with the company; only the certificate is theirs)
+        // results (the form and certificate stay in the driver qualification file; company practice)
         var dSig = signature("rt-sig-driver"), dDate = dSig ? text("rt-driver-date") : "";
         signLine("Driver Signature (results reviewed)", text("rt-name"), dDate, dSig);
 
@@ -618,9 +618,8 @@
             doc.line(M, y + 4, M + CONTENT_W, y + 4);
             y += 22;
 
-            signLine("Driver Signature (copy received)", text("rt-name"), dDate, dSig);
             font("italic", 7.5, GRAY);
-            doc.splitTextToSize("A copy of this certificate is given to the driver. The signed road test form and this certificate (the original or a copy) are kept in the driver qualification file. 49 CFR 391.31(g), 391.51(b)(3).", CONTENT_W).forEach(function (line) {
+            doc.splitTextToSize("The signed road test form and this certificate are kept in the driver qualification file. 49 CFR 391.51(b)(3).", CONTENT_W).forEach(function (line) {
                 doc.text(line, M, y + 8);
                 y += 10;
             });

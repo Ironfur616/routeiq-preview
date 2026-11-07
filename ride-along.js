@@ -91,7 +91,15 @@
     ];
     var SCORES = [["1", "1", "Not yet"], ["2", "2", "Needs a lot of help"], ["3", "3", "Needs some help"],
         ["4", "4", "With reminders"], ["5", "5", "On their own"], ["no", "N/O", "Not observed"]];
+    // Before 2026-11-07 a day logged "ready to run on their own" (shown in Progress So Far)
     var READY = { "not-yet": "Not yet", close: "Close: more ride-alongs", ready: "Ready" };
+    // The trainer's sign-off, from Day 3 of ride-alongs
+    var SIGNOFF_MIN_DAY = 3;
+    var SIGNOFF = {
+        mentor: "I think this trainee is ready to go with a mentor to complete their training period.",
+        solo: "I think this trainee is ready to solo."
+    };
+    var SIGNOFF_SHORT = { mentor: "Signed off: with a mentor", solo: "Signed off: solo" };
     var TRUCK_BY_ROLE = { "res-rear-driver": "rear", "com-fel-driver": "front", "com-roll-off-driver": "rolloff" };
 
     function byId(id) {
@@ -260,7 +268,7 @@
         list.textContent = "";
         box.hidden = !days.length;
         days.forEach(function (e) {
-            list.appendChild(el("li", null, "Day " + e.day + " (" + fmtDate(e.date) + "): " + fmtAvg(e.overall) + " of 5" + (e.ready ? ", " + (READY[e.ready] || e.ready) : "")));
+            list.appendChild(el("li", null, "Day " + e.day + " (" + fmtDate(e.date) + "): " + fmtAvg(e.overall) + " of 5" + (e.signoff ? ", " + SIGNOFF_SHORT[e.signoff] : e.ready ? ", " + (READY[e.ready] || e.ready) : "")));
         });
     }
 
@@ -294,6 +302,46 @@
         if (traineeSig.value && !byId("ra-trainee-date").value) byId("ra-trainee-date").value = today;
     });
 
+    /* ---------- The trainer's sign-off: not before Day 3 ---------- */
+
+    var signoffBox = byId("ra-signoff");
+    var signoffKinds = document.querySelectorAll('input[name="ra-signoff-kind"]');
+
+    function dayNumber() {
+        return +byId("ra-day").value || 0;
+    }
+
+    function tooEarly() {
+        alert("Sign-off isn't available yet. A trainee can be signed off from Day " + SIGNOFF_MIN_DAY +
+            " of ride-alongs" + (dayNumber() ? "; this is Day " + dayNumber() + "." : ". Enter the ride-along day first."));
+    }
+
+    function syncSignoff() {
+        Array.prototype.forEach.call(signoffKinds, function (r) {
+            r.disabled = !signoffBox.checked;
+            r.required = signoffBox.checked;
+            if (!signoffBox.checked) r.checked = false;
+        });
+    }
+
+    // Ticking the box before Day 3 is stopped, with the reason
+    signoffBox.addEventListener("click", function (e) {
+        if (signoffBox.checked && dayNumber() < SIGNOFF_MIN_DAY) {
+            e.preventDefault();
+            tooEarly();
+        }
+    });
+    signoffBox.addEventListener("change", syncSignoff);
+    // A day changed to before Day 3 takes the sign-off off again
+    byId("ra-day").addEventListener("change", function () {
+        if (signoffBox.checked && dayNumber() < SIGNOFF_MIN_DAY) {
+            signoffBox.checked = false;
+            syncSignoff();
+            tooEarly();
+        }
+    });
+    syncSignoff();
+
     /* ---------- Reading the form ---------- */
 
     function fmtDate(v) {
@@ -317,8 +365,10 @@
         return e.value.trim();
     }
 
-    function ready() {
-        var r = document.querySelector('input[name="ra-ready"]:checked');
+    // "mentor", "solo", or "" when not signed off
+    function signoff() {
+        if (!byId("ra-signoff").checked) return "";
+        var r = document.querySelector('input[name="ra-signoff-kind"]:checked');
         return r ? r.value : "";
     }
 
@@ -335,7 +385,7 @@
             id: "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
             name: byId("ra-name").value.trim(), role: byId("ra-role").value, truck: truck(),
             day: +byId("ra-day").value || 0, date: byId("ra-date").value,
-            scores: scores, overall: overallAvg(), ready: ready(), pdf: pdf || "", created: Date.now()
+            scores: scores, overall: overallAvg(), signoff: signoff(), pdf: pdf || "", created: Date.now()
         };
     }
 
@@ -575,28 +625,31 @@
         notes("Areas to Work On", text("ra-improve"));
         notes("Plan for the Next Ride-Along", text("ra-plan"));
 
-        /* ---- Readiness and signatures ---- */
-        ensure(160);
-        bar("Readiness and Signatures");
+        /* ---- The trainer's sign-off and the signatures ---- */
+        ensure(190);
+        bar("Trainer Sign-Off and Signatures");
         y += 6;
-        font("normal", 7, GRAY);
-        doc.text("READY TO RUN ON THEIR OWN?", M, y + 7.5);
-        var rx = M + doc.getTextWidth("READY TO RUN ON THEIR OWN?") + 14;
-        Object.keys(READY).forEach(function (k) {
-            var on = ready() === k;
+        var so = signoff();
+        Object.keys(SIGNOFF).forEach(function (k) {
+            var on = so === k;
             color("setDrawColor", NAVY);
             doc.setLineWidth(0.8);
-            doc.rect(rx, y, 9, 9, "S");
+            doc.rect(M, y, 9, 9, "S");
             if (on) {
                 doc.setLineWidth(1.4);
-                doc.line(rx + 2, y + 4.5, rx + 4, y + 7);
-                doc.line(rx + 4, y + 7, rx + 7.5, y + 1.5);
+                doc.line(M + 2, y + 4.5, M + 4, y + 7);
+                doc.line(M + 4, y + 7, M + 7.5, y + 1.5);
             }
             font(on ? "bold" : "normal", 9, on ? INK : GRAY);
-            doc.text(READY[k], rx + 14, y + 7.5);
-            rx += 14 + doc.getTextWidth(READY[k]) + 22;
+            doc.text(SIGNOFF[k], M + 14, y + 7.5);
+            y += 15;
         });
-        y += 18;
+        if (!so) {
+            font("italic", 7.5, GRAY);
+            doc.text("Not signed off on this ride-along.", M, y + 6);
+            y += 10;
+        }
+        y += 4;
 
         var sigW = CONTENT_W - 150, dateX = M + sigW + 24, dateW = CONTENT_W - sigW - 24, boxH = 40;
         function signLine(label, name, date, data) {

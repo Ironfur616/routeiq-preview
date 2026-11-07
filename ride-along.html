@@ -160,13 +160,24 @@
                     <label for="ra-plan">Plan for the Next Ride-Along</label>
                     <textarea id="ra-plan" name="ra-plan" rows="3"></textarea>
                 </div>
+            </fieldset>
+
+            <!-- The trainer's sign-off: from Day 3 on (ride-along.js stops the box before then) -->
+            <fieldset class="emp-fields">
+                <legend>TRAINER SIGN-OFF</legend>
 
                 <div class="field field-wide">
-                    <span class="field-label" id="ra-ready-label">Ready to Run on Their Own?</span>
-                    <div class="role-options" role="radiogroup" aria-labelledby="ra-ready-label">
-                        <label class="role-option"><input type="radio" name="ra-ready" value="not-yet"> Not yet</label>
-                        <label class="role-option"><input type="radio" name="ra-ready" value="close"> Close: more ride-alongs</label>
-                        <label class="role-option"><input type="radio" name="ra-ready" value="ready"> Ready</label>
+                    <div class="role-options">
+                        <label class="role-option"><input type="checkbox" id="ra-signoff" name="ra-signoff" value="yes" data-restore-change> Sign off this trainee</label>
+                    </div>
+                    <p class="ir-note">Available from Day 3 of ride-alongs.</p>
+                </div>
+
+                <div class="field field-wide" id="ra-signoff-options">
+                    <span class="field-label" id="ra-signoff-label">I think this trainee is ready to:</span>
+                    <div class="role-options ra-signoff-choices" role="radiogroup" aria-labelledby="ra-signoff-label">
+                        <label class="role-option"><input type="radio" name="ra-signoff-kind" value="mentor" disabled> Go with a mentor to complete their training period</label>
+                        <label class="role-option"><input type="radio" name="ra-signoff-kind" value="solo" disabled> Solo</label>
                     </div>
                 </div>
             </fieldset>

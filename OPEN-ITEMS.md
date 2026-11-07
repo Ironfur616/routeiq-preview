@@ -188,7 +188,8 @@ sheet. Still on the list (source in brackets):
 - 2026-11-07: Driver Road Test (road-test.html / road-test.js): the 49 CFR 391.31 road test. The eight required
   operations rated S / U / N/A (coupling marked "doesn't apply" unless there are combination units), result, examiner
   signature; the PDF adds the Certification of Road Test (391.31(f) wording) when passed. SSN is written in by hand,
-  never stored; examiner title / organization / address remembered (fleetMgrRoadTestExaminer).
+  never stored; examiner name, title and organization / address fill in from Settings → My Signature
+  (title and organization added there as optional fields), or are typed on the form.
 - 2026-11-07: Playbook: Import Lytx GPS Export takes any file name (read by its contents, CSV or Excel;
   route and label typed in the Import box), and Sort by has All (the default, every map in route order).
 - 2026-11-07: iPad changes (suggestions dropdown, Display Size, 600px form grid, legend fix) taken off main and

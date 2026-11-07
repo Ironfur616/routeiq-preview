@@ -7,6 +7,7 @@
    (391.31(d): the examiner rates each one and signs). Coupling and uncoupling only applies with
    combination units, so it starts marked "doesn't apply". A passed test also prints the
    Certification of Road Test (391.31(e)), in the wording of 391.31(f), on its own page.
+   It's used as an in-house test, so nothing printed or shown cites the regulation (2026-11-07).
 
    The Social Security number on the certificate is written in by hand: it's never kept on the
    tablet. The examiner's name, title and organization come from Settings → My Signature
@@ -31,7 +32,7 @@
 
     // The operations of 49 CFR 391.31(c)(1)-(8), each with what the examiner rates
     var OPERATIONS = [
-        { key: "pretrip", title: "Pre-Trip Inspection (49 CFR 392.7)", items: [
+        { key: "pretrip", title: "Pre-Trip Inspection", items: [
             "Service brakes, including trailer brake connections",
             "Parking (hand) brake",
             "Steering mechanism",
@@ -384,7 +385,7 @@
         var passed = result() === "pass";
 
         /* ===== Page 1: the road test form (391.31(d)) ===== */
-        header("Driver Road Test", "49 CFR 391.31");
+        header("Driver Road Test");
 
         // The tinted panel, four to a row (a wide value takes two)
         var ROWS = [
@@ -545,7 +546,7 @@
             rx += 14 + doc.getTextWidth(o[1]) + 26;
         });
         font("italic", 7.5, GRAY);
-        doc.text(passed ? "Certification of Road Test attached." : result() === "fail" ? "No certificate issued (49 CFR 391.31(e))." : "", rx, y + 7.5);
+        doc.text(passed ? "Certification of Road Test attached." : result() === "fail" ? "No certificate issued." : "", rx, y + 7.5);
         y += 16;
         signLine("Examiner Signature", [text("rt-examiner"), text("rt-ex-title")].filter(Boolean).join(", "), text("rt-sig-date"), sig);
         y += 4;
@@ -558,7 +559,7 @@
         if (passed) {
             doc.addPage();
             y = M;
-            header("Certification of Road Test", "49 CFR 391.31(e)");
+            header("Certification of Road Test");
             y += 10;
 
             // A label with its answer on a ruled line, one or two to a row
@@ -619,7 +620,7 @@
             y += 22;
 
             font("italic", 7.5, GRAY);
-            doc.splitTextToSize("The signed road test form and this certificate are kept in the driver qualification file. 49 CFR 391.51(b)(3).", CONTENT_W).forEach(function (line) {
+            doc.splitTextToSize("The signed road test form and this certificate are kept in the driver qualification file.", CONTENT_W).forEach(function (line) {
                 doc.text(line, M, y + 8);
                 y += 10;
             });
@@ -657,7 +658,7 @@
             var form = byId("rt-form");
             if (form.reportValidity && !form.reportValidity()) return false;
             var n = unrated();
-            if (n && !confirm(n + " item" + (n === 1 ? " isn't" : "s aren't") + " rated yet. FMCSA asks for each operation to be rated. Make the PDF anyway?")) return false;
+            if (n && !confirm(n + " item" + (n === 1 ? " isn't" : "s aren't") + " rated yet. Each item should be rated. Make the PDF anyway?")) return false;
             var blank = window.RouteIQSignature && window.RouteIQSignature.leftBlank();
             if (!signature() && !blank) {
                 return confirm("The examiner hasn't signed this road test yet. Make the PDF anyway?");

@@ -195,7 +195,7 @@
                 <div class="field field-wide">
                     <label for="rt-org">Organization and Address of Examiner</label>
                     <textarea id="rt-org" name="rt-org" rows="2" required></textarea>
-                    <p class="ir-note">Title, organization and address are remembered for the next road test.</p>
+                    <p class="ir-note">Title and organization fill in from Settings → My Signature when they're saved there.</p>
                 </div>
 
                 <div class="field">
@@ -203,7 +203,7 @@
                     <input type="date" id="rt-sig-date" name="rt-sig-date">
                 </div>
 
-                <div class="signature-field field-wide" data-signature data-manager="rt-examiner">
+                <div class="signature-field field-wide" data-signature data-manager="rt-examiner" data-manager-title="rt-ex-title">
                     <label id="rt-sig-label">Examiner Signature</label>
                     <canvas class="signature-pad" role="img" aria-labelledby="rt-sig-label"></canvas>
                     <input type="hidden" name="rt-sig-examiner">

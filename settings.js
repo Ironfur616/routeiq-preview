@@ -64,6 +64,11 @@
                     "<strong>Leave signature blank</strong> when someone else will sign the printed copy by hand.</p>" +
                 '<label class="settings-label" for="my-sig-name">Printed Name</label>' +
                 '<input type="text" class="settings-input" id="my-sig-name" autocomplete="name">' +
+                '<label class="settings-label" for="my-sig-title">Title (optional)</label>' +
+                '<input type="text" class="settings-input" id="my-sig-title" autocomplete="organization-title">' +
+                '<label class="settings-label" for="my-sig-org">Organization and Address (optional)</label>' +
+                '<textarea class="settings-input" id="my-sig-org" rows="3" autocomplete="off"></textarea>' +
+                '<p class="settings-hint">Title and organization fill in on forms that ask for them, like the Driver Road Test.</p>' +
                 '<div class="signature-field" data-signature>' +
                     '<label id="my-sig-label">Signature</label>' +
                     '<canvas class="signature-pad" role="img" aria-labelledby="my-sig-label"></canvas>' +
@@ -157,6 +162,8 @@
     /* ---------- My Signature ---------- */
 
     var sigName = dialog.querySelector("#my-sig-name");
+    var sigTitle = dialog.querySelector("#my-sig-title");
+    var sigOrg = dialog.querySelector("#my-sig-org");
     var sigField = dialog.querySelector(".settings-signature [data-signature]");
     var sigInput = sigField.querySelector('input[type="hidden"]');
     var sigStatus = dialog.querySelector(".my-sig-status");
@@ -217,6 +224,8 @@
 
     if (store) {
         sigName.addEventListener("input", function () { sigSave({ name: sigName.value.trim() }); });
+        sigTitle.addEventListener("input", function () { sigSave({ title: sigTitle.value.trim() }); });
+        sigOrg.addEventListener("input", function () { sigSave({ org: sigOrg.value.trim() }); });
         // Signing (or Clear) saves straight away
         sigInput.addEventListener("change", function () {
             trimmed(sigInput.value).then(function (sig) { sigSave({ sig: sig }); });
@@ -232,6 +241,8 @@
         if (!store || !window.SignaturePad) return;
         var mine = store.load();
         sigName.value = mine ? mine.name : "";
+        sigTitle.value = mine ? mine.title || "" : "";
+        sigOrg.value = mine ? mine.org || "" : "";
         window.SignaturePad.init(sigField);
         sigField.restoreSignature(mine && mine.sig ? mine.sig : "");
         sigDescribe();

@@ -6,7 +6,11 @@
    (Observer, Inspector, Supervisor, Route Manager). A new form gets the saved signature and name
    there; a draft put back keeps whatever it had. Under the pad, Leave signature blank empties it
    and stops it filling in, for a copy someone else will sign by hand once it's printed (another
-   route manager did the observation). That choice is saved with the draft. */
+   route manager did the observation). That choice is saved with the draft.
+
+   Also kept (optional): the route manager's title and organization (name and address), for forms
+   that ask for them (Driver Road Test's examiner). A pad marked data-manager-title="<id>" gets the
+   title filled in with the name, and loses it with the name when the signature is left blank. */
 (function () {
     "use strict";
 
@@ -15,7 +19,7 @@
     function load() {
         try {
             var m = JSON.parse(localStorage.getItem(KEY) || "null");
-            return m && (m.sig || m.name) ? m : null;
+            return m && (m.sig || m.name || m.title || m.org) ? m : null;
         } catch (e) {
             return null;
         }
@@ -23,7 +27,9 @@
 
     function save(m) {
         try {
-            if (m && (m.sig || m.name)) localStorage.setItem(KEY, JSON.stringify({ name: m.name || "", sig: m.sig || "", updated: Date.now() }));
+            if (m && (m.sig || m.name || m.title || m.org)) {
+                localStorage.setItem(KEY, JSON.stringify({ name: m.name || "", sig: m.sig || "", title: m.title || "", org: m.org || "", updated: Date.now() }));
+            }
             else localStorage.removeItem(KEY);
             return true;
         } catch (e) {
@@ -42,6 +48,7 @@
     var field = document.querySelector("[data-signature][data-manager]");
     if (!field || !field.restoreSignature) return;
     var nameInput = document.getElementById(field.getAttribute("data-manager"));
+    var titleInput = field.hasAttribute("data-manager-title") ? document.getElementById(field.getAttribute("data-manager-title")) : null;
     var hidden = field.querySelector('input[type="hidden"]');
 
     var label = document.createElement("label");
@@ -58,12 +65,13 @@
     label.appendChild(text);
     field.appendChild(label);
 
-    function setName(value) {
-        if (!nameInput) return;
-        nameInput.value = value;
-        nameInput.dispatchEvent(new Event("input", { bubbles: true }));
-        nameInput.dispatchEvent(new Event("change", { bubbles: true }));
+    function setValue(input, value) {
+        if (!input) return;
+        input.value = value;
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        input.dispatchEvent(new Event("change", { bubbles: true }));
     }
+    function setName(value) { setValue(nameInput, value); }
 
     // The saved signature and name, where the form doesn't have its own yet
     function apply() {
@@ -71,6 +79,7 @@
         if (!mine || box.checked) return;
         if (mine.sig && !hidden.value) field.restoreSignature(mine.sig);
         if (mine.name && nameInput && !nameInput.value.trim()) setName(mine.name);
+        if (mine.title && titleInput && !titleInput.value.trim()) setValue(titleInput, mine.title);
     }
 
     function sync() {
@@ -80,6 +89,7 @@
             field.restoreSignature("");
             // The saved name goes too; a name typed for whoever will sign stays
             if (mine && mine.name && nameInput && nameInput.value.trim() === mine.name) setName("");
+            if (mine && mine.title && titleInput && titleInput.value.trim() === mine.title) setValue(titleInput, "");
         } else {
             apply();
         }

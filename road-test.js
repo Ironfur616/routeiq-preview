@@ -9,8 +9,8 @@
    Certification of Road Test (391.31(e)), in the wording of 391.31(f), on its own page.
 
    The Social Security number on the certificate is written in by hand: it's never kept on the
-   tablet. The examiner's title, organization and address are remembered for the next test
-   (fleetMgrRoadTestExaminer). generate-pdf.js runs the Generate PDF button and Saved PDFs; the
+   tablet. The examiner's name, title and organization come from Settings → My Signature
+   (my-signature.js) when saved there; otherwise they're typed in. generate-pdf.js runs the Generate PDF button and Saved PDFs; the
    company line and logo come from brand.js. */
 (function () {
     "use strict";
@@ -27,7 +27,6 @@
     var PAGE_W = 612, PAGE_H = 792, M = 32, CONTENT_W = PAGE_W - M * 2, BOTTOM = PAGE_H - 40;
     var TITLE = "Driver Road Test";
     var NONE = "—";
-    var EXAMINER_KEY = "fleetMgrRoadTestExaminer";
     var TRAINEES_KEY = "fleetMgrTrainees";
 
     // The operations of 49 CFR 391.31(c)(1)-(8), each with what the examiner rates
@@ -228,19 +227,10 @@
         if (v !== this.value) this.value = v;
     });
 
-    /* ---------- The examiner's title, organization and address, remembered ---------- */
-
-    function loadExaminer() {
-        try { return JSON.parse(localStorage.getItem(EXAMINER_KEY) || "null") || {}; } catch (e) { return {}; }
-    }
-    function saveExaminer() {
-        try {
-            localStorage.setItem(EXAMINER_KEY, JSON.stringify({ title: byId("rt-ex-title").value.trim(), org: byId("rt-org").value.trim() }));
-        } catch (e) { /* just this test */ }
-    }
-    var ex = loadExaminer();
-    if (!byId("rt-ex-title").value && ex.title) byId("rt-ex-title").value = ex.title;
-    if (!byId("rt-org").value) byId("rt-org").value = ex.org || (window.RouteIQBrand || {}).company || "";
+    /* ---------- The examiner's organization, from Settings → My Signature ----------
+       (the name and title are filled in with the signature by my-signature.js) */
+    var mine = window.RouteIQSignature && window.RouteIQSignature.load();
+    if (mine && mine.org && !byId("rt-org").value.trim()) byId("rt-org").value = mine.org;
 
     // A new test is dated today (a draft put back keeps its own dates)
     var d = new Date();
@@ -658,7 +648,6 @@
         check: function () {
             var form = byId("rt-form");
             if (form.reportValidity && !form.reportValidity()) return false;
-            saveExaminer();
             var n = unrated();
             if (n && !confirm(n + " item" + (n === 1 ? " isn't" : "s aren't") + " rated yet. FMCSA asks for each operation to be rated. Make the PDF anyway?")) return false;
             var blank = window.RouteIQSignature && window.RouteIQSignature.leftBlank();

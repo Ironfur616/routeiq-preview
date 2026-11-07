@@ -164,8 +164,6 @@ sheet. Still on the list (source in brackets):
       (generate-pdf.js, rca.js, route-streets.js, map-live.js prints), the logo on PDFs
       (assets/icons/ew-logo-192.png), and "Earthwise Uniform" items on the observation forms. Outside
       PDFs the app shows only the Route IQ logo since 2026-10-27 (home screen, PIN / sign-in screen).
-- [ ] **Driver Road Test form** (Training → Driver Road Test). A placeholder page (cone, "under development") since
-      2026-11-03; the user is brainstorming what goes on the form.
 - [ ] **Post Accident form** (Training → Development → Post Accident). A placeholder page since 2026-11-03;
       waiting on details from the safety department before building it.
 - [ ] **Onboarding section** (asked 2026-11-03, not built): a day-one checklist per trainee (paperwork, Paycor,
@@ -187,6 +185,10 @@ sheet. Still on the list (source in brackets):
       publishes to Drive must be added as a test user, or the app published.
 
 ## Done
+- 2026-11-07: Driver Road Test (road-test.html / road-test.js): the 49 CFR 391.31 road test. The eight required
+  operations rated S / U / N/A (coupling marked "doesn't apply" unless there are combination units), result, examiner
+  signature; the PDF adds the Certification of Road Test (391.31(f) wording) when passed. SSN is written in by hand,
+  never stored; examiner title / organization / address remembered (fleetMgrRoadTestExaminer).
 - 2026-11-07: Playbook: Import Lytx GPS Export takes any file name (read by its contents, CSV or Excel;
   route and label typed in the Import box), and Sort by has All (the default, every map in route order).
 - 2026-11-07: iPad changes (suggestions dropdown, Display Size, 600px form grid, legend fix) taken off main and

@@ -91,7 +91,7 @@
     ];
     var SCORES = [["1", "1", "Not yet"], ["2", "2", "Needs a lot of help"], ["3", "3", "Needs some help"],
         ["4", "4", "With reminders"], ["5", "5", "On their own"], ["no", "N/O", "Not observed"]];
-    // Before 2026-11-07 a day logged "ready to run on their own" (shown in Progress So Far)
+    // Ready to run on their own: a clerical check, separate from the sign-off and its Day 3 rule
     var READY = { "not-yet": "Not yet", close: "Close: more ride-alongs", ready: "Ready" };
     // The trainer's sign-off, from Day 3 of ride-alongs
     var SIGNOFF_MIN_DAY = 3;
@@ -268,7 +268,7 @@
         list.textContent = "";
         box.hidden = !days.length;
         days.forEach(function (e) {
-            list.appendChild(el("li", null, "Day " + e.day + " (" + fmtDate(e.date) + "): " + fmtAvg(e.overall) + " of 5" + (e.signoff ? ", " + SIGNOFF_SHORT[e.signoff] : e.ready ? ", " + (READY[e.ready] || e.ready) : "")));
+            list.appendChild(el("li", null, "Day " + e.day + " (" + fmtDate(e.date) + "): " + fmtAvg(e.overall) + " of 5" + (e.ready ? ", ready on their own: " + (READY[e.ready] || e.ready) : "") + (e.signoff ? ", " + SIGNOFF_SHORT[e.signoff] : "")));
         });
     }
 
@@ -365,6 +365,11 @@
         return e.value.trim();
     }
 
+    function ready() {
+        var r = document.querySelector('input[name="ra-ready"]:checked');
+        return r ? r.value : "";
+    }
+
     // "mentor", "solo", or "" when not signed off
     function signoff() {
         if (!byId("ra-signoff").checked) return "";
@@ -385,7 +390,7 @@
             id: "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
             name: byId("ra-name").value.trim(), role: byId("ra-role").value, truck: truck(),
             day: +byId("ra-day").value || 0, date: byId("ra-date").value,
-            scores: scores, overall: overallAvg(), signoff: signoff(), pdf: pdf || "", created: Date.now()
+            scores: scores, overall: overallAvg(), ready: ready(), signoff: signoff(), pdf: pdf || "", created: Date.now()
         };
     }
 
@@ -624,6 +629,28 @@
         notes("Strengths", text("ra-strengths"));
         notes("Areas to Work On", text("ra-improve"));
         notes("Plan for the Next Ride-Along", text("ra-plan"));
+
+        /* ---- Ready to run on their own (clerical) and what they still need ---- */
+        ensure(70);
+        bar("Ready to Run on Their Own?");
+        y += 6;
+        var rx = M, rd = ready();
+        Object.keys(READY).forEach(function (k) {
+            var on = rd === k;
+            color("setDrawColor", NAVY);
+            doc.setLineWidth(0.8);
+            doc.rect(rx, y, 9, 9, "S");
+            if (on) {
+                doc.setLineWidth(1.4);
+                doc.line(rx + 2, y + 4.5, rx + 4, y + 7);
+                doc.line(rx + 4, y + 7, rx + 7.5, y + 1.5);
+            }
+            font(on ? "bold" : "normal", 9, on ? INK : GRAY);
+            doc.text(READY[k], rx + 14, y + 7.5);
+            rx += 14 + doc.getTextWidth(READY[k]) + 22;
+        });
+        y += 16;
+        notes("What They Still Need to Work On", text("ra-ready-notes"));
 
         /* ---- The trainer's sign-off and the signatures ---- */
         ensure(190);

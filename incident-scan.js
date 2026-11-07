@@ -376,7 +376,9 @@
             label.appendChild(tick);
             label.appendChild(document.createTextNode(" " + LABELS[key]));
             var input = document.createElement("input");
-            input.type = field.type === "date" ? "date" : "text";
+            input.type = field.type === "date" || field.type === "tel" ? field.type : "text";
+            // The same keypad as the form's box it fills (number pad for NAIC and year)
+            if (field.inputMode) input.inputMode = field.inputMode;
             input.id = id;
             input.value = value;
             input.setAttribute("aria-label", LABELS[key]);

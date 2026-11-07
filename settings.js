@@ -54,6 +54,10 @@
                 '<p class="settings-now" aria-live="polite"></p>' +
             "</fieldset>" +
             '<fieldset class="settings-group">' +
+                "<legend>Device Type</legend>" +
+                '<div class="settings-options settings-devices"></div>' +
+            "</fieldset>" +
+            '<fieldset class="settings-group">' +
                 "<legend>Menu Side</legend>" +
                 '<div class="settings-options settings-sides"></div>' +
             "</fieldset>" +
@@ -114,6 +118,80 @@
         label.appendChild(text);
         optionsEl.appendChild(label);
     });
+
+    /* ---------- Device Type ----------
+       Tablet or phone (theme.js keeps it and does the work): a phone's keyboard waits for a tap
+       and the header and tabs step aside while typing. Asked the first time the app opens on a
+       device, below. */
+
+    var DEVICES = [
+        ["tablet", "Tablet", "Forms can put the cursor in their first box, and the header and tabs always show."],
+        ["phone", "Phone", "The keyboard waits until you tap a box, and the header and tabs step aside while you type."]
+    ];
+    var devicesEl = dialog.querySelector(".settings-devices");
+    DEVICES.forEach(function (d) {
+        var label = document.createElement("label");
+        label.className = "settings-option";
+        var input = document.createElement("input");
+        input.type = "radio";
+        input.name = "device-type";
+        input.value = d[0];
+        input.addEventListener("change", function () {
+            if (input.checked && window.RouteIQDevice) window.RouteIQDevice.set(d[0]);
+        });
+        var text = document.createElement("span");
+        text.className = "settings-option-text";
+        var title = document.createElement("span");
+        title.className = "settings-option-title";
+        title.textContent = d[1];
+        var hint = document.createElement("span");
+        hint.className = "settings-option-hint";
+        hint.textContent = d[2];
+        text.appendChild(title);
+        text.appendChild(hint);
+        label.appendChild(input);
+        label.appendChild(text);
+        devicesEl.appendChild(label);
+    });
+
+    // The first time the app opens on a device (once it's unlocked): phone or tablet?
+    function askDevice() {
+        if (!window.RouteIQDevice || window.RouteIQDevice.get()) return;
+        var ask = document.createElement("dialog");
+        ask.className = "send-dialog mt-dialog device-ask";
+        ask.setAttribute("aria-labelledby", "device-ask-title");
+        ask.innerHTML =
+            '<div class="mt-dialog-head"><h2 id="device-ask-title">Phone or Tablet?</h2></div>' +
+            '<div class="settings-body">' +
+                '<p class="settings-hint">Route IQ sets the keyboard up for the device it\u2019s on. Which is this?</p>' +
+                '<div class="device-ask-choices">' +
+                    '<button type="button" class="generate-pdf" data-device="tablet">Tablet</button>' +
+                    '<button type="button" class="generate-pdf" data-device="phone">Phone</button>' +
+                "</div>" +
+                '<p class="settings-hint">You can change this later in Settings \u2192 Device Type.</p>' +
+            "</div>";
+        // It needs an answer: Escape and the back gesture don't close it
+        ask.addEventListener("cancel", function (e) { e.preventDefault(); });
+        Array.prototype.forEach.call(ask.querySelectorAll("[data-device]"), function (b) {
+            b.addEventListener("click", function () {
+                window.RouteIQDevice.set(b.getAttribute("data-device"));
+                ask.close();
+                ask.remove();
+            });
+        });
+        document.body.appendChild(ask);
+        ask.showModal();
+    }
+    var root = document.documentElement;
+    if (!root.classList.contains("pin-locked")) askDevice();
+    else {
+        var unlockWatch = new MutationObserver(function () {
+            if (root.classList.contains("pin-locked")) return;
+            unlockWatch.disconnect();
+            askDevice();
+        });
+        unlockWatch.observe(root, { attributes: true, attributeFilter: ["class"] });
+    }
 
     /* ---------- Menu Side ---------- */
 
@@ -300,6 +378,8 @@
         if (nav && nav.classList.contains("is-open") && navClose) navClose.click();
         var pref = RouteIQTheme.preference();
         Array.prototype.forEach.call(optionsEl.querySelectorAll("input"), function (i) { i.checked = i.value === pref; });
+        var device = window.RouteIQDevice ? window.RouteIQDevice.get() : "";
+        Array.prototype.forEach.call(devicesEl.querySelectorAll("input"), function (i) { i.checked = i.value === (device || "tablet"); });
         var side = window.RouteIQSides && window.RouteIQSides.get ? window.RouteIQSides.get() : "ops";
         Array.prototype.forEach.call(sidesEl.querySelectorAll("input"), function (i) { i.checked = i.value === side; });
         describe();

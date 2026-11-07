@@ -7574,3 +7574,23 @@ label.cp-house-row {
     color: var(--ink);
 }
 
+/* ---------- Phone keyboard (theme.js, Settings → Device Type) ----------
+   On a phone, while the keyboard is up the header and tab bar step aside so the form being typed
+   in gets the space above the keyboard. A tablet never gets the class. */
+html[data-device="phone"].keyboard-up .app-header,
+html[data-device="phone"].keyboard-up .tab-bar {
+    display: none;
+}
+
+/* The first-run question: phone or tablet? */
+.device-ask-choices {
+    display: grid;
+    gap: 0.75rem;
+}
+
+@media (min-width: 600px) {
+    .device-ask-choices {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+

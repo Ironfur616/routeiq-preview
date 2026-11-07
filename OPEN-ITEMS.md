@@ -184,7 +184,15 @@ sheet. Still on the list (source in brackets):
 - [ ] **Google Drive sign-in is in Testing mode** in the Cloud project: anyone else who backs up or
       publishes to Drive must be added as a test user, or the app published.
 
+- [ ] **iOS / iPad builds: Device Type** (noted 2026-11-07). Settings → Device Type (Tablet / Phone, asked on first
+      open, theme.js) picks keyboard behavior. A future iOS build should add its own choices there (iPad, iPhone)
+      and bring the iPad fixes over from the `ipad` branch behind them, so Android tablet and phone stay as they are.
+
 ## Done
+- 2026-11-07: Device Type (Settings, asked the first time the app opens on a device): Tablet keeps every form as it
+  was; Phone stops code and pop-ups from opening the keyboard on their own (it waits for a tap; moving on while
+  typing still works), scrolls the box being typed in into view, and hides the header and tab bar while the
+  keyboard is up. Not chosen yet behaves as Tablet. Number fields already open the number pad.
 - 2026-11-07: Ride-Along Training (ride-along.html / ride-along.js, Training menu): one form per day in the truck
   with a driver trainee; five sections scored 1-5 or N/O (collection items follow the truck type), section and
   overall scores, strengths / work on / plan, trainer sign-off from Day 3 (with a mentor, or solo), signatures. Each PDF logs the day

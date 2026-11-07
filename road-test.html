@@ -210,8 +210,17 @@
                     <button type="button" class="signature-clear">Clear</button>
                 </div>
 
-                <div class="field field-wide">
-                    <p class="ir-statement"><strong>Driver Signature.</strong> The driver signs the printed copy by hand to show they received it. The original goes in the driver qualification file.</p>
+                <div class="field">
+                    <label for="rt-driver-date">Driver Date Signed</label>
+                    <input type="date" id="rt-driver-date" name="rt-driver-date">
+                </div>
+
+                <div class="signature-field field-wide" data-signature>
+                    <label id="rt-driver-sig-label">Driver Signature</label>
+                    <canvas class="signature-pad" role="img" aria-labelledby="rt-driver-sig-label"></canvas>
+                    <input type="hidden" name="rt-sig-driver">
+                    <button type="button" class="signature-clear">Clear</button>
+                    <p class="ir-note" id="rt-driver-note">Optional. The driver signs to show they reviewed the results and received a copy. Left unsigned, the printed copy has a line to sign by hand.</p>
                 </div>
             </fieldset>
 

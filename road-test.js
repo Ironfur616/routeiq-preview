@@ -272,10 +272,16 @@
         return r ? r.value : "";
     }
 
-    function signature() {
-        var input = document.querySelector('input[name="rt-sig-examiner"]');
+    function signature(name) {
+        var input = document.querySelector('input[name="' + (name || "rt-sig-examiner") + '"]');
         return input ? input.value : "";
     }
+
+    // The driver signing dates it today, if it isn't dated yet
+    var driverSig = document.querySelector('input[name="rt-sig-driver"]');
+    driverSig.addEventListener("change", function () {
+        if (driverSig.value && !byId("rt-driver-date").value) byId("rt-driver-date").value = today;
+    });
 
     function unrated() {
         var n = 0;
@@ -543,7 +549,10 @@
         y += 16;
         signLine("Examiner Signature", [text("rt-examiner"), text("rt-ex-title")].filter(Boolean).join(", "), text("rt-sig-date"), sig);
         y += 4;
-        signLine("Driver Signature (copy received)", text("rt-name"), "", "");
+        // The driver's, signed on the tablet or left as a line to sign by hand: on a passed test they
+        // received a copy, on a failed one they reviewed the results
+        var dSig = signature("rt-sig-driver"), dDate = dSig ? text("rt-driver-date") : "";
+        signLine(passed || !result() ? "Driver Signature (copy received)" : "Driver Signature (results reviewed)", text("rt-name"), dDate, dSig);
 
         /* ===== Page 2: the Certification of Road Test (391.31(e), (f)) ===== */
         if (passed) {
@@ -609,7 +618,7 @@
             doc.line(M, y + 4, M + CONTENT_W, y + 4);
             y += 22;
 
-            signLine("Driver Signature (copy received)", text("rt-name"), "", "");
+            signLine("Driver Signature (copy received)", text("rt-name"), dDate, dSig);
             font("italic", 7.5, GRAY);
             doc.splitTextToSize("A copy of this certificate is given to the driver. The signed road test form and this certificate (the original or a copy) are kept in the driver qualification file. 49 CFR 391.31(g), 391.51(b)(3).", CONTENT_W).forEach(function (line) {
                 doc.text(line, M, y + 8);

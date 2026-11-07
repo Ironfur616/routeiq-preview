@@ -549,10 +549,10 @@
         y += 16;
         signLine("Examiner Signature", [text("rt-examiner"), text("rt-ex-title")].filter(Boolean).join(", "), text("rt-sig-date"), sig);
         y += 4;
-        // The driver's, signed on the tablet or left as a line to sign by hand: on a passed test they
-        // received a copy, on a failed one they reviewed the results
+        // The driver's, signed on the tablet or left as a line to sign by hand: they reviewed the
+        // results (a pre-employment test's form stays with the company; only the certificate is theirs)
         var dSig = signature("rt-sig-driver"), dDate = dSig ? text("rt-driver-date") : "";
-        signLine(passed || !result() ? "Driver Signature (copy received)" : "Driver Signature (results reviewed)", text("rt-name"), dDate, dSig);
+        signLine("Driver Signature (results reviewed)", text("rt-name"), dDate, dSig);
 
         /* ===== Page 2: the Certification of Road Test (391.31(e), (f)) ===== */
         if (passed) {

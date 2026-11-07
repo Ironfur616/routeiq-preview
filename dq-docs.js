@@ -1,6 +1,6 @@
 /* DQ Documents (dq-docs.html): a trainee's driver's license, front and back, and medical card,
-   photographed for their driver qualification file and made a PDF in the house format, one
-   document to a page.
+   photographed for their driver qualification file and made a PDF in the house format: the
+   details on page 1, the license front and back together on page 2, the medical card on page 3.
 
    Photos work like a scanner app: after the picture, Route IQ looks for the card against the
    background and puts the four corners on it (Find Card); they can be dragged onto the card's
@@ -708,9 +708,8 @@
             y += panelH + 10;
         }
 
-        // A document's picture, as large as the page allows, framed
-        function picture(p) {
-            var maxH = BOTTOM - y - 8;
+        // A document's picture, as large as its room allows, framed
+        function picture(p, maxH) {
             var k = Math.min(CONTENT_W / p.w, maxH / p.h);
             var w = p.w * k, h = p.h * k, x = M + (CONTENT_W - w) / 2;
             doc.addImage(p.dataUrl, "JPEG", x, y + 4, w, h, undefined, "FAST");
@@ -720,34 +719,39 @@
             y += h + 8;
         }
 
-        var pageCount = 0;
-        SLOTS.forEach(function (s) {
-            var p = previews[s.key];
-            if (!p) return;
-            if (pageCount++) doc.addPage();
-            header();
-            if (pageCount === 1) panel();
-            bar(s.pdf);
-            picture(p);
-        });
-        if (!pageCount) {
-            header();
-            panel();
+        /* ---- Page 1: the details; page 2: the license, front and back; page 3: the medical card ---- */
+        header();
+        panel();
+        var pages = [["front", "back"], ["med"]].map(function (keys) {
+            return SLOTS.filter(function (s) { return keys.indexOf(s.key) !== -1 && previews[s.key]; });
+        }).filter(function (list) { return list.length; });
+        if (!pages.length) {
             font("italic", 9, GRAY);
             doc.text("No document photos were taken.", M, y + 10);
         }
+        pages.forEach(function (list) {
+            doc.addPage();
+            header();
+            // Each picture gets an equal share of the page under the header
+            var room = (BOTTOM - y) / list.length - 13 - 12;
+            list.forEach(function (s) {
+                bar(s.pdf);
+                picture(previews[s.key], room);
+                y += 4;
+            });
+        });
 
         /* ---- Footer on every page ---- */
-        var pages = doc.getNumberOfPages();
+        var pageTotal = doc.getNumberOfPages();
         var footer = [TITLE, traineeName(), fmtDate(byId("dq-date").value)].filter(Boolean).join("  ·  ");
-        for (var pg = 1; pg <= pages; pg++) {
+        for (var pg = 1; pg <= pageTotal; pg++) {
             doc.setPage(pg);
             color("setDrawColor", RULE);
             doc.setLineWidth(0.5);
             doc.line(M, PAGE_H - 28, PAGE_W - M, PAGE_H - 28);
             font("normal", 6.5, GRAY);
             doc.text(footer, M, PAGE_H - 17);
-            doc.text("Page " + pg + " of " + pages, PAGE_W - M, PAGE_H - 17, { align: "right" });
+            doc.text("Page " + pg + " of " + pageTotal, PAGE_W - M, PAGE_H - 17, { align: "right" });
         }
         return doc;
     }

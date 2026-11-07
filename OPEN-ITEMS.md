@@ -185,6 +185,10 @@ sheet. Still on the list (source in brackets):
       publishes to Drive must be added as a test user, or the app published.
 
 ## Done
+- 2026-11-07: Ride-Along Training (ride-along.html / ride-along.js, Training menu): one form per day in the truck
+  with a driver trainee; five sections scored 1-5 or N/O (collection items follow the truck type), section and
+  overall scores, strengths / work on / plan, readiness, trainer and trainee signatures. Each PDF logs the day
+  (fleetMgrRideAlongLog); the form shows earlier days and the next day number, the PDF a progress table.
 - 2026-11-07: Driver Road Test (road-test.html / road-test.js): the 49 CFR 391.31 road test. The eight required
   operations rated S / U / N/A (coupling marked "doesn't apply" unless there are combination units), result, examiner
   signature; the PDF adds the Certification of Road Test (391.31(f) wording) when passed. SSN is written in by hand,

@@ -7525,3 +7525,52 @@ label.cp-house-row {
         margin-top: 0;
     }
 }
+
+/* ---------- Ride-Along Training (ride-along.js) ----------
+   Six score columns (1-5, N/O). On a phone the item sits above its scores; from 600px the scores
+   come first and the item beside them, as on the observation checklists. */
+.practice.ra-row {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.ra-row .practice-text {
+    grid-column: 1 / -1;
+    padding: 0.5rem 0 0;
+}
+
+.practice.ra-row[hidden] {
+    display: none;
+}
+
+@media (min-width: 600px) {
+    .practice.ra-row {
+        grid-template-columns: repeat(6, 2.75rem) 1fr;
+    }
+
+    .ra-row .practice-text {
+        grid-column: 7;
+        grid-row: 1;
+        padding: 0.5rem 0 0.5rem 0.5rem;
+    }
+}
+
+/* A section's average under its items, and the day's overall in the summary */
+.ra-avg,
+.ra-overall {
+    margin: 0.75rem 0 0;
+    color: var(--heading);
+    font-weight: 700;
+}
+
+.ra-overall {
+    margin: 0;
+    font-size: 1.125rem;
+}
+
+/* The trainee's earlier days */
+.ra-progress-list {
+    margin: 0.25rem 0 0;
+    padding-left: 1.25rem;
+    color: var(--ink);
+}
+

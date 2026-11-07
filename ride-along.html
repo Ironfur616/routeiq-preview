@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
+    <script src="theme.js"></script>
+    <script>
+        (function () {
+            try {
+                if (sessionStorage.getItem("fleetMgrUnlocked") !== "yes") {
+                    document.documentElement.classList.add("pin-locked");
+                }
+            } catch (e) {
+                document.documentElement.classList.add("pin-locked");
+            }
+        })();
+    </script>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+    <meta name="theme-color" content="#046635">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Route IQ">
+    <title>Ride-Along Training · Route IQ</title>
+</head>
+
+<body>
+    <section class="obs-key-section">
+        <div class="obs-key" role="group" aria-labelledby="obs-key-title">
+            <h2 id="obs-key-title">Scoring</h2>
+            <dl>
+                <div>
+                    <dt>1</dt>
+                    <dd>Not yet</dd>
+                </div>
+                <div>
+                    <dt>2</dt>
+                    <dd>Needs a lot of help</dd>
+                </div>
+                <div>
+                    <dt>3</dt>
+                    <dd>Needs some help</dd>
+                </div>
+                <div>
+                    <dt>4</dt>
+                    <dd>With reminders</dd>
+                </div>
+                <div>
+                    <dt>5</dt>
+                    <dd>On their own</dd>
+                </div>
+                <div>
+                    <dt>N/O</dt>
+                    <dd>Not observed</dd>
+                </div>
+            </dl>
+        </div>
+    </section>
+
+    <!-- A day in the truck with a driver trainee: one form per day, each item scored 1-5
+         (ride-along.js builds the sections; the collection items follow the truck type). Each PDF
+         made logs the day's section scores (fleetMgrRideAlongLog), so the next day's form and PDF
+         show the trainee's progress. What's filled in is the tab's draft. -->
+    <section class="emp-info-section">
+        <form class="emp-info" id="ra-form" data-title="Ride-Along Training" data-pdf-builder="RideAlongPdf">
+            <fieldset class="emp-fields">
+                <legend>TRAINEE INFORMATION</legend>
+
+                <div class="field field-wide">
+                    <label for="ra-name">Trainee</label>
+                    <input type="text" id="ra-name" name="ra-name" list="ra-trainees" autocomplete="off" required>
+                    <datalist id="ra-trainees"></datalist>
+                </div>
+
+                <div class="field">
+                    <label for="ra-role">Role</label>
+                    <select id="ra-role" name="ra-role">
+                        <option value="">Select…</option>
+                        <option value="res-rear-driver">Residential Rear Load Driver</option>
+                        <option value="com-fel-driver">Commercial FEL Driver</option>
+                        <option value="com-roll-off-driver">Commercial Roll-Off Driver</option>
+                        <option value="other-driver">Other Driver</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="ra-day">Ride-Along Day</label>
+                    <input type="number" id="ra-day" name="ra-day" inputmode="numeric" min="1" step="1" required>
+                </div>
+
+                <div class="field field-wide ra-progress" id="ra-progress" hidden>
+                    <span class="field-label">Progress So Far</span>
+                    <ol class="ra-progress-list" id="ra-progress-list"></ol>
+                </div>
+            </fieldset>
+
+            <fieldset class="emp-fields">
+                <legend>RIDE-ALONG DETAILS</legend>
+
+                <div class="field">
+                    <label for="ra-date">Date</label>
+                    <input type="date" id="ra-date" name="ra-date" required>
+                </div>
+
+                <div class="field">
+                    <label for="ra-route">Route</label>
+                    <input type="text" id="ra-route" name="ra-route" autocomplete="off">
+                </div>
+
+                <div class="field">
+                    <label for="ra-time">Start Time</label>
+                    <input type="time" id="ra-time" name="ra-time">
+                </div>
+
+                <div class="field">
+                    <label for="ra-end-time">End Time</label>
+                    <input type="time" id="ra-end-time" name="ra-end-time">
+                </div>
+
+                <div class="field">
+                    <label for="ra-unit">Unit #</label>
+                    <input type="text" id="ra-unit" name="ra-unit" autocomplete="off">
+                </div>
+
+                <div class="field">
+                    <label for="ra-truck">Truck Type</label>
+                    <select id="ra-truck" name="ra-truck" required>
+                        <option value="">Select…</option>
+                        <option value="rear">Rear Load</option>
+                        <option value="front">Front Load (FEL)</option>
+                        <option value="rolloff">Roll-Off</option>
+                        <option value="side">Side Load</option>
+                    </select>
+                </div>
+            </fieldset>
+
+            <!-- The scored sections go here (ride-along.js) -->
+            <div id="ra-sections"></div>
+
+            <fieldset class="emp-fields">
+                <legend>DAY SUMMARY</legend>
+
+                <div class="field field-wide">
+                    <p class="ra-overall" id="ra-overall" aria-live="polite">Overall: not scored yet</p>
+                </div>
+
+                <div class="field field-wide">
+                    <label for="ra-strengths">Strengths</label>
+                    <textarea id="ra-strengths" name="ra-strengths" rows="3"></textarea>
+                </div>
+
+                <div class="field field-wide">
+                    <label for="ra-improve">Areas to Work On</label>
+                    <textarea id="ra-improve" name="ra-improve" rows="3"></textarea>
+                </div>
+
+                <div class="field field-wide">
+                    <label for="ra-plan">Plan for the Next Ride-Along</label>
+                    <textarea id="ra-plan" name="ra-plan" rows="3"></textarea>
+                </div>
+
+                <div class="field field-wide">
+                    <span class="field-label" id="ra-ready-label">Ready to Run on Their Own?</span>
+                    <div class="role-options" role="radiogroup" aria-labelledby="ra-ready-label">
+                        <label class="role-option"><input type="radio" name="ra-ready" value="not-yet"> Not yet</label>
+                        <label class="role-option"><input type="radio" name="ra-ready" value="close"> Close: more ride-alongs</label>
+                        <label class="role-option"><input type="radio" name="ra-ready" value="ready"> Ready</label>
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset class="emp-fields">
+                <legend>SIGNATURES</legend>
+
+                <div class="field">
+                    <label for="ra-trainer">Trainer</label>
+                    <input type="text" id="ra-trainer" name="ra-trainer" autocomplete="off" required>
+                </div>
+
+                <div class="field">
+                    <label for="ra-sig-date">Date Signed</label>
+                    <input type="date" id="ra-sig-date" name="ra-sig-date">
+                </div>
+
+                <div class="signature-field field-wide" data-signature data-manager="ra-trainer">
+                    <label id="ra-sig-label">Trainer Signature</label>
+                    <canvas class="signature-pad" role="img" aria-labelledby="ra-sig-label"></canvas>
+                    <input type="hidden" name="ra-sig-trainer">
+                    <button type="button" class="signature-clear">Clear</button>
+                </div>
+
+                <div class="field">
+                    <label for="ra-trainee-date">Trainee Date Signed</label>
+                    <input type="date" id="ra-trainee-date" name="ra-trainee-date">
+                </div>
+
+                <div class="signature-field field-wide" data-signature>
+                    <label id="ra-trainee-sig-label">Trainee Signature</label>
+                    <canvas class="signature-pad" role="img" aria-labelledby="ra-trainee-sig-label"></canvas>
+                    <input type="hidden" name="ra-sig-trainee">
+                    <button type="button" class="signature-clear">Clear</button>
+                    <p class="ir-note">Optional. The trainee signs to show they went over the day's scores with you. Left unsigned, the PDF has a line to sign by hand.</p>
+                </div>
+            </fieldset>
+
+            <div class="form-actions">
+                <button type="button" class="generate-pdf" id="generate-pdf">Generate PDF</button>
+            </div>
+        </form>
+    </section>
+
+    <script src="date-select.js" defer></script>
+    <script src="signature-pad.js" defer></script>
+    <script src="my-signature.js" defer></script>
+    <script src="brand.js" defer></script>
+    <script src="jspdf.umd.min.js" defer></script>
+    <script src="pdf-store.js" defer></script>
+    <script src="ride-along.js" defer></script>
+    <script src="generate-pdf.js" defer></script>
+    <script src="pin-lock.js" defer></script>
+    <script src="sw-register.js" defer></script>
+</body>
+</html>

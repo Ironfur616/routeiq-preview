@@ -68,65 +68,10 @@
     scheduleNextSwitch();
     setInterval(apply, 60000);
 
-    /* ---------- Display size ----------
-       How big the app draws, kept in localStorage ("fleetMgrDisplaySize"): the text and most of the
-       layout are sized from the page's base font, so this scales them together.
-         "auto" (default)  smaller on an iPad (its screen is 768 points across, narrower than the
-                           Android tablets', so the same sizes fill more of it), normal elsewhere
-         "smaller" / "small" / "normal" / "large"  that size everywhere */
-    var SIZE_KEY = "fleetMgrDisplaySize";
-    var SIZES = { smaller: 81.25, small: 87.5, normal: 100, large: 112.5 };
-
-    function isIPad() {
-        var ua = navigator.userAgent || "";
-        return /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-    }
-
-    function sizePreference() {
-        try {
-            var v = localStorage.getItem(SIZE_KEY);
-            return SIZES[v] ? v : "auto";
-        } catch (e) {
-            return "auto";
-        }
-    }
-
-    function sizeResolved() {
-        var p = sizePreference();
-        return p !== "auto" ? p : isIPad() ? "small" : "normal";
-    }
-
-    function applySize() {
-        var pct = SIZES[sizeResolved()];
-        document.documentElement.style.fontSize = pct === 100 ? "" : pct + "%";
-    }
-
-    applySize();
-    window.addEventListener("storage", function (ev) {
-        if (ev.key === SIZE_KEY || ev.key === null) applySize();
-    });
-
     window.RouteIQTheme = {
         preference: preference,
         resolved: resolved,
         isNight: isNight,
-        sizePreference: sizePreference,
-        sizeResolved: sizeResolved,
-        isIPad: isIPad,
-        setSize: function (value) {
-            try {
-                if (value === "auto") localStorage.removeItem(SIZE_KEY);
-                else localStorage.setItem(SIZE_KEY, value);
-            } catch (e) { /* storage unavailable: applies to this page until it reloads */ }
-            applySize();
-            // Open tabs are their own pages; the storage event only reaches them from another page
-            try {
-                Array.prototype.forEach.call(document.querySelectorAll("iframe"), function (f) {
-                    try { if (f.contentWindow.RouteIQTheme) f.contentWindow.RouteIQTheme.refreshSize(); } catch (e) { /* not ours */ }
-                });
-            } catch (e) { /* no frames */ }
-        },
-        refreshSize: applySize,
         set: function (value) {
             try {
                 if (value === "auto") localStorage.removeItem(KEY);

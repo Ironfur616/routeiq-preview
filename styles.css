@@ -110,13 +110,6 @@ body {
     overscroll-behavior-y: none;
 }
 
-/* The size is the app's own (Settings → Display Size): no browser making text bigger on its own,
-   as an iPad does when turned sideways */
-html {
-    -webkit-text-size-adjust: 100%;
-    text-size-adjust: 100%;
-}
-
 body {
     margin: 0;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -544,19 +537,6 @@ body.nav-open {
     font-weight: 700;
 }
 
-/* On a two-column fieldset an iPad (iPadOS 17) lays the legend out in one column, which wrapped
-   "EMPLOYEE INFORMATION" onto two lines: it spans both, and on a tablet keeps to one line */
-.emp-info .emp-fields > legend {
-    grid-column: 1 / -1;
-    max-width: 100%;
-}
-
-@media (min-width: 600px) {
-    .emp-info .emp-fields > legend {
-        white-space: nowrap;
-    }
-}
-
 .emp-info .field + .field {
     margin-top: 1rem;
 }
@@ -830,10 +810,8 @@ body.nav-open {
     outline-offset: 2px;
 }
 
-/* Tablet and up: two-column grid, form kept to a readable width. Set in px, not em: an iPad
-   (768 across) with its text size turned up made 48em wider than the screen, so its fields
-   went one to a line. */
-@media (min-width: 600px) {
+/* Tablet and up: two-column grid, form kept to a readable width */
+@media (min-width: 48em) {
     .emp-info-section,
     .obs-key-section {
         max-width: 48rem;
@@ -7546,38 +7524,4 @@ label.cp-house-row {
     .ir-grid .field + .field {
         margin-top: 0;
     }
-}
-
-/* Suggestions under a text box (suggest.js), in place of the browser's own datalist */
-.suggest-list {
-    position: absolute;
-    z-index: 50;
-    max-height: 18rem;
-    margin: 0.125rem 0 0;
-    padding: 0.25rem 0;
-    overflow-y: auto;
-    list-style: none;
-    border: 1px solid rgba(var(--navy-rgb), 0.25);
-    border-radius: 8px;
-    background-color: var(--surface);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
-}
-
-.suggest-list li {
-    display: flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 0.25rem 0.75rem;
-    color: var(--ink);
-    cursor: pointer;
-    overflow-wrap: anywhere;
-}
-
-.suggest-list li + li {
-    border-top: 1px solid rgba(var(--navy-rgb), 0.08);
-}
-
-.suggest-list li.is-active,
-.suggest-list li:hover {
-    background-color: rgba(var(--navy-rgb), 0.1);
 }

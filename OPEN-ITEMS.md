@@ -183,15 +183,6 @@ sheet. Still on the list (source in brackets):
             note's Remind on date comes, even with Route IQ closed. Today reminders only show in the
             Notes list (red overdue, amber today). Needs the reminders in Firestore and a push sender
             (a scheduled Cloud Function) on top of the notification permission and service worker.
-- [ ] **Moving to an iPad (6th gen, iPadOS 17; started 2026-11-03).** Installed from Chrome with Share →
-      Add to Home Screen; its data is separate from a browser tab, so restore the backup inside the
-      home-screen app. Still to check or fix on the iPad:
-      - [ ] Location never asked: it's asked on Navigate / Record, and iPad Settings → Privacy & Security
-            → Location Services (Chrome, Safari Websites: While Using, Precise on) can block it first.
-            Waiting to hear what Navigate shows. The "allow location in the browser's settings" message
-            should give the iPad steps when running on an iPad.
-      - [ ] Screen stays on: iPadOS 17 ignores the keep-awake request in home-screen apps, so Auto-Lock
-            → Never during drives for now.
 - [ ] **Google Drive sign-in is in Testing mode** in the Cloud project: anyone else who backs up or
       publishes to Drive must be added as a test user, or the app published.
 
@@ -207,9 +198,6 @@ sheet. Still on the list (source in brackets):
   date, one per observation on its due date) that move with the start date and tick with the roster both ways; older
   trainees get them from Add Agenda Reminders on their card. Also: phone, email, emergency contact, specific roles,
   Transmission Restriction, Trainer renamed Mentor.
-- 2026-11-03: Suggestions under text boxes (addresses, routes, drivers, cities, units, Who) now come
-  from Route IQ's own dropdown (suggest.js) on every page, in place of the browser's datalist, which an
-  iPad only shows in the bar above the keyboard (and not at all with Predictive off).
 - 2026-11-02: Agenda: Carried over (earlier items with open action items or past due) with Move to
   today; Repeat (weekdays, weekly, every 2 weeks, monthly; days show until touched, then save on
   their own); templates (Driver Huddle, Safety Meeting, Account Review, Trainee Check-in, Save as

@@ -59,6 +59,12 @@
         return published[name];
     }
 
+    // Whether a file is an Excel workbook, by its first bytes (an .xlsx is a zip, "PK"; an old .xls
+    // starts D0 CF 11 E0), so a file reads right whatever it's called. Anything else is read as CSV text.
+    function isExcelBytes(b) {
+        return (b[0] === 0x50 && b[1] === 0x4b) || (b[0] === 0xd0 && b[1] === 0xcf && b[2] === 0x11 && b[3] === 0xe0);
+    }
+
     // Whether a spreadsheet is a GPS (Lytx location history) export rather than a route sheet:
     // its first row has latitude and longitude columns. Reads .xlsx with the page's XLSX reader.
     function isGpsFile(file) {
@@ -67,11 +73,13 @@
             return (head.indexOf("latitude") !== -1 || head.indexOf("lat") !== -1) &&
                 (head.indexOf("longitude") !== -1 || head.indexOf("lng") !== -1 || head.indexOf("lon") !== -1);
         }
-        if (/\.csv$/i.test(file.name)) {
-            return file.slice(0, 4096).text().then(function (t) { return hasLatLng(t.split(/\r?\n/)[0].split(",")); });
-        }
-        if (!/\.xlsx?$/i.test(file.name) || !window.XLSX) return Promise.resolve(false);
         return file.arrayBuffer().then(function (buf) {
+            var b = new Uint8Array(buf);
+            if (!isExcelBytes(b)) {
+                var first = new TextDecoder().decode(b.subarray(0, 4096)).split(/\r?\n/)[0];
+                return hasLatLng(first.split(",").map(function (h) { return h.replace(/^"|"$/g, ""); }));
+            }
+            if (!window.XLSX) return false;
             var wb = XLSX.read(new Uint8Array(buf), { type: "array", sheetRows: 1 });
             var rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: "" });
             return hasLatLng(rows[0]);
@@ -80,6 +88,7 @@
 
     window.MapLibrary = {
         isGpsFile: isGpsFile,
+        isExcelBytes: isExcelBytes,
         live: LIVE,
         findLive: findLive,
         // The route's name as the library (or this tablet) has it, or null when it has no published map

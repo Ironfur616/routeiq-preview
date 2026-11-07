@@ -4,7 +4,8 @@
    Import: a Lytx location-history export (.xlsx or .csv: date, time, type, latitude, longitude,
    speed(mph)...) is read on the device. Its "GPS Trail" rows, one every 30 seconds, are kept
    from leaving the yard (the first "Geofence End") to getting back (the last "Geofence Start").
-   The file name gives the route ("route M-1-2.xlsx"; text after "_" is the label). The export
+   Any file name will do: the file is read by what's in it, and the route and label are typed in
+   the Import box (a map's own Replace Trail keeps its route). The export
    also holds the truck, the yard and driving events, so it stays on this device: the trail lives
    only in the draft and is never published.
 
@@ -315,11 +316,13 @@
         return rows;
     }
 
+    // An Excel workbook or CSV text, told apart by what's inside rather than the file's name
     function readRows(file) {
-        if (/\.csv$/i.test(file.name)) return file.text().then(parseCsv);
-        if (!window.XLSX) return Promise.reject(new Error("The spreadsheet reader didn't load."));
         return file.arrayBuffer().then(function (buf) {
-            var wb = XLSX.read(new Uint8Array(buf), { type: "array" });
+            var b = new Uint8Array(buf);
+            if (!lib.isExcelBytes(b)) return parseCsv(new TextDecoder().decode(b));
+            if (!window.XLSX) throw new Error("The spreadsheet reader didn't load.");
+            var wb = XLSX.read(b, { type: "array" });
             return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: "" });
         });
     }
@@ -390,13 +393,6 @@
             vehicle: trailRows[0].vehicle || "",
             trimmed: left >= 0
         };
-    }
-
-    // "route M-1-2.xlsx" → M-1-2; "route M-5-1_Canton Recycle.xlsx" → M-5-1, Canton Recycle
-    function nameFromFile(name) {
-        var base = String(name).replace(/\.[^.]+$/, "").replace(/^route\s+/i, "").trim();
-        var i = base.indexOf("_");
-        return i < 0 ? { route: base, label: "" } : { route: base.slice(0, i).trim(), label: base.slice(i + 1).replace(/_/g, " ").trim() };
     }
 
     /* ---------- Streets from OpenStreetMap ---------- */
@@ -2375,20 +2371,19 @@
 
     function importFile(file) {
         messageEl.textContent = "Reading " + file.name + "\u2026";
-        var t, names;
+        var t;
         readRows(file).then(function (rows) {
             t = lytxTrail(rows);
-            names = nameFromFile(file.name);
-            return current(importFor || names.route);
+            return importFor ? current(importFor) : {};
         }).then(function (state) {
             importMode(false);
             pendingImport = t;
-            importRoute.value = importFor || names.route;
+            // The route is typed here (a map's own Replace Trail keeps its route and label)
+            importRoute.value = importFor || "";
             importRoute.readOnly = !!importFor;
-            // A route that already has a map keeps its label unless the file name gives one
             var existing = state.draft || state.lib;
-            importLabel.value = names.label || (existing && existing.label) || "";
-            importFileLabel = names.label;
+            importLabel.value = (existing && existing.label) || "";
+            importFileLabel = "";
             importLabelTouched = false;
             importSummary.textContent = t.trail.length + " GPS points" +
                 (t.start ? ", " + t.start.toLocaleDateString() + " " + timeText(t.start) + "–" + timeText(t.end) : "") +
@@ -2419,7 +2414,6 @@
                         if (found) return found;
                         return cache.match(req).then(function (res) {
                             var name = decodeURIComponent((res && res.headers.get("X-File-Name")) || "");
-                            if (!/\.(xlsx|xls|csv)$/i.test(name)) return null;
                             return res.blob().then(function (blob) {
                                 var file = new File([blob], name, { type: blob.type });
                                 return lib.isGpsFile(file).then(function (gps) { return gps ? { req: req, file: file } : null; });

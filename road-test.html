@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en" data-no-draft>
+<html lang="en">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
     <script src="theme.js"></script>
     <script>
         (function () {
@@ -27,19 +27,208 @@
 </head>
 
 <body>
-    <!-- Placeholder (2026-11-03): the Driver Road Test form is still being worked out -->
-    <section class="emp-info-section">
-        <div class="under-construction" role="status">
-            <svg class="under-construction-cone" viewBox="0 0 24 24" width="96" height="96" aria-hidden="true" focusable="false">
-                <path d="M10.1 2.5h3.8l5 15.5H5.1z" fill="#EA580C"/>
-                <path d="M8.5 8h7l1 3h-9zM6.9 13h10.2l1 3H5.9z" fill="#FFFFFF"/>
-                <rect x="2.5" y="18" width="19" height="3.5" rx="1.2" fill="#EA580C"/>
-            </svg>
-            <h2>Driver Road Test</h2>
-            <p>This form is under development. It will be ready in a future update.</p>
+    <section class="obs-key-section">
+        <div class="obs-key" role="group" aria-labelledby="obs-key-title">
+            <h2 id="obs-key-title">Rating Legend</h2>
+            <dl>
+                <div>
+                    <dt>S</dt>
+                    <dd>Satisfactory</dd>
+                </div>
+                <div>
+                    <dt>U</dt>
+                    <dd>Unsatisfactory</dd>
+                </div>
+                <div>
+                    <dt>N/A</dt>
+                    <dd>Not Applicable</dd>
+                </div>
+            </dl>
         </div>
     </section>
 
+    <!-- The road test of 49 CFR 391.31: the driver is rated on each of the eight operations the rule
+         lists (road-test.js builds those sections), the examiner signs, and a passed test also prints
+         the Certification of Road Test in the wording of 391.31(f). What's filled in is the tab's draft. -->
+    <section class="emp-info-section">
+        <form class="emp-info" id="rt-form" data-title="Driver Road Test" data-pdf-builder="RoadTestPdf">
+            <fieldset class="emp-fields">
+                <legend>DRIVER INFORMATION</legend>
+
+                <div class="field field-wide">
+                    <label for="rt-name">Driver's Name</label>
+                    <input type="text" id="rt-name" name="rt-name" list="rt-trainees" autocomplete="off" required>
+                    <datalist id="rt-trainees"></datalist>
+                </div>
+
+                <div class="field">
+                    <label for="rt-emp-id">Employee ID</label>
+                    <input type="text" id="rt-emp-id" name="rt-emp-id" autocomplete="off">
+                </div>
+
+                <div class="field">
+                    <label for="rt-license">Operator's License No.</label>
+                    <input type="text" id="rt-license" name="rt-license" autocomplete="off" required>
+                </div>
+
+                <div class="field">
+                    <label for="rt-state">State</label>
+                    <input type="text" id="rt-state" name="rt-state" autocomplete="off" maxlength="2" required>
+                </div>
+
+                <div class="field">
+                    <label for="rt-class">License Class</label>
+                    <select id="rt-class" name="rt-class">
+                        <option value="">Select…</option>
+                        <option value="A">Class A CDL</option>
+                        <option value="B">Class B CDL</option>
+                        <option value="C">Class C CDL</option>
+                        <option value="Non-CDL">Non-CDL</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="rt-lic-exp">License Expires</label>
+                    <input type="date" id="rt-lic-exp" name="rt-lic-exp">
+                </div>
+
+                <div class="field field-wide">
+                    <p class="ir-note">The Social Security number isn't kept on the tablet. The printed certificate leaves a line for it to be written in by hand.</p>
+                </div>
+            </fieldset>
+
+            <fieldset class="emp-fields">
+                <legend>TEST INFORMATION</legend>
+
+                <div class="field">
+                    <label for="rt-date">Date of Test</label>
+                    <input type="date" id="rt-date" name="rt-date" required>
+                </div>
+
+                <div class="field">
+                    <label for="rt-miles">Approximate Miles Driven</label>
+                    <input type="number" id="rt-miles" name="rt-miles" inputmode="decimal" min="0" step="0.1" required>
+                </div>
+
+                <div class="field">
+                    <label for="rt-time">Start Time</label>
+                    <input type="time" id="rt-time" name="rt-time">
+                </div>
+
+                <div class="field">
+                    <label for="rt-end-time">End Time</label>
+                    <input type="time" id="rt-end-time" name="rt-end-time">
+                </div>
+
+                <div class="field field-wide">
+                    <label for="rt-location">Route / Area Driven</label>
+                    <input type="text" id="rt-location" name="rt-location" autocomplete="off">
+                </div>
+
+                <div class="field">
+                    <label for="rt-unit">Unit #</label>
+                    <input type="text" id="rt-unit" name="rt-unit" autocomplete="off">
+                </div>
+
+                <div class="field">
+                    <label for="rt-power">Type of Power Unit</label>
+                    <select id="rt-power" name="rt-power" required>
+                        <option value="">Select…</option>
+                        <option value="Rear Load">Rear Load</option>
+                        <option value="Front Load">Front Load (FEL)</option>
+                        <option value="Roll-Off">Roll-Off</option>
+                        <option value="Side Load">Side Load</option>
+                        <option value="Pickup / Service Truck">Pickup / Service Truck</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="rt-trailer">Type of Trailer(s)</label>
+                    <input type="text" id="rt-trailer" name="rt-trailer" autocomplete="off" value="None">
+                </div>
+
+                <div class="field">
+                    <label for="rt-trans">Transmission</label>
+                    <select id="rt-trans" name="rt-trans">
+                        <option value="">Select…</option>
+                        <option value="Automatic">Automatic</option>
+                        <option value="Manual">Manual</option>
+                    </select>
+                </div>
+            </fieldset>
+
+            <!-- The eight operations of 49 CFR 391.31(c) go here (road-test.js) -->
+            <div id="rt-operations"></div>
+
+            <fieldset class="emp-fields">
+                <legend>RESULT</legend>
+
+                <div class="field field-wide">
+                    <span class="field-label" id="rt-result-label">Road Test Result</span>
+                    <div class="role-options" role="radiogroup" aria-labelledby="rt-result-label">
+                        <label class="role-option"><input type="radio" name="rt-result" value="pass" required> Passed</label>
+                        <label class="role-option"><input type="radio" name="rt-result" value="fail"> Did not pass</label>
+                    </div>
+                    <p class="ir-note" id="rt-result-note">A passed test also prints the Certification of Road Test (49 CFR 391.31(e)).</p>
+                </div>
+
+                <div class="field field-wide">
+                    <label for="rt-comments">Comments / Areas for Improvement</label>
+                    <textarea id="rt-comments" name="rt-comments" rows="4"></textarea>
+                </div>
+            </fieldset>
+
+            <fieldset class="emp-fields">
+                <legend>SIGNATURES</legend>
+
+                <div class="field">
+                    <label for="rt-examiner">Examiner</label>
+                    <input type="text" id="rt-examiner" name="rt-examiner" autocomplete="off" required>
+                </div>
+
+                <div class="field">
+                    <label for="rt-ex-title">Examiner's Title</label>
+                    <input type="text" id="rt-ex-title" name="rt-ex-title" autocomplete="off" required>
+                </div>
+
+                <div class="field field-wide">
+                    <label for="rt-org">Organization and Address of Examiner</label>
+                    <textarea id="rt-org" name="rt-org" rows="2" required></textarea>
+                    <p class="ir-note">Title, organization and address are remembered for the next road test.</p>
+                </div>
+
+                <div class="field">
+                    <label for="rt-sig-date">Date Signed</label>
+                    <input type="date" id="rt-sig-date" name="rt-sig-date">
+                </div>
+
+                <div class="signature-field field-wide" data-signature data-manager="rt-examiner">
+                    <label id="rt-sig-label">Examiner Signature</label>
+                    <canvas class="signature-pad" role="img" aria-labelledby="rt-sig-label"></canvas>
+                    <input type="hidden" name="rt-sig-examiner">
+                    <button type="button" class="signature-clear">Clear</button>
+                </div>
+
+                <div class="field field-wide">
+                    <p class="ir-statement"><strong>Driver Signature.</strong> The driver signs the printed copy by hand to show they received it. The original goes in the driver qualification file.</p>
+                </div>
+            </fieldset>
+
+            <div class="form-actions">
+                <button type="button" class="generate-pdf" id="generate-pdf">Generate PDF</button>
+            </div>
+        </form>
+    </section>
+
+    <script src="date-select.js" defer></script>
+    <script src="signature-pad.js" defer></script>
+    <script src="my-signature.js" defer></script>
+    <script src="brand.js" defer></script>
+    <script src="jspdf.umd.min.js" defer></script>
+    <script src="pdf-store.js" defer></script>
+    <script src="road-test.js" defer></script>
+    <script src="generate-pdf.js" defer></script>
     <script src="pin-lock.js" defer></script>
     <script src="sw-register.js" defer></script>
 </body>

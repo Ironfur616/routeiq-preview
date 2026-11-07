@@ -187,6 +187,10 @@ sheet. Still on the list (source in brackets):
       publishes to Drive must be added as a test user, or the app published.
 
 ## Done
+- 2026-11-07: Playbook: Import Lytx GPS Export takes any file name (read by its contents, CSV or Excel;
+  route and label typed in the Import box), and Sort by has All (the default, every map in route order).
+- 2026-11-07: iPad changes (suggestions dropdown, Display Size, 600px form grid, legend fix) taken off main and
+  firebase-integration to recheck Android features; kept on the ipad and ipad-firebase branches.
 - 2026-11-03: Work days (work-days.js): no work on New Year's Day, Memorial Day, the 4th of July, Labor Day,
   Thanksgiving, Christmas Day; a weekday holiday makes that week's Saturday a make-up work day. Trainee
   observations land on work days (holiday on a day, Saturday back to Friday unless make-up, Sunday on to

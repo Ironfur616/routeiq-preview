@@ -129,6 +129,12 @@ sheet. Still on the list (source in brackets):
 - [ ] **Rebuild the routes whose screenshot maps were retired** (needs a Lytx Location History
       export for each): M-2-1, M-2-2, M-2-3, M-2-4, M-5-1 (Canton Recycle), MR-56 (Canton
       Recycle Side 2).
+- [ ] **Confirm phone users can import a Lytx export** (2026-11-15): the file picker's type filter
+      was removed (Android greyed out CSVs and "unknown type" downloads). Waiting on the phone user
+      to close and reopen Route IQ and try. If it still fails, ask whether the file is greyed out,
+      a red message shows, or nothing happens after picking.
+- [ ] **Share a Lytx CSV to Route IQ:** the manifest's share target only takes .xlsx and .json;
+      add .csv / text/csv / text/comma-separated-values (needs a WebAPK update on each device).
 - [ ] **Street downloads depend on one free public server** (Overpass, overpass-api.de): 30-45 s
       per route on a normal day, sometimes failing (it now retries once and shows a timer; the
       mirrors tried were down). The real fix is a different street source, e.g. free vector map

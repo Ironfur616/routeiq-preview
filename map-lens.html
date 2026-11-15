@@ -33,7 +33,9 @@
             <button type="button" class="generate-pdf" id="mlv-import-open">Import Lytx GPS Export</button>
             <button type="button" class="send-email" id="mlv-record-open">Record a Drive</button>
         </div>
-        <input type="file" id="mlv-import-file" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" hidden>
+        <!-- No accept filter: Android greys out Lytx CSVs saved as text/comma-separated-values or
+             application/octet-stream. The import reads the file by its contents instead. -->
+        <input type="file" id="mlv-import-file" hidden>
         <p class="mt-message" id="mlv-message" role="status" aria-live="polite"></p>
     </section>
 

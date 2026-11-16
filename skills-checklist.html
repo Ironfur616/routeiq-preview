@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
+    <script src="theme.js"></script>
+    <script>
+        (function () {
+            try {
+                if (sessionStorage.getItem("fleetMgrUnlocked") !== "yes") {
+                    document.documentElement.classList.add("pin-locked");
+                }
+            } catch (e) {
+                document.documentElement.classList.add("pin-locked");
+            }
+        })();
+    </script>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+    <meta name="theme-color" content="#046635">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Route IQ">
+    <title>Skills Checklist · Route IQ</title>
+</head>
+
+<body>
+    <section class="obs-key-section">
+        <div class="obs-key" role="group" aria-labelledby="obs-key-title">
+            <h2 id="obs-key-title">Rating Key</h2>
+            <dl>
+                <div>
+                    <dt>1</dt>
+                    <dd>Unsafe / not demonstrated</dd>
+                </div>
+                <div>
+                    <dt>2</dt>
+                    <dd>Needs coaching</dd>
+                </div>
+                <div>
+                    <dt>3</dt>
+                    <dd>Meets standard</dd>
+                </div>
+                <div>
+                    <dt>4</dt>
+                    <dd>Independent / exceeds</dd>
+                </div>
+                <div>
+                    <dt>(C)</dt>
+                    <dd>Critical item: a 1 means immediate correction and a note in the training log (8.5)</dd>
+                </div>
+            </dl>
+        </div>
+    </section>
+
+    <!-- One checklist follows a trainee through Phases 2, 4 and 5 (skills-checklist.js). The form
+         rates the phase picked; the trainee's earlier phases come from fleetMgrSkillsChecklist, saved
+         each time a PDF is made, and show beside each item and on the PDF. What's filled in is the
+         tab's draft. -->
+    <section class="emp-info-section">
+        <form class="emp-info" id="sk-form" data-title="Skills Checklist" data-pdf-builder="SkillsChecklistPdf">
+            <fieldset class="emp-fields">
+                <legend>TRAINEE INFORMATION</legend>
+
+                <div class="field field-wide">
+                    <label for="sk-name">Trainee</label>
+                    <input type="text" id="sk-name" name="sk-name" list="sk-trainees" autocomplete="off" required data-restore-change>
+                    <datalist id="sk-trainees"></datalist>
+                </div>
+
+                <div class="field">
+                    <label for="sk-emp-id">Employee ID</label>
+                    <input type="text" id="sk-emp-id" name="sk-emp-id" autocomplete="off">
+                </div>
+
+                <div class="field">
+                    <label for="sk-hire">Hire Date</label>
+                    <input type="date" id="sk-hire" name="sk-hire">
+                </div>
+
+                <div class="field">
+                    <label for="sk-trainer">Assigned Trainer</label>
+                    <input type="text" id="sk-trainer" name="sk-trainer" autocomplete="off" required>
+                </div>
+
+                <div class="field">
+                    <label for="sk-initials">Trainer Initials</label>
+                    <input type="text" id="sk-initials" name="sk-initials" autocomplete="off" maxlength="4">
+                </div>
+
+                <div class="field">
+                    <label for="sk-truck">Truck Type</label>
+                    <select id="sk-truck" name="sk-truck" required>
+                        <option value="">Select…</option>
+                        <option value="front">Front Load</option>
+                        <option value="rear">Rear Load</option>
+                        <option value="rolloff">Roll-Off</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="sk-route">Route</label>
+                    <input type="text" id="sk-route" name="sk-route" autocomplete="off">
+                </div>
+            </fieldset>
+
+            <fieldset class="emp-fields">
+                <legend>PHASE BEING EVALUATED</legend>
+
+                <div class="field field-wide">
+                    <span class="field-label" id="sk-phase-label">Phase</span>
+                    <div class="role-options" role="radiogroup" aria-labelledby="sk-phase-label">
+                        <label class="role-option"><input type="radio" name="sk-phase" value="2" required> Phase 2</label>
+                        <label class="role-option"><input type="radio" name="sk-phase" value="4"> Phase 4</label>
+                        <label class="role-option"><input type="radio" name="sk-phase" value="5"> Phase 5</label>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="sk-start">Evaluation Date</label>
+                    <input type="date" id="sk-start" name="sk-start" required>
+                </div>
+
+                <div class="field">
+                    <label for="sk-end">Through (if more than one day)</label>
+                    <input type="date" id="sk-end" name="sk-end">
+                </div>
+
+                <div class="field field-wide" id="sk-history" hidden>
+                    <span class="field-label">Earlier Phases</span>
+                    <ol class="ra-progress-list" id="sk-history-list"></ol>
+                </div>
+            </fieldset>
+
+            <!-- The A-F skills go here (skills-checklist.js) -->
+            <div id="sk-sections"></div>
+
+            <fieldset class="emp-fields">
+                <legend>PHASE SUMMARY</legend>
+
+                <div class="field field-wide">
+                    <span class="field-label">Category Averages</span>
+                    <ul class="sk-avg-list" id="sk-avg-list" aria-live="polite"></ul>
+                    <p class="ra-overall" id="sk-overall" aria-live="polite">Overall: not rated yet</p>
+                    <p class="sk-flag" id="sk-standard" aria-live="polite" hidden></p>
+                </div>
+
+                <div class="field field-wide">
+                    <span class="field-label">Critical Items Rated 1</span>
+                    <p class="sk-critical" id="sk-critical" aria-live="polite">No</p>
+                </div>
+
+                <div class="field field-wide">
+                    <span class="field-label" id="sk-result-label">Result</span>
+                    <div class="role-options" role="radiogroup" aria-labelledby="sk-result-label">
+                        <label class="role-option"><input type="radio" name="sk-result" value="pass"> Pass</label>
+                        <label class="role-option"><input type="radio" name="sk-result" value="extend"> Extend (section 7.7)</label>
+                        <label class="role-option"><input type="radio" name="sk-result" value="remove"> Remove (section 7.7.5)</label>
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset class="emp-fields">
+                <legend>SIGNATURES</legend>
+
+                <div class="field">
+                    <label for="sk-trainer-sig-name">Trainer</label>
+                    <input type="text" id="sk-trainer-sig-name" data-mirror="sk-trainer" readonly tabindex="-1">
+                </div>
+
+                <div class="field">
+                    <label for="sk-trainer-date">Date Signed</label>
+                    <input type="date" id="sk-trainer-date" name="sk-trainer-date">
+                </div>
+
+                <div class="signature-field field-wide" data-signature>
+                    <label id="sk-sig-trainer-label">Trainer Signature</label>
+                    <canvas class="signature-pad" role="img" aria-labelledby="sk-sig-trainer-label"></canvas>
+                    <input type="hidden" name="sk-sig-trainer">
+                    <button type="button" class="signature-clear">Clear</button>
+                </div>
+
+                <div class="field">
+                    <label for="sk-trainee-date">Trainee Date Signed</label>
+                    <input type="date" id="sk-trainee-date" name="sk-trainee-date">
+                </div>
+
+                <div class="signature-field field-wide" data-signature>
+                    <label id="sk-sig-trainee-label">Trainee Signature</label>
+                    <canvas class="signature-pad" role="img" aria-labelledby="sk-sig-trainee-label"></canvas>
+                    <input type="hidden" name="sk-sig-trainee">
+                    <button type="button" class="signature-clear">Clear</button>
+                </div>
+
+                <div class="field">
+                    <label for="sk-dtm">Driver Trainer Manager</label>
+                    <input type="text" id="sk-dtm" name="sk-dtm" autocomplete="off">
+                </div>
+
+                <div class="field">
+                    <label for="sk-dtm-date">Date Signed</label>
+                    <input type="date" id="sk-dtm-date" name="sk-dtm-date">
+                </div>
+
+                <div class="signature-field field-wide" data-signature data-manager="sk-dtm">
+                    <label id="sk-sig-dtm-label">Driver Trainer Manager Signature</label>
+                    <canvas class="signature-pad" role="img" aria-labelledby="sk-sig-dtm-label"></canvas>
+                    <input type="hidden" name="sk-sig-dtm">
+                    <button type="button" class="signature-clear">Clear</button>
+                </div>
+
+                <!-- Phase 5 only: the readiness check -->
+                <div class="field" id="sk-rm-name-field" hidden>
+                    <label for="sk-rm">Route Manager (Phase 5 readiness check)</label>
+                    <input type="text" id="sk-rm" name="sk-rm" autocomplete="off">
+                </div>
+
+                <div class="field" id="sk-rm-date-field" hidden>
+                    <label for="sk-rm-date">Date Signed</label>
+                    <input type="date" id="sk-rm-date" name="sk-rm-date">
+                </div>
+
+                <div class="signature-field field-wide" data-signature id="sk-rm-sig-field" hidden>
+                    <label id="sk-sig-rm-label">Route Manager Signature</label>
+                    <canvas class="signature-pad" role="img" aria-labelledby="sk-sig-rm-label"></canvas>
+                    <input type="hidden" name="sk-sig-rm">
+                    <button type="button" class="signature-clear">Clear</button>
+                </div>
+            </fieldset>
+
+            <div class="form-actions">
+                <button type="button" class="generate-pdf" id="generate-pdf">Generate PDF</button>
+            </div>
+        </form>
+    </section>
+
+    <script src="date-select.js" defer></script>
+    <script src="signature-pad.js" defer></script>
+    <script src="my-signature.js" defer></script>
+    <script src="brand.js" defer></script>
+    <script src="jspdf.umd.min.js" defer></script>
+    <script src="pdf-store.js" defer></script>
+    <script src="skills-checklist.js" defer></script>
+    <script src="generate-pdf.js" defer></script>
+    <script src="pin-lock.js" defer></script>
+    <script src="sw-register.js" defer></script>
+</body>
+</html>

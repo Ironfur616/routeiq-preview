@@ -53,6 +53,7 @@
         ["fleetMgrTrainees", "Trainees"],
         ["fleetMgrObservationLog", "Observations logged"],
         ["fleetMgrRideAlongLog", "Ride-alongs logged"],
+        ["fleetMgrSkillsChecklist", "Skills checklists"],
         ["fleetMgrAccounts", "Commercial accounts"],
         ["fleetMgrAgenda", "Agenda items"],
         ["fleetMgrAgendaTemplates", "Agenda templates"]

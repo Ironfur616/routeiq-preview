@@ -7574,6 +7574,122 @@ label.cp-house-row {
     color: var(--ink);
 }
 
+/* ---------- Skills Checklist (skills-checklist.js) ----------
+   Four rating columns (1-4). On a phone the item sits above its ratings and its comment box
+   below; from 600px the ratings come first and the item beside them. */
+.practice.sk-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.sk-row .practice-text {
+    grid-column: 1 / -1;
+    padding: 0.5rem 0 0;
+}
+
+.sk-extra {
+    grid-column: 1 / -1;
+    padding: 0 0 0.5rem;
+}
+
+@media (min-width: 600px) {
+    .practice.sk-row {
+        grid-template-columns: repeat(4, 2.75rem) 1fr;
+    }
+
+    .sk-row .practice-text {
+        grid-column: 5;
+        grid-row: 1;
+        padding: 0.5rem 0 0.5rem 0.5rem;
+    }
+
+    .sk-extra {
+        grid-column: 5;
+        padding: 0 0 0.5rem 0.5rem;
+    }
+}
+
+/* Critical items: the (C) badge, and a red row once rated 1 */
+.sk-crit {
+    display: inline-block;
+    margin-left: 0.375rem;
+    padding: 0 0.3rem;
+    border: 1.5px solid var(--danger);
+    border-radius: 4px;
+    color: var(--danger);
+    font-size: 0.75rem;
+    font-weight: 700;
+    vertical-align: 0.1em;
+}
+
+.practice.sk-row.sk-unsafe {
+    background-color: var(--danger-bg);
+}
+
+/* The trainee's ratings from earlier phases, under the item */
+.sk-earlier {
+    display: block;
+    margin-top: 0.125rem;
+    color: var(--heading);
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.sk-note-btn {
+    min-height: 44px;
+    padding: 0 0.25rem;
+    border: 0;
+    background: none;
+    color: var(--heading);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.sk-extra input[type="text"],
+.sk-extra input[type="date"] {
+    width: 100%;
+    margin-top: 0.25rem;
+}
+
+.sk-extra label {
+    display: block;
+    margin-top: 0.375rem;
+    color: var(--heading);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.sk-fix-note {
+    margin: 0.375rem 0 0;
+    color: var(--danger);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+/* The summary: category averages, the phase standard and the critical items */
+.sk-avg-list {
+    margin: 0.25rem 0 0.75rem;
+    padding-left: 1.25rem;
+    color: var(--ink);
+}
+
+.sk-flag,
+.sk-avg-list .sk-low {
+    color: var(--danger);
+    font-weight: 700;
+}
+
+.sk-flag {
+    margin: 0.5rem 0 0;
+}
+
+.sk-critical {
+    margin: 0.25rem 0 0;
+    color: var(--ink);
+}
+
 /* ---------- Phone keyboard (theme.js, Settings → Device Type) ----------
    On a phone, while the keyboard is up the header and tab bar step aside so the form being typed
    in gets the space above the keyboard. A tablet never gets the class. */

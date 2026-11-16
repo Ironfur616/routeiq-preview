@@ -161,6 +161,10 @@ sheet. Still on the list (source in brackets):
 - [ ] **Import cleanup rules** (capitalization, spelled-out road types on screen / short in exports,
       N/S/E/W directions) and **RouteSmart/Navusoft exports:** confirm what's built and what's left.
 
+- [ ] **Skills Checklist: confirm the passing rules** (2026-11-16). Built on the 1-4 key from the guideline (section
+      8.2's own scale not seen yet). Phase 4 flags any category averaging under 2.5; Phase 5 flags any item under 3
+      (a guess at where the "3+" standard applies). My Signature fills the Driver Trainer Manager line.
+
 ## Whole app
 
 - [ ] **Company branding as a setting, not in the code.** The app is Route IQ; the customer's name
@@ -199,6 +203,12 @@ sheet. Still on the list (source in brackets):
       (inputmode="numeric"), and consider adding the ID to the Trainee Roster.
 
 ## Done
+- 2026-11-16: Skills Checklist (skills-checklist.html / skills-checklist.js, Training menu): section 8.3's A-F items
+  word for word (plus "Uses the ELD/DVIR app correctly" under B and "Uses the onboard tablet/routing system" under E),
+  (C) critical items, rated 1-4 for Phase 2, 4 or 5. Each PDF saves that phase (fleetMgrSkillsChecklist), so later
+  phases show the earlier ratings and the PDF has Phase 2 / 4 / 5 columns, initials, comments, category averages,
+  critical items rated 1 with corrected dates, Pass / Extend (7.7) / Remove (7.7.5), and each phase's signatures
+  (trainer, trainee, Driver Trainer Manager; Route Manager at Phase 5).
 - 2026-11-07: DQ Documents (Training menu, and Save and Scan / Scan License and Med Card on the Trainee Roster):
   photos of the license front and back and the medical card, scanner-style (finds the card, corners to drag,
   flattened, Scan / Color / Black & White), PDF with one document per page, not kept in Saved PDFs. The roster keeps

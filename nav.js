@@ -72,6 +72,7 @@
                     link("observation.html?trainee=1", "Trainee Observation") +
                     link("road-test.html", "Driver Road Test") +
                     link("ride-along.html", "Ride-Along Training") +
+                    link("skills-checklist.html", "Skills Checklist") +
                     link("dq-docs.html", "DQ Documents") +
                 "</ul>", "training") +
             section("Development",

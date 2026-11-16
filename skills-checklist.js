@@ -1,0 +1,959 @@
+/* Skills Checklist (skills-checklist.html): the training program's skills checklist (section 8.3),
+   one sheet that follows a trainee through Phases 2, 4 and 5, and its PDF in the house format
+   (logo and title header with the green rule, a tinted information panel, navy section bars,
+   the footer with page numbers).
+
+   Rating: 1 unsafe / not demonstrated, 2 needs coaching, 3 meets standard, 4 independent /
+   exceeds; left blank when not rated. (C) marks a critical item: a 1 on one means immediate
+   correction and a note in the training log (8.5), so it opens the item's comment and a
+   Corrected On date.
+
+   The form rates the phase picked. Each PDF made saves that phase to fleetMgrSkillsChecklist (one
+   record per trainee: header details and each phase's ratings, comments, corrected dates, result
+   and signatures), so the next phase's form shows the earlier ratings beside each item and its PDF
+   prints every phase side by side: Phase 2 / Phase 4 / Phase 5 columns, category averages per
+   phase, critical items rated 1, the results and each phase's signatures.
+
+   Standards shown (advisory; the trainer picks the result): Phase 4 flags a category averaging
+   under 2.5, Phase 5 flags items under 3 (meets standard). Trainees come from the Trainee Roster
+   (start date, mentor and role fill in). generate-pdf.js runs Generate PDF and Saved PDFs. */
+(function () {
+    "use strict";
+
+    var NAVY = [4, 57, 96];
+    var GREEN = [4, 102, 53];
+    var INK = [26, 26, 26];
+    var GRAY = [110, 118, 126];
+    var RULE = [214, 222, 230];
+    var TINT = [244, 247, 250];
+    var PHASE_TINT = [232, 241, 248];
+    var RISK_TINT = [253, 237, 235];
+    var RISK = [178, 34, 34];
+    var WARN = [138, 75, 0];
+
+    var PAGE_W = 612, PAGE_H = 792, M = 32, CONTENT_W = PAGE_W - M * 2, BOTTOM = PAGE_H - 40;
+    var TITLE = "Skills Checklist";
+    var NONE = "—";
+    var STORE_KEY = "fleetMgrSkillsChecklist";
+    var TRAINEES_KEY = "fleetMgrTrainees";
+    var PHASES = ["2", "4", "5"];
+    var PHASE4_MIN = 2.5; // Phase 4: each category's average
+    var PHASE5_MIN = 3;   // Phase 5: each item (meets standard)
+
+    // Section 8.3, word for word; the last item under B and under E were added to the program's list.
+    // [text, critical]
+    var SECTIONS = [
+        { key: "A", title: "Safety & Compliance", items: [
+            ["Wears required PPE at all times", true],
+            ["Uses 3-point contact entering and exiting the cab", true],
+            ["Follows backing procedures (G.O.A.L., spotter, or backing camera)", true],
+            ["Complies with HOS and logs correctly"],
+            ["Follows cell phone and distracted driving policy", true],
+            ["Reports incidents, damage, and near-misses immediately", true]
+        ] },
+        { key: "B", title: "Vehicle Inspection", items: [
+            ["Completes a full pre-trip inspection", true],
+            ["Identifies out-of-service defects", true],
+            ["Completes the post-trip inspection and DVIR accurately"],
+            ["Reports defects to the shop according to procedure"],
+            ["Uses the ELD/DVIR app correctly"]
+        ] },
+        { key: "C", title: "Vehicle Operation", items: [
+            ["Maintains a safe following distance and speed"],
+            ["Makes turns safely, allowing for the truck’s length and clearance"],
+            ["Positions the truck correctly at stops"],
+            ["Uses mirrors and checks blind spots consistently"],
+            ["Handles adverse conditions such as weather, narrow streets, and low clearance"]
+        ] },
+        { key: "D", title: "Equipment Operation", items: [
+            ["Operates the hydraulics/arms/forks safely", true],
+            ["Aligns and services containers without causing damage"],
+            ["Checks for overhead hazards (wires, branches) before lifting", true],
+            ["Follows lockout/tagout procedures", true],
+            ["Stays within load and weight limits"]
+        ] },
+        { key: "E", title: "Route Operations", items: [
+            ["Follows the route sequence"],
+            ["Completes all assigned stops"],
+            ["Documents service exceptions (blocked, overloaded, contaminated, not out)"],
+            ["Communicates effectively with dispatch"],
+            ["Finishes the route within a reasonable time"],
+            ["Uses the onboard tablet/routing system"]
+        ] },
+        { key: "F", title: "Customer Service & Professionalism", items: [
+            ["Returns containers to their proper location"],
+            ["Leaves the stop clean (no spilled debris)"],
+            ["Interacts professionally with customers and the public"],
+            ["Follows the uniform and appearance standards"]
+        ] }
+    ];
+    var RATINGS = [["1", "Unsafe / not demonstrated"], ["2", "Needs coaching"], ["3", "Meets standard"], ["4", "Independent / exceeds"]];
+    var RESULTS = { pass: "Pass", extend: "Extend (section 7.7)", remove: "Remove (section 7.7.5)" };
+    var RESULT_SHORT = { pass: "Pass", extend: "Extend", remove: "Remove" };
+    var TRUCK_BY_ROLE = { "res-rear-driver": "rear", "com-fel-driver": "front", "com-roll-off-driver": "rolloff" };
+
+    function itemKey(sec, i) {
+        return sec.key + (i + 1);
+    }
+
+    function byId(id) {
+        return document.getElementById(id);
+    }
+
+    function el(tag, cls, txt) {
+        var e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (txt != null) e.textContent = txt;
+        return e;
+    }
+
+    function round1(n) {
+        return Math.round(n * 10) / 10;
+    }
+
+    function fmtAvg(v) {
+        return v == null ? NONE : v.toFixed(1);
+    }
+
+    function fmtDate(v) {
+        var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || "");
+        return m ? m[2] + "/" + m[3] + "/" + m[1] : (v || "");
+    }
+
+    function sameName(a, b) {
+        return String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+    }
+
+    /* ---------- The skills on the form ---------- */
+
+    var sectionsEl = byId("sk-sections");
+    SECTIONS.forEach(function (sec) {
+        var fs = el("fieldset");
+        fs.setAttribute("data-section", sec.key);
+        fs.appendChild(el("legend", null, sec.key + ". " + sec.title.toUpperCase()));
+        var list = el("div", "practices");
+        var head = el("div", "practice practice-head sk-row");
+        head.setAttribute("aria-hidden", "true");
+        RATINGS.forEach(function (r) {
+            var span = el("span", null, r[0]);
+            span.setAttribute("data-label", r[1]);
+            head.appendChild(span);
+        });
+        list.appendChild(head);
+        sec.items.forEach(function (item, i) {
+            var key = itemKey(sec, i);
+            var row = el("div", "practice sk-row");
+            row.setAttribute("data-item", key);
+            var txt = el("span", "practice-text", item[0]);
+            if (item[1]) {
+                var badge = el("span", "sk-crit", "C");
+                badge.setAttribute("title", "Critical item");
+                badge.setAttribute("aria-label", "Critical item");
+                txt.appendChild(badge);
+            }
+            txt.appendChild(el("span", "sk-earlier"));
+            row.appendChild(txt);
+            RATINGS.forEach(function (r) {
+                var lab = el("label", "check");
+                var input = el("input");
+                input.type = "radio";
+                input.name = "sk-r-" + key;
+                input.value = r[0];
+                input.setAttribute("aria-label", item[0] + ": " + r[0] + " " + r[1]);
+                lab.appendChild(input);
+                row.appendChild(lab);
+            });
+            // Comment (always there, opened on a tap) and, for a critical item rated 1, when it was corrected
+            var extra = el("div", "sk-extra");
+            var btn = el("button", "sk-note-btn", "Add comment");
+            btn.type = "button";
+            extra.appendChild(btn);
+            var cWrap = el("div", "sk-comment");
+            cWrap.hidden = true;
+            var cLab = el("label", null, "Comment");
+            cLab.setAttribute("for", "sk-c-" + key);
+            var cIn = el("input");
+            cIn.type = "text";
+            cIn.id = "sk-c-" + key;
+            cIn.name = "sk-c-" + key;
+            cIn.autocomplete = "off";
+            cWrap.appendChild(cLab);
+            cWrap.appendChild(cIn);
+            extra.appendChild(cWrap);
+            if (item[1]) {
+                var xWrap = el("div", "sk-fix");
+                xWrap.hidden = true;
+                xWrap.appendChild(el("p", "sk-fix-note", "Critical item rated 1: correct it now and note it in the training log (8.5)."));
+                var xLab = el("label", null, "Corrected On");
+                xLab.setAttribute("for", "sk-x-" + key);
+                var xIn = el("input");
+                xIn.type = "date";
+                xIn.id = "sk-x-" + key;
+                xIn.name = "sk-x-" + key;
+                xWrap.appendChild(xLab);
+                xWrap.appendChild(xIn);
+                extra.appendChild(xWrap);
+            }
+            row.appendChild(extra);
+            list.appendChild(row);
+        });
+        fs.appendChild(list);
+        fs.appendChild(el("p", "ra-avg"));
+        sectionsEl.appendChild(fs);
+    });
+
+    // Tapping a rating that's already picked clears it
+    sectionsEl.addEventListener("pointerdown", function (e) {
+        var cell = e.target.closest && e.target.closest(".check");
+        var input = cell && cell.querySelector("input[type=radio]");
+        if (input) input.dataset.was = input.checked ? "1" : "";
+    });
+    sectionsEl.addEventListener("click", function (e) {
+        var btn = e.target.closest && e.target.closest(".sk-note-btn");
+        if (btn) {
+            var wrap = btn.parentNode.querySelector(".sk-comment");
+            wrap.hidden = false;
+            btn.hidden = true;
+            wrap.querySelector("input").focus();
+            return;
+        }
+        var input = e.target.matches && e.target.matches("input[type=radio]") ? e.target : null;
+        if (input && input.dataset.was === "1") {
+            input.checked = false;
+            input.dataset.was = "";
+            input.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+    });
+
+    /* ---------- Reading the form ---------- */
+
+    function phase() {
+        var r = document.querySelector('input[name="sk-phase"]:checked');
+        return r ? r.value : "";
+    }
+
+    function value(name) {
+        var e = document.querySelector('[name="' + name + '"]');
+        return e ? e.value.trim() : "";
+    }
+
+    function rating(key) {
+        var r = document.querySelector('input[name="sk-r-' + key + '"]:checked');
+        return r ? r.value : "";
+    }
+
+    function result() {
+        var r = document.querySelector('input[name="sk-result"]:checked');
+        return r ? r.value : "";
+    }
+
+    function text(id) {
+        var e = byId(id);
+        if (!e) return "";
+        if (e.type === "date") return fmtDate(e.value.trim());
+        if (e.tagName === "SELECT") return e.value ? e.options[e.selectedIndex].text : "";
+        return e.value.trim();
+    }
+
+    function initialsOf(name) {
+        return String(name || "").trim().split(/\s+/).filter(Boolean).map(function (w) { return w[0].toUpperCase(); }).join("").slice(0, 4);
+    }
+
+    // The phase on the form, in the same shape a saved phase has
+    function formPhase() {
+        var ratings = {}, comments = {}, corrected = {};
+        SECTIONS.forEach(function (sec) {
+            sec.items.forEach(function (item, i) {
+                var k = itemKey(sec, i);
+                if (rating(k)) ratings[k] = rating(k);
+                if (value("sk-c-" + k)) comments[k] = value("sk-c-" + k);
+                if (item[1] && value("sk-x-" + k)) corrected[k] = value("sk-x-" + k);
+            });
+        });
+        var p = phase();
+        var sigs = {
+            trainer: { name: value("sk-trainer"), date: value("sk-trainer-date"), img: value("sk-sig-trainer") },
+            trainee: { name: value("sk-name"), date: value("sk-trainee-date"), img: value("sk-sig-trainee") },
+            dtm: { name: value("sk-dtm"), date: value("sk-dtm-date"), img: value("sk-sig-dtm") }
+        };
+        if (p === "5") sigs.rm = { name: value("sk-rm"), date: value("sk-rm-date"), img: value("sk-sig-rm") };
+        return {
+            phase: p, start: value("sk-start"), end: value("sk-end"),
+            trainer: value("sk-trainer"), initials: value("sk-initials") || initialsOf(value("sk-trainer")),
+            ratings: ratings, comments: comments, corrected: corrected, result: result(), sigs: sigs
+        };
+    }
+
+    /* ---------- Phase math (the form's phase or a saved one) ---------- */
+
+    function catAvg(data, sec) {
+        var sum = 0, n = 0;
+        sec.items.forEach(function (item, i) {
+            var v = +((data.ratings || {})[itemKey(sec, i)] || 0);
+            if (v) { sum += v; n++; }
+        });
+        return n ? round1(sum / n) : null;
+    }
+
+    function overallAvg(data) {
+        var sum = 0, n = 0;
+        SECTIONS.forEach(function (sec) {
+            sec.items.forEach(function (item, i) {
+                var v = +((data.ratings || {})[itemKey(sec, i)] || 0);
+                if (v) { sum += v; n++; }
+            });
+        });
+        return n ? round1(sum / n) : null;
+    }
+
+    // Critical items rated 1: [{ key, text, corrected }]
+    function criticalOnes(data) {
+        var out = [];
+        SECTIONS.forEach(function (sec) {
+            sec.items.forEach(function (item, i) {
+                var k = itemKey(sec, i);
+                if (item[1] && (data.ratings || {})[k] === "1") out.push({ key: k, text: item[0], corrected: (data.corrected || {})[k] || "" });
+            });
+        });
+        return out;
+    }
+
+    function belowStandard(data) {
+        var out = [];
+        if (data.phase === "4") {
+            SECTIONS.forEach(function (sec) {
+                var a = catAvg(data, sec);
+                if (a != null && a < PHASE4_MIN) out.push(sec.key + ". " + sec.title + " (" + a.toFixed(1) + ")");
+            });
+        } else if (data.phase === "5") {
+            SECTIONS.forEach(function (sec) {
+                sec.items.forEach(function (item, i) {
+                    var v = +((data.ratings || {})[itemKey(sec, i)] || 0);
+                    if (v && v < PHASE5_MIN) out.push(itemKey(sec, i) + " " + item[0]);
+                });
+            });
+        }
+        return out;
+    }
+
+    function unrated() {
+        var n = 0;
+        SECTIONS.forEach(function (sec) {
+            sec.items.forEach(function (item, i) { if (!rating(itemKey(sec, i))) n++; });
+        });
+        return n;
+    }
+
+    /* ---------- Saved checklists ---------- */
+
+    function loadAll() {
+        try {
+            var all = JSON.parse(localStorage.getItem(STORE_KEY) || "[]");
+            return Array.isArray(all) ? all : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function record() {
+        var name = value("sk-name");
+        return name ? loadAll().filter(function (r) { return sameName(r.name, name); })[0] || null : null;
+    }
+
+    // The trainee's saved phases other than the one on the form, in phase order
+    function otherPhases() {
+        var rec = record(), p = phase();
+        return rec ? PHASES.filter(function (x) { return x !== p && rec.phases && rec.phases[x]; }).map(function (x) { return rec.phases[x]; }) : [];
+    }
+
+    // Every phase to print: the saved ones and the form's, in phase order
+    function allPhases() {
+        var cur = formPhase();
+        var list = otherPhases();
+        if (cur.phase) list.push(cur);
+        return list.sort(function (a, b) { return +a.phase - +b.phase; });
+    }
+
+    /* ---------- Keeping the form up to date ---------- */
+
+    var rmFields = ["sk-rm-name-field", "sk-rm-date-field", "sk-rm-sig-field"];
+
+    function refresh() {
+        var cur = formPhase(), others = otherPhases();
+        // Each item: earlier ratings, its comment box, the critical correction
+        SECTIONS.forEach(function (sec) {
+            sec.items.forEach(function (item, i) {
+                var k = itemKey(sec, i);
+                var row = sectionsEl.querySelector('[data-item="' + k + '"]');
+                var earlier = others.filter(function (d) { return d.ratings && d.ratings[k]; })
+                    .map(function (d) { return "Phase " + d.phase + ": " + d.ratings[k]; });
+                row.querySelector(".sk-earlier").textContent = earlier.join("  ·  ");
+                var unsafe = item[1] && cur.ratings[k] === "1";
+                row.classList.toggle("sk-unsafe", !!unsafe);
+                var cWrap = row.querySelector(".sk-comment"), btn = row.querySelector(".sk-note-btn");
+                if (cur.comments[k] || unsafe) cWrap.hidden = false;
+                btn.hidden = !cWrap.hidden;
+                var fix = row.querySelector(".sk-fix");
+                if (fix) fix.hidden = !unsafe;
+            });
+        });
+        // Category averages
+        var avgList = byId("sk-avg-list");
+        avgList.textContent = "";
+        SECTIONS.forEach(function (sec) {
+            var a = catAvg(cur, sec);
+            var low = cur.phase === "4" && a != null && a < PHASE4_MIN;
+            avgList.appendChild(el("li", low ? "sk-low" : null, sec.key + ". " + sec.title + ": " + (a == null ? "not rated yet" : a.toFixed(1) + " of 4")));
+            sectionsEl.querySelector('[data-section="' + sec.key + '"] .ra-avg').textContent =
+                "Category average: " + (a == null ? "not rated yet" : a.toFixed(1) + " of 4") + (low ? " (under the Phase 4 standard of 2.5)" : "");
+        });
+        var o = overallAvg(cur);
+        byId("sk-overall").textContent = "Overall: " + (o == null ? "not rated yet" : o.toFixed(1) + " of 4");
+        var below = belowStandard(cur), std = byId("sk-standard");
+        std.hidden = !below.length;
+        std.textContent = !below.length ? "" : cur.phase === "4"
+            ? "Under the Phase 4 standard (2.5+ average): " + below.join("; ")
+            : "Under 3 (meets standard) at Phase 5: " + below.join("; ");
+        // Critical items rated 1
+        var crit = criticalOnes(cur);
+        byId("sk-critical").textContent = !crit.length ? "No" : "Yes: " + crit.map(function (c) {
+            return c.text + (c.corrected ? " (corrected " + fmtDate(c.corrected) + ")" : " (not corrected yet)");
+        }).join("; ");
+        // The Route Manager signs at the Phase 5 readiness check only
+        var wasHidden = byId("sk-rm-sig-field").hidden;
+        rmFields.forEach(function (id) { byId(id).hidden = cur.phase !== "5"; });
+        if (wasHidden && cur.phase === "5") window.dispatchEvent(new Event("resize")); // sizes the pad now it shows
+        showHistory(others);
+    }
+
+    function showHistory(others) {
+        var box = byId("sk-history"), list = byId("sk-history-list");
+        list.textContent = "";
+        box.hidden = !others.length;
+        others.forEach(function (d) {
+            list.appendChild(el("li", null, "Phase " + d.phase + (d.start ? " (" + fmtDate(d.start) + ")" : "") + ": " +
+                fmtAvg(overallAvg(d)) + " of 4" + (d.result ? ", " + RESULT_SHORT[d.result] : "") +
+                (criticalOnes(d).length ? ", critical item rated 1" : "")));
+        });
+    }
+
+    byId("sk-form").addEventListener("change", refresh);
+    byId("sk-form").addEventListener("input", function (e) {
+        if (e.target.name && e.target.name.indexOf("sk-c-") === 0) return; // typing a comment changes nothing else
+        refresh();
+    });
+
+    function setField(id, v) {
+        var e = byId(id);
+        if (!e || e.value || !v) return;
+        e.value = v;
+        e.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+
+    // A saved phase put on the form (opening a phase that was already done), only onto empty ratings
+    function loadPhase(p) {
+        var rec = record();
+        var data = rec && rec.phases && rec.phases[p];
+        if (!data || Object.keys(formPhase().ratings).length) return;
+        Object.keys(data.ratings || {}).forEach(function (k) {
+            var r = document.querySelector('input[name="sk-r-' + k + '"][value="' + data.ratings[k] + '"]');
+            if (r) r.checked = true;
+        });
+        Object.keys(data.comments || {}).forEach(function (k) { setField("sk-c-" + k, data.comments[k]); });
+        Object.keys(data.corrected || {}).forEach(function (k) { setField("sk-x-" + k, data.corrected[k]); });
+        setField("sk-start", data.start);
+        setField("sk-end", data.end);
+        if (data.result && !result()) {
+            var res = document.querySelector('input[name="sk-result"][value="' + data.result + '"]');
+            if (res) res.checked = true;
+        }
+    }
+
+    /* ---------- Trainees ---------- */
+
+    var trainees = [];
+    try { trainees = JSON.parse(localStorage.getItem(TRAINEES_KEY) || "[]") || []; } catch (e) { trainees = []; }
+    var listEl = byId("sk-trainees");
+    trainees.filter(function (t) { return t && t.name && t.status !== "released"; }).forEach(function (t) {
+        var o = document.createElement("option");
+        o.value = t.name;
+        listEl.appendChild(o);
+    });
+
+    byId("sk-name").addEventListener("change", function () {
+        var name = this.value;
+        var rec = record();
+        var t = trainees.filter(function (x) { return x && sameName(x.name, name); })[0];
+        // What the checklist already has, else the roster
+        if (rec) {
+            setField("sk-emp-id", rec.employeeId);
+            setField("sk-hire", rec.hireDate);
+            setField("sk-trainer", rec.trainer);
+            setField("sk-route", rec.route);
+            if (!byId("sk-truck").value && rec.truck) byId("sk-truck").value = rec.truck;
+        }
+        if (t) {
+            setField("sk-hire", t.start);
+            setField("sk-trainer", t.trainer);
+            if (!byId("sk-truck").value && TRUCK_BY_ROLE[t.role]) byId("sk-truck").value = TRUCK_BY_ROLE[t.role];
+        }
+        // The next phase not done yet
+        if (!phase()) {
+            var next = PHASES.filter(function (p) { return !(rec && rec.phases && rec.phases[p]); })[0];
+            var r = next && document.querySelector('input[name="sk-phase"][value="' + next + '"]');
+            if (r) r.checked = true;
+        }
+        if (phase()) loadPhase(phase());
+        refresh();
+    });
+
+    Array.prototype.forEach.call(document.querySelectorAll('input[name="sk-phase"]'), function (r) {
+        r.addEventListener("change", function () { if (r.checked) loadPhase(r.value); });
+    });
+
+    // Initials follow the trainer's name until they're typed in
+    var initialsTouched = false;
+    byId("sk-initials").addEventListener("input", function (e) { if (e.isTrusted) initialsTouched = true; });
+    byId("sk-trainer").addEventListener("input", function () {
+        if (initialsTouched) return;
+        byId("sk-initials").value = initialsOf(this.value);
+    });
+
+    // A new form is dated today (a draft put back keeps its own dates); signing dates each signer
+    var d = new Date();
+    var today = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    ["sk-start", "sk-trainer-date"].forEach(function (id) {
+        if (!byId(id).value) byId(id).value = today;
+    });
+    [["sk-sig-trainee", "sk-trainee-date"], ["sk-sig-dtm", "sk-dtm-date"], ["sk-sig-rm", "sk-rm-date"]].forEach(function (p) {
+        var sig = document.querySelector('input[name="' + p[0] + '"]');
+        sig.addEventListener("change", function () {
+            if (sig.value && !byId(p[1]).value) byId(p[1]).value = today;
+        });
+    });
+
+    refresh();
+
+    /* ---------- Saving the phase when its PDF is made ---------- */
+
+    document.addEventListener("pdf-saved", function (e) {
+        var cur = formPhase();
+        if (!cur.phase) return;
+        cur.pdf = (e.detail && e.detail.name) || "";
+        cur.saved = Date.now();
+        var name = value("sk-name");
+        var all = loadAll();
+        var rec = all.filter(function (r) { return sameName(r.name, name); })[0];
+        if (!rec) {
+            rec = { id: "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), phases: {} };
+            all.push(rec);
+        }
+        rec.name = name;
+        rec.employeeId = value("sk-emp-id");
+        rec.hireDate = value("sk-hire");
+        rec.trainer = value("sk-trainer");
+        rec.truck = byId("sk-truck").value;
+        rec.route = value("sk-route");
+        rec.phases = rec.phases || {};
+        rec.phases[cur.phase] = cur;
+        rec.updated = Date.now();
+        try {
+            localStorage.setItem(STORE_KEY, JSON.stringify(all));
+        } catch (err) {
+            // Storage full: keep the ratings, without this phase's drawn signatures (the PDF has them)
+            try {
+                Object.keys(cur.sigs).forEach(function (k) { cur.sigs[k].img = ""; });
+                localStorage.setItem(STORE_KEY, JSON.stringify(all));
+            } catch (err2) { /* the PDF is still made and kept in Saved PDFs */ }
+        }
+    });
+
+    /* ---------- Drawing ---------- */
+
+    function build(jsPDF, logo) {
+        var doc = new jsPDF({ unit: "pt", format: "letter" });
+        var y = M;
+        var brand = window.RouteIQBrand || {};
+        var cur = formPhase();
+        var phases = allPhases();
+        function color(fn, c) { doc[fn](c[0], c[1], c[2]); }
+
+        function font(style, size, c) {
+            doc.setFont("helvetica", style);
+            doc.setFontSize(size);
+            color("setTextColor", c || INK);
+        }
+
+        function ensure(h) {
+            if (y + h <= BOTTOM) return false;
+            doc.addPage();
+            y = M;
+            return true;
+        }
+
+        function bar(title, right) {
+            ensure(60);
+            color("setFillColor", NAVY);
+            doc.rect(M, y, CONTENT_W, 13, "F");
+            font("bold", 8, [255, 255, 255]);
+            doc.text(title, M + 7, y + 9.5);
+            if (right) doc.text(right, M + CONTENT_W - 7, y + 9.5, { align: "right" });
+            y += 13;
+        }
+
+        function ratingColor(v) {
+            return v === "1" ? RISK : v === "2" ? WARN : v === "4" ? GREEN : INK;
+        }
+
+        function phaseData(p) {
+            return phases.filter(function (x) { return x.phase === p; })[0] || null;
+        }
+
+        function box(x, by, on) {
+            color("setDrawColor", NAVY);
+            doc.setLineWidth(0.8);
+            doc.rect(x, by, 9, 9, "S");
+            if (on) {
+                doc.setLineWidth(1.4);
+                doc.line(x + 2, by + 4.5, x + 4, by + 7);
+                doc.line(x + 4, by + 7, x + 7.5, by + 1.5);
+            }
+        }
+
+        /* ---- Header ---- */
+        if (logo) doc.addImage(logo, "PNG", M - 3, y - 3, 38, 38);
+        var titleX = logo ? M + 42 : M;
+        font("bold", 14, NAVY);
+        doc.text(TITLE, titleX, y + 16);
+        if (brand.company) {
+            font("normal", 7, GRAY);
+            doc.text(brand.company, titleX, y + 27);
+        }
+        font("bold", 20, NAVY);
+        doc.text(cur.phase ? "Phase " + cur.phase : NONE, PAGE_W - M, y + 20, { align: "right" });
+        font("normal", 6.5, GRAY);
+        doc.text("PHASE EVALUATED", PAGE_W - M, y + 29, { align: "right" });
+        y += 38;
+        color("setFillColor", GREEN);
+        doc.rect(M, y, CONTENT_W, 2, "F");
+        y += 8;
+
+        /* ---- The tinted panel, four to a row (a wide value takes two) ---- */
+        var dates = [fmtDate(cur.start), fmtDate(cur.end)].filter(Boolean).join(" – ");
+        var ROWS = [
+            [["Trainee", text("sk-name"), 2], ["Employee ID", text("sk-emp-id")], ["Hire Date", text("sk-hire")]],
+            [["Assigned Trainer", text("sk-trainer"), 2], ["Truck Type", text("sk-truck")], ["Route", text("sk-route")]],
+            [["Phase Evaluated", cur.phase ? "Phase " + cur.phase : ""], ["Evaluation Date(s)", dates, 2], ["Trainer Initials", cur.initials]]
+        ];
+        var GAP = 14, unit = (CONTENT_W - 20 - GAP * 3) / 4, ROW_H = 22;
+        var panelH = 14 + ROWS.length * ROW_H;
+        color("setFillColor", TINT);
+        doc.roundedRect(M, y, CONTENT_W, panelH, 3, 3, "F");
+        font("bold", 6.5, NAVY);
+        doc.text("TRAINEE AND EVALUATION", M + 10, y + 10);
+        var fy = y + 16;
+        ROWS.forEach(function (row) {
+            var fx = M + 10;
+            row.forEach(function (c) {
+                var w = unit * (c[2] || 1) + GAP * ((c[2] || 1) - 1);
+                font("normal", 6, GRAY);
+                doc.text(c[0].toUpperCase(), fx, fy + 6);
+                font("bold", 9, INK);
+                doc.text(doc.splitTextToSize(c[1] || NONE, w)[0], fx, fy + 16);
+                color("setDrawColor", RULE);
+                doc.setLineWidth(0.5);
+                doc.line(fx, fy + 19, fx + w, fy + 19);
+                fx += w + GAP;
+            });
+            fy += ROW_H;
+        });
+        y += panelH + 8;
+
+        /* ---- The rating key, one line ---- */
+        var kx = M;
+        RATINGS.forEach(function (r) {
+            font("bold", 7, NAVY);
+            color("setDrawColor", NAVY);
+            doc.setLineWidth(0.8);
+            doc.roundedRect(kx, y, 12, 11, 2, 2, "S");
+            doc.text(r[0], kx + 6, y + 8, { align: "center" });
+            font("normal", 7, INK);
+            doc.text(r[1], kx + 16, y + 8);
+            kx += 16 + doc.getTextWidth(r[1]) + 10;
+        });
+        font("bold", 7, RISK);
+        doc.text("(C)", kx, y + 8);
+        font("normal", 7, INK);
+        doc.text("Critical item", kx + doc.getTextWidth("(C)") + 3, y + 8);
+        y += 14;
+        font("italic", 6.5, GRAY);
+        doc.text("A 1 on a critical item means immediate correction and a note in the training log (section 8.5).", M, y + 6);
+        y += 12;
+
+        /* ---- The skills table: Skill, (C), Phase 2, Phase 4, Phase 5, Trainer initials, Comments ---- */
+        var COLS = { skill: 214, crit: 20, phase: 30, init: 34 };
+        COLS.comment = CONTENT_W - COLS.skill - COLS.crit - COLS.phase * 3 - COLS.init;
+        var X = { skill: M, crit: M + COLS.skill };
+        X.p = PHASES.map(function (p, i) { return X.crit + COLS.crit + i * COLS.phase; });
+        X.init = X.p[2] + COLS.phase;
+        X.comment = X.init + COLS.init;
+        var BAR_H = 14;
+
+        function tableBar(title) {
+            color("setFillColor", NAVY);
+            doc.rect(M, y, CONTENT_W, BAR_H, "F");
+            font("bold", 7.5, [255, 255, 255]);
+            doc.text(title, X.skill + 5, y + 9.5);
+            font("bold", 6.5, [255, 255, 255]);
+            doc.text("(C)", X.crit + COLS.crit / 2, y + 9.5, { align: "center" });
+            PHASES.forEach(function (p, i) { doc.text("PH " + p, X.p[i] + COLS.phase / 2, y + 9.5, { align: "center" }); });
+            doc.text("INIT.", X.init + COLS.init / 2, y + 9.5, { align: "center" });
+            doc.text("COMMENTS", X.comment + 4, y + 9.5);
+            y += BAR_H;
+        }
+
+        SECTIONS.forEach(function (sec) {
+            var title = sec.key + ". " + sec.title.toUpperCase();
+            ensure(BAR_H + 30);
+            tableBar(title);
+            sec.items.forEach(function (item, i) {
+                var k = itemKey(sec, i);
+                var unsafe = item[1] && phases.some(function (d) { return d.ratings[k] === "1"; });
+                font("normal", 8);
+                var lines = doc.splitTextToSize(item[0], COLS.skill - 8);
+                // Comments: each phase's, and when a critical 1 was corrected
+                var notes = [];
+                phases.forEach(function (d) {
+                    var c = d.comments[k] || "";
+                    if (d.corrected[k]) c = (c ? c + " " : "") + "(Corrected " + fmtDate(d.corrected[k]) + ")";
+                    if (c) notes.push((phases.length > 1 ? "P" + d.phase + ": " : "") + c);
+                });
+                font("normal", 7);
+                var cLines = notes.length ? doc.splitTextToSize(notes.join("\n"), COLS.comment - 8) : [];
+                var initials = phases.filter(function (d) { return d.ratings[k] && d.initials; })
+                    .map(function (d) { return d.initials; })
+                    .filter(function (v, n, a) { return a.indexOf(v) === n; }).join("/");
+                var h = Math.max(15, lines.length * 9 + 6, cLines.length * 8 + 6);
+                if (y + h > BOTTOM) {
+                    doc.addPage();
+                    y = M;
+                    tableBar(title + " (CONTINUED)");
+                }
+                if (unsafe) {
+                    color("setFillColor", RISK_TINT);
+                    doc.rect(M, y, CONTENT_W, h, "F");
+                } else if (i % 2 === 1) {
+                    color("setFillColor", TINT);
+                    doc.rect(M, y, CONTENT_W, h, "F");
+                }
+                // The phase being evaluated is shaded
+                var pi = PHASES.indexOf(cur.phase);
+                if (pi >= 0 && !unsafe) {
+                    color("setFillColor", PHASE_TINT);
+                    doc.rect(X.p[pi], y, COLS.phase, h, "F");
+                }
+                font("normal", 8);
+                doc.text(lines, X.skill + 5, y + (h - lines.length * 9) / 2 + 7, { lineHeightFactor: 1.1 });
+                if (item[1]) {
+                    font("bold", 7.5, RISK);
+                    doc.text("C", X.crit + COLS.crit / 2, y + h / 2 + 2.5, { align: "center" });
+                }
+                PHASES.forEach(function (p, n) {
+                    var dd = phaseData(p);
+                    var v = dd ? dd.ratings[k] || "" : "";
+                    if (!v) return;
+                    font("bold", 9, ratingColor(v));
+                    doc.text(v, X.p[n] + COLS.phase / 2, y + h / 2 + 3, { align: "center" });
+                });
+                if (initials) {
+                    font("normal", 7, INK);
+                    doc.text(doc.splitTextToSize(initials, COLS.init - 4)[0], X.init + COLS.init / 2, y + h / 2 + 2.5, { align: "center" });
+                }
+                if (cLines.length) {
+                    font("normal", 7, INK);
+                    doc.text(cLines, X.comment + 4, y + (h - cLines.length * 8) / 2 + 6, { lineHeightFactor: 1.1 });
+                }
+                // Column rules and the row's bottom rule
+                color("setDrawColor", RULE);
+                doc.setLineWidth(0.3);
+                [X.crit, X.p[0], X.p[1], X.p[2], X.init, X.comment].forEach(function (x) { doc.line(x, y, x, y + h); });
+                doc.line(M, y + h, M + CONTENT_W, y + h);
+                y += h;
+            });
+            y += 4;
+        });
+
+        /* ---- Phase summary: category averages, critical items rated 1, result ---- */
+        y += 4;
+        ensure(150);
+        bar("Phase Summary");
+        var sumCols = [CONTENT_W - 3 * 80, 80, 80, 80];
+        function sumRow(values, head, bold) {
+            var h = 13;
+            if (head) {
+                color("setFillColor", TINT);
+                doc.rect(M, y, CONTENT_W, h, "F");
+            }
+            var x = M;
+            values.forEach(function (v, i) {
+                var str = v, c = head ? NAVY : INK;
+                if (!head && i > 0) {
+                    str = fmtAvg(v);
+                    c = v == null ? GRAY : PHASES[i - 1] === "4" && v < PHASE4_MIN ? RISK : INK;
+                }
+                font(head || bold ? "bold" : "normal", head ? 6.5 : 8, c);
+                if (i === 0) doc.text(String(str), x + 5, y + 9);
+                else doc.text(String(str), x + sumCols[i] / 2, y + 9, { align: "center" });
+                x += sumCols[i];
+            });
+            color("setDrawColor", RULE);
+            doc.setLineWidth(0.3);
+            doc.line(M, y + h, M + CONTENT_W, y + h);
+            y += h;
+        }
+        sumRow(["CATEGORY AVERAGE (OF 4)"].concat(PHASES.map(function (p) { return "PHASE " + p; })), true);
+        SECTIONS.forEach(function (sec) {
+            sumRow([sec.key + ". " + sec.title].concat(PHASES.map(function (p) {
+                var dd = phaseData(p);
+                return dd ? catAvg(dd, sec) : null;
+            })));
+        });
+        sumRow(["Overall"].concat(PHASES.map(function (p) {
+            var dd = phaseData(p);
+            return dd ? overallAvg(dd) : null;
+        })), false, true);
+        font("italic", 6.5, GRAY);
+        doc.text("Phase 4 standard: a 2.5+ average in each category (under it shows in red). Phase 5: each item rated 3 (meets standard) or higher.", M, y + 9);
+        y += 16;
+
+        // Each phase: critical items rated 1 (Y/N and when corrected) and the result
+        phases.forEach(function (dd) {
+            var crit = criticalOnes(dd);
+            var below = belowStandard(dd);
+            var critLines = crit.map(function (c) { return c.key + " " + c.text + ": " + (c.corrected ? "corrected " + fmtDate(c.corrected) : "not corrected yet"); });
+            font("normal", 8);
+            var wrapped = [];
+            critLines.forEach(function (l) { wrapped = wrapped.concat(doc.splitTextToSize(l, CONTENT_W - 110)); });
+            var belowLines = below.length ? doc.splitTextToSize((dd.phase === "4" ? "Under 2.5: " : "Under 3: ") + below.join("; "), CONTENT_W - 110) : [];
+            ensure(34 + (wrapped.length + belowLines.length) * 10);
+            font("bold", 8.5, NAVY);
+            doc.text("Phase " + dd.phase, M, y + 9);
+            font("normal", 8, INK);
+            doc.text("Critical items rated 1:", M + 60, y + 9);
+            var cx = M + 60 + doc.getTextWidth("Critical items rated 1:") + 8;
+            box(cx, y + 2, crit.length > 0);
+            font(crit.length ? "bold" : "normal", 8, crit.length ? RISK : INK);
+            doc.text("Y", cx + 13, y + 9);
+            box(cx + 26, y + 2, crit.length === 0);
+            font(!crit.length ? "bold" : "normal", 8, INK);
+            doc.text("N", cx + 39, y + 9);
+            y += 13;
+            wrapped.forEach(function (l) {
+                font("normal", 8, RISK);
+                doc.text(l, M + 60, y + 8);
+                y += 10;
+            });
+            belowLines.forEach(function (l) {
+                font("normal", 8, WARN);
+                doc.text(l, M + 60, y + 8);
+                y += 10;
+            });
+            font("normal", 8, INK);
+            doc.text("Result:", M + 60, y + 9);
+            var rx = M + 60 + doc.getTextWidth("Result:") + 8;
+            Object.keys(RESULTS).forEach(function (k) {
+                var on = dd.result === k;
+                box(rx, y + 2, on);
+                font(on ? "bold" : "normal", 8, on ? INK : GRAY);
+                doc.text(RESULTS[k], rx + 13, y + 9);
+                rx += 13 + doc.getTextWidth(RESULTS[k]) + 16;
+            });
+            y += 16;
+            color("setDrawColor", RULE);
+            doc.setLineWidth(0.3);
+            doc.line(M, y - 3, M + CONTENT_W, y - 3);
+        });
+
+        /* ---- Signatures: each phase, two to a row ---- */
+        var halfW = (CONTENT_W - 24) / 2, boxH = 34;
+        function signLine(x, label, sig) {
+            var lineW = halfW - 80, dateX = x + lineW + 10, dateW = halfW - lineW - 10;
+            if (sig && sig.img) {
+                try {
+                    var pr = doc.getImageProperties(sig.img);
+                    var scale = Math.min((lineW - 8) / pr.width, (boxH - 4) / pr.height);
+                    doc.addImage(sig.img, "PNG", x + 4, y + boxH - 3 - pr.height * scale, pr.width * scale, pr.height * scale, undefined, "FAST");
+                } catch (e) { /* an unreadable saved signature leaves the line to sign by hand */ }
+            }
+            color("setDrawColor", NAVY);
+            doc.setLineWidth(0.8);
+            doc.line(x, y + boxH, x + lineW, y + boxH);
+            doc.line(dateX, y + boxH, dateX + dateW, y + boxH);
+            if (sig && sig.date && sig.img) {
+                font("bold", 8.5, INK);
+                doc.text(fmtDate(sig.date), dateX + 2, y + boxH - 4);
+            }
+            font("bold", 6, NAVY);
+            doc.text(label.toUpperCase(), x, y + boxH + 8);
+            doc.text("DATE", dateX, y + boxH + 8);
+            if (sig && sig.name) {
+                font("normal", 7, INK);
+                doc.text(doc.splitTextToSize(sig.name, lineW - doc.getTextWidth(label.toUpperCase()) - 10)[0], x + doc.getTextWidth(label.toUpperCase()) + 8, y + boxH + 8);
+            }
+        }
+        phases.forEach(function (dd) {
+            var s = dd.sigs || {};
+            var pairs = [[["Trainer", s.trainer], ["Trainee", s.trainee]], [["Driver Trainer Manager", s.dtm], dd.phase === "5" ? ["Route Manager", s.rm] : null]];
+            y += 4;
+            ensure(13 + pairs.length * (boxH + 16) + 4);
+            bar("Phase " + dd.phase + " Signatures", dd.phase === "5" ? "Route Manager signs at the readiness check" : "");
+            y += 4;
+            pairs.forEach(function (pair) {
+                signLine(M, pair[0][0], pair[0][1]);
+                if (pair[1]) signLine(M + halfW + 24, pair[1][0], pair[1][1]);
+                y += boxH + 16;
+            });
+        });
+
+        /* ---- Footer on every page ---- */
+        var pages = doc.getNumberOfPages();
+        var footer = [TITLE, text("sk-name"), cur.phase ? "Phase " + cur.phase : "", fmtDate(cur.start)].filter(Boolean).join("  ·  ");
+        for (var pg = 1; pg <= pages; pg++) {
+            doc.setPage(pg);
+            color("setDrawColor", RULE);
+            doc.setLineWidth(0.5);
+            doc.line(M, PAGE_H - 28, PAGE_W - M, PAGE_H - 28);
+            font("normal", 6.5, GRAY);
+            doc.text(footer, M, PAGE_H - 17);
+            doc.text("Page " + pg + " of " + pages, PAGE_W - M, PAGE_H - 17, { align: "right" });
+        }
+        return doc;
+    }
+
+    /* ---------- What generate-pdf.js asks for ---------- */
+
+    window.SkillsChecklistPdf = {
+        build: build,
+        logo: (window.RouteIQBrand || {}).logo,
+        // "Skills Checklist - Jane Doe - Phase 4 - 2026-11-16.pdf"
+        fileName: function () {
+            var p = phase();
+            return [TITLE, text("sk-name"), p ? "Phase " + p : "", byId("sk-start").value].filter(Boolean).join(" - ").replace(/[\\/:*?"<>|]/g, "") + ".pdf";
+        },
+        subject: function () {
+            return text("sk-name");
+        },
+        // The required fields; unrated items, uncorrected critical items, no result and no trainer signature ask first
+        check: function () {
+            var form = byId("sk-form");
+            if (form.reportValidity && !form.reportValidity()) return false;
+            var n = unrated();
+            if (n && !confirm(n + " item" + (n === 1 ? " isn't" : "s aren't") + " rated for Phase " + phase() + " yet. Make the PDF anyway?")) return false;
+            var open = criticalOnes(formPhase()).filter(function (c) { return !c.corrected; });
+            if (open.length && !confirm(open.length + " critical item" + (open.length === 1 ? " is" : "s are") + " rated 1 without a Corrected On date. Make the PDF anyway?")) return false;
+            if (!result() && !confirm("No result is picked (Pass / Extend / Remove). Make the PDF anyway?")) return false;
+            if (!value("sk-sig-trainer")) return confirm("The trainer hasn't signed Phase " + phase() + " yet. Make the PDF anyway?");
+            return true;
+        }
+    };
+})();

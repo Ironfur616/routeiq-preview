@@ -292,6 +292,11 @@
         return e.value.trim();
     }
 
+    // The truck type as printed: Other is the type typed in
+    function truckText() {
+        return byId("sk-truck").value === "other" ? value("sk-truck-other") || "Other" : text("sk-truck");
+    }
+
     function initialsOf(name) {
         return String(name || "").trim().split(/\s+/).filter(Boolean).map(function (w) { return w[0].toUpperCase(); }).join("").slice(0, 4);
     }
@@ -470,6 +475,10 @@
         // The Route Manager signs at the Solo Evaluation readiness check only
         var wasHidden = byId("sk-rm-sig-field").hidden;
         rmFields.forEach(function (id) { byId(id).hidden = cur.phase !== "5"; });
+        // Truck Type Other: the box to name it, required while it shows
+        var other = byId("sk-truck").value === "other";
+        byId("sk-truck-other-field").hidden = !other;
+        byId("sk-truck-other").required = other;
         byId("sk-recert-field").hidden = !recertNo(cur.phase);
         if (wasHidden && cur.phase === "5") window.dispatchEvent(new Event("resize")); // sizes the pad now it shows
         showHistory(others);
@@ -558,6 +567,7 @@
             setField("sk-trainer", rec.trainer);
             setField("sk-route", rec.route);
             if (!byId("sk-truck").value && rec.truck) byId("sk-truck").value = rec.truck;
+            if (rec.truck === "other") setField("sk-truck-other", rec.truckOther);
         }
         if (t) {
             setField("sk-hire", t.start);
@@ -626,6 +636,7 @@
         rec.hireDate = value("sk-hire");
         rec.trainer = value("sk-trainer");
         rec.truck = byId("sk-truck").value;
+        rec.truckOther = rec.truck === "other" ? value("sk-truck-other") : "";
         rec.route = value("sk-route");
         rec.phases = rec.phases || {};
         rec.phases[cur.phase] = cur;
@@ -723,7 +734,7 @@
         var dates = [fmtDate(cur.start), fmtDate(cur.end)].filter(Boolean).join(" – ");
         var ROWS = [
             [["Trainee", text("sk-name"), 2], ["Employee ID", text("sk-emp-id")], ["Hire Date", text("sk-hire")]],
-            [["Assigned Mentor", text("sk-trainer"), 2], ["Truck Type", text("sk-truck")], ["Route", text("sk-route")]],
+            [["Assigned Mentor", text("sk-trainer"), 2], ["Truck Type", truckText()], ["Route", text("sk-route")]],
             [["Evaluation", phaseName(cur.phase), 2], ["Evaluation Date(s)", dates], ["Mentor Initials", cur.initials]]
         ];
         var GAP = 14, unit = (CONTENT_W - 20 - GAP * 3) / 4, ROW_H = 22;

@@ -808,7 +808,7 @@
         /* ---- The tinted panel, four to a row (a wide value takes two) ---- */
         var dates = [fmtDate(cur.start), fmtDate(cur.end)].filter(Boolean).join(" – ");
         var ROWS = [
-            [["Trainee", text("sk-name"), 2], ["Employee ID", text("sk-emp-id")], ["Hire Date", text("sk-hire")]],
+            [["Trainee", text("sk-name"), 2], ["Employee ID", text("sk-emp-id"), 1, "(State + DL Number)"], ["Hire Date", text("sk-hire")]],
             [["Assigned Mentor", text("sk-trainer"), 2], ["Truck Type", truckText()], ["Route", text("sk-route")]],
             [["Evaluation", phaseName(cur.phase), 2], ["Evaluation Date(s)", dates], ["Mentor Initials", cur.initials]]
         ];
@@ -825,6 +825,12 @@
                 var w = unit * (c[2] || 1) + GAP * ((c[2] || 1) - 1);
                 font("normal", 6, GRAY);
                 doc.text(c[0].toUpperCase(), fx, fy + 6);
+                // A note beside the name, smaller (Employee ID's State + DL Number)
+                if (c[3]) {
+                    var lw = doc.getTextWidth(c[0].toUpperCase());
+                    font("normal", 5, GRAY);
+                    doc.text(c[3], fx + lw + 3, fy + 6);
+                }
                 font("bold", 9, INK);
                 doc.text(doc.splitTextToSize(c[1] || NONE, w)[0], fx, fy + 16);
                 color("setDrawColor", RULE);

@@ -204,11 +204,11 @@ sheet. Still on the list (source in brackets):
       (inputmode="numeric"), and consider adding the ID to the Trainee Roster.
 
 ## Done
-- 2026-11-16: Skills Checklist (skills-checklist.html / skills-checklist.js, Training menu): section 8.3's A-F items
+- 2026-11-16: Skills Checklist (skills-checklist.html / skills-checklist.js, Training menu): the program's A-F skills
   word for word (plus "Uses the ELD/DVIR app correctly" under B and "Uses the onboard tablet/routing system" under E),
   (C) critical items, rated 1-4 for Phase 2, 4 or 5. Each PDF saves that phase (fleetMgrSkillsChecklist), so later
   phases show the earlier ratings and the PDF has Phase 2 / 4 / 5 columns, initials, comments, category averages,
-  critical items rated 1 with corrected dates, Pass / Extend (7.7) / Remove (7.7.5), and each phase's signatures
+  critical items rated 1 with corrected dates, Pass / Extend / Remove, and each phase's signatures
   (mentor, trainee, Driver Trainer Manager; Route Manager at Phase 5). "Trainer" in the guideline is called mentor in the app.
   Same day: evaluations named by what's evaluated (Equipment = Phase 2, Driving = Phase 4, Solo Evaluation = Phase 5)
   and a fourth, Recertification / Remedial Training, with its own column. Recertification uses the 3+ rule like

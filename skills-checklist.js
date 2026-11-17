@@ -1,4 +1,4 @@
-/* Skills Checklist (skills-checklist.html): the training program's skills checklist (section 8.3),
+/* Skills Checklist (skills-checklist.html): the training program's skills checklist,
    one sheet that follows a trainee through Equipment (Phase 2), Driving (Phase 4), Solo Evaluation
    (Phase 5) and Recertification / Remedial Training (as many as a driver needs), and its PDF in the house format
    (logo and title header with the green rule, a tinted information panel, navy section bars,
@@ -6,7 +6,7 @@
 
    Rating: 1 unsafe / not demonstrated, 2 needs coaching, 3 meets standard, 4 independent /
    exceeds; left blank when not rated. (C) marks a critical item: a 1 on one means immediate
-   correction and a note in the training log (8.5), so it opens the item's comment and a
+   correction and a note in the training log, so it opens the item's comment and a
    Corrected On date.
 
    The form rates the phase picked. Each PDF made saves that phase to fleetMgrSkillsChecklist (one
@@ -48,7 +48,7 @@
     var PHASE4_MIN = 2.5; // Driving: each category's average
     var PHASE5_MIN = 3;   // Solo Evaluation and Recertification: each item (meets standard)
 
-    // Section 8.3, word for word; the last item under B and under E were added to the program's list.
+    // The program's skills checklist, word for word; the last item under B and under E were added to the program's list.
     // [text, critical]
     var SECTIONS = [
         { key: "A", title: "Safety & Compliance", items: [
@@ -96,7 +96,7 @@
         ] }
     ];
     var RATINGS = [["1", "Unsafe / not demonstrated"], ["2", "Needs coaching"], ["3", "Meets standard"], ["4", "Independent / exceeds"]];
-    var RESULTS = { pass: "Pass", extend: "Extend (section 7.7)", remove: "Remove (section 7.7.5)" };
+    var RESULTS = { pass: "Pass", extend: "Extend", remove: "Remove" };
     var RESULT_SHORT = { pass: "Pass", extend: "Extend", remove: "Remove" };
     var TRUCK_BY_ROLE = { "res-rear-driver": "rear", "com-fel-driver": "front", "com-roll-off-driver": "rolloff" };
 
@@ -218,7 +218,7 @@
             if (item[1]) {
                 var xWrap = el("div", "sk-fix");
                 xWrap.hidden = true;
-                xWrap.appendChild(el("p", "sk-fix-note", "Critical item rated 1: correct it now and note it in the training log (8.5)."));
+                xWrap.appendChild(el("p", "sk-fix-note", "Critical item rated 1: correct it now and note it in the training log."));
                 var xLab = el("label", null, "Corrected On");
                 xLab.setAttribute("for", "sk-x-" + key);
                 var xIn = el("input");
@@ -768,7 +768,7 @@
         doc.text("Critical item", kx + doc.getTextWidth("(C)") + 3, y + 8);
         y += 14;
         font("italic", 6.5, GRAY);
-        doc.text("A 1 on a critical item means immediate correction and a note in the training log (section 8.5).", M, y + 6);
+        doc.text("A 1 on a critical item means immediate correction and a note in the training log.", M, y + 6);
         y += 12;
 
         /* ---- The skills table: Skill, (C), one column per evaluation, Mentor initials, Comments ---- */

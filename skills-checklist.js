@@ -309,7 +309,7 @@
         });
         var p = phase();
         var sigs = {
-            trainer: { name: value("sk-trainer"), date: value("sk-trainer-date"), img: value("sk-sig-trainer") },
+            trainer: { name: value("sk-trainer"), date: "", img: "" }, // signed by hand on the printed copy
             trainee: { name: value("sk-name"), date: value("sk-trainee-date"), img: value("sk-sig-trainee") },
             dtm: { name: value("sk-dtm"), date: value("sk-dtm-date"), img: value("sk-sig-dtm") }
         };
@@ -594,7 +594,7 @@
     // A new form is dated today (a draft put back keeps its own dates); signing dates each signer
     var d = new Date();
     var today = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-    ["sk-start", "sk-trainer-date"].forEach(function (id) {
+    ["sk-start"].forEach(function (id) {
         if (!byId(id).value) byId(id).value = today;
     });
     [["sk-sig-trainee", "sk-trainee-date"], ["sk-sig-dtm", "sk-dtm-date"], ["sk-sig-rm", "sk-rm-date"]].forEach(function (p) {
@@ -1031,7 +1031,7 @@
         subject: function () {
             return text("sk-name");
         },
-        // The required fields; unrated items, uncorrected critical items, no result and no mentor signature ask first
+        // The required fields; unrated items, uncorrected critical items, and no result ask first (the mentor signs the printed copy)
         check: function () {
             var form = byId("sk-form");
             if (form.reportValidity && !form.reportValidity()) return false;
@@ -1040,7 +1040,6 @@
             var open = criticalOnes(formPhase()).filter(function (c) { return !c.corrected; });
             if (open.length && !confirm(open.length + " critical item" + (open.length === 1 ? " is" : "s are") + " rated 1 without a Corrected On date. Make the PDF anyway?")) return false;
             if (!result() && !confirm("No result is picked (Pass / Extend / Remove). Make the PDF anyway?")) return false;
-            if (!value("sk-sig-trainer")) return confirm("The mentor hasn't signed the " + phaseName(phase()) + " evaluation yet. Make the PDF anyway?");
             return true;
         }
     };

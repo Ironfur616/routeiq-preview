@@ -208,7 +208,7 @@ sheet. Still on the list (source in brackets):
   (C) critical items, rated 1-4 for Phase 2, 4 or 5. Each PDF saves that phase (fleetMgrSkillsChecklist), so later
   phases show the earlier ratings and the PDF has Phase 2 / 4 / 5 columns, initials, comments, category averages,
   critical items rated 1 with corrected dates, Pass / Extend (7.7) / Remove (7.7.5), and each phase's signatures
-  (trainer, trainee, Driver Trainer Manager; Route Manager at Phase 5).
+  (mentor, trainee, Driver Trainer Manager; Route Manager at Phase 5). "Trainer" in the guideline is called mentor in the app.
 - 2026-11-07: DQ Documents (Training menu, and Save and Scan / Scan License and Med Card on the Trainee Roster):
   photos of the license front and back and the medical card, scanner-style (finds the card, corners to drag,
   flattened, Scan / Color / Black & White), PDF with one document per page, not kept in Saved PDFs. The roster keeps

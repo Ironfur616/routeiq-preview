@@ -14,7 +14,7 @@
    prints every phase side by side: Phase 2 / Phase 4 / Phase 5 columns, category averages per
    phase, critical items rated 1, the results and each phase's signatures.
 
-   Standards shown (advisory; the trainer picks the result): Phase 4 flags a category averaging
+   Standards shown (advisory; the mentor picks the result): Phase 4 flags a category averaging
    under 2.5, Phase 5 flags items under 3 (meets standard). Trainees come from the Trainee Roster
    (start date, mentor and role fill in). generate-pdf.js runs Generate PDF and Saved PDFs. */
 (function () {
@@ -511,7 +511,7 @@
         r.addEventListener("change", function () { if (r.checked) loadPhase(r.value); });
     });
 
-    // Initials follow the trainer's name until they're typed in
+    // Initials follow the mentor's name until they're typed in
     var initialsTouched = false;
     byId("sk-initials").addEventListener("input", function (e) { if (e.isTrusted) initialsTouched = true; });
     byId("sk-trainer").addEventListener("input", function () {
@@ -642,8 +642,8 @@
         var dates = [fmtDate(cur.start), fmtDate(cur.end)].filter(Boolean).join(" – ");
         var ROWS = [
             [["Trainee", text("sk-name"), 2], ["Employee ID", text("sk-emp-id")], ["Hire Date", text("sk-hire")]],
-            [["Assigned Trainer", text("sk-trainer"), 2], ["Truck Type", text("sk-truck")], ["Route", text("sk-route")]],
-            [["Phase Evaluated", cur.phase ? "Phase " + cur.phase : ""], ["Evaluation Date(s)", dates, 2], ["Trainer Initials", cur.initials]]
+            [["Assigned Mentor", text("sk-trainer"), 2], ["Truck Type", text("sk-truck")], ["Route", text("sk-route")]],
+            [["Phase Evaluated", cur.phase ? "Phase " + cur.phase : ""], ["Evaluation Date(s)", dates, 2], ["Mentor Initials", cur.initials]]
         ];
         var GAP = 14, unit = (CONTENT_W - 20 - GAP * 3) / 4, ROW_H = 22;
         var panelH = 14 + ROWS.length * ROW_H;
@@ -690,7 +690,7 @@
         doc.text("A 1 on a critical item means immediate correction and a note in the training log (section 8.5).", M, y + 6);
         y += 12;
 
-        /* ---- The skills table: Skill, (C), Phase 2, Phase 4, Phase 5, Trainer initials, Comments ---- */
+        /* ---- The skills table: Skill, (C), Phase 2, Phase 4, Phase 5, Mentor initials, Comments ---- */
         var COLS = { skill: 214, crit: 20, phase: 30, init: 34 };
         COLS.comment = CONTENT_W - COLS.skill - COLS.crit - COLS.phase * 3 - COLS.init;
         var X = { skill: M, crit: M + COLS.skill };
@@ -903,7 +903,7 @@
         }
         phases.forEach(function (dd) {
             var s = dd.sigs || {};
-            var pairs = [[["Trainer", s.trainer], ["Trainee", s.trainee]], [["Driver Trainer Manager", s.dtm], dd.phase === "5" ? ["Route Manager", s.rm] : null]];
+            var pairs = [[["Mentor", s.trainer], ["Trainee", s.trainee]], [["Driver Trainer Manager", s.dtm], dd.phase === "5" ? ["Route Manager", s.rm] : null]];
             y += 4;
             ensure(13 + pairs.length * (boxH + 16) + 4);
             bar("Phase " + dd.phase + " Signatures", dd.phase === "5" ? "Route Manager signs at the readiness check" : "");
@@ -943,7 +943,7 @@
         subject: function () {
             return text("sk-name");
         },
-        // The required fields; unrated items, uncorrected critical items, no result and no trainer signature ask first
+        // The required fields; unrated items, uncorrected critical items, no result and no mentor signature ask first
         check: function () {
             var form = byId("sk-form");
             if (form.reportValidity && !form.reportValidity()) return false;
@@ -952,7 +952,7 @@
             var open = criticalOnes(formPhase()).filter(function (c) { return !c.corrected; });
             if (open.length && !confirm(open.length + " critical item" + (open.length === 1 ? " is" : "s are") + " rated 1 without a Corrected On date. Make the PDF anyway?")) return false;
             if (!result() && !confirm("No result is picked (Pass / Extend / Remove). Make the PDF anyway?")) return false;
-            if (!value("sk-sig-trainer")) return confirm("The trainer hasn't signed Phase " + phase() + " yet. Make the PDF anyway?");
+            if (!value("sk-sig-trainer")) return confirm("The mentor hasn't signed Phase " + phase() + " yet. Make the PDF anyway?");
             return true;
         }
     };

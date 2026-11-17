@@ -7608,6 +7608,61 @@ label.cp-house-row {
     }
 }
 
+/* What's being evaluated: a compact button bar, the one picked filled green (the radio itself is
+   hidden but still takes taps and the keyboard). Phone: three across, Recertification below on its
+   own row; from 600px all four in one row, Recertification twice as wide. */
+.role-options.sk-evals {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+.sk-evals .role-option {
+    position: relative;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0.5rem;
+    border-radius: 6px;
+    font-size: 0.9375rem;
+    line-height: 1.2;
+    text-align: center;
+}
+
+.sk-evals .role-option:last-child {
+    grid-column: 1 / -1;
+}
+
+.emp-info .field .sk-evals .role-option input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.sk-evals .role-option:has(input:checked) {
+    border-color: var(--forest-green);
+    background-color: var(--forest-green);
+    color: var(--on-accent);
+}
+
+.sk-evals .role-option:has(input:focus-visible) {
+    outline: 3px solid var(--sky-blue);
+    outline-offset: 2px;
+}
+
+@media (min-width: 600px) {
+    .role-options.sk-evals {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 2fr);
+    }
+
+    .sk-evals .role-option:last-child {
+        grid-column: auto;
+    }
+}
+
 /* Critical items: the (C) badge, and a red row once rated 1 */
 .sk-crit {
     display: inline-block;

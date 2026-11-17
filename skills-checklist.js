@@ -4,8 +4,8 @@
    (logo and title header with the green rule, a tinted information panel, navy section bars,
    the footer with page numbers).
 
-   Rating: 1 unsafe / not demonstrated, 2 needs coaching, 3 meets standard, 4 independent /
-   exceeds; left blank when not rated. (C) marks a critical item: a 1 on one means immediate
+   Rating: 1 Unsafe / Not Demonstrated, 2 Needs Coaching, 3 Meets Standard, 4 Exceeds
+   Standards; left blank when not rated. (C) marks a critical item: a 1 on one means immediate
    correction and a note in the training log, so it opens the item's comment and a
    Corrected On date.
 
@@ -16,7 +16,7 @@
    phase, critical items rated 1, the results and each phase's signatures.
 
    Standards shown (advisory; the mentor picks the result): Driving flags a category averaging
-   under 2.5, Solo Evaluation and each Recertification flag items under 3 (meets standard). Trainees come from the Trainee Roster
+   under 2.5, Solo Evaluation and each Recertification flag items under 3 (Meets Standard). Trainees come from the Trainee Roster
    (start date, mentor and role fill in). generate-pdf.js runs Generate PDF and Saved PDFs. */
 (function () {
     "use strict";
@@ -95,7 +95,7 @@
             ["Follows the uniform and appearance standards"]
         ] }
     ];
-    var RATINGS = [["1", "Unsafe / not demonstrated"], ["2", "Needs coaching"], ["3", "Meets standard"], ["4", "Exceeds standards"]];
+    var RATINGS = [["1", "Unsafe / Not Demonstrated"], ["2", "Needs Coaching"], ["3", "Meets Standard"], ["4", "Exceeds Standards"]];
     var RESULTS = { pass: "Pass", extend: "Extend", remove: "Remove" };
     var RESULT_SHORT = { pass: "Pass", extend: "Extend", remove: "Remove" };
     var TRUCK_BY_ROLE = { "res-rear-driver": "rear", "com-fel-driver": "front", "com-roll-off-driver": "rolloff" };
@@ -453,15 +453,15 @@
             var low = cur.phase === "4" && a != null && a < PHASE4_MIN;
             avgList.appendChild(el("li", low ? "sk-low" : null, sec.key + ". " + sec.title + ": " + (a == null ? "not rated yet" : a.toFixed(1) + " of 4")));
             sectionsEl.querySelector('[data-section="' + sec.key + '"] .ra-avg').textContent =
-                "Category average: " + (a == null ? "not rated yet" : a.toFixed(1) + " of 4") + (low ? " (under the Driving standard of 2.5)" : "");
+                "Category average: " + (a == null ? "not rated yet" : a.toFixed(1) + " of 4") + (low ? " (under the Driving Standard of 2.5)" : "");
         });
         var o = overallAvg(cur);
         byId("sk-overall").textContent = "Overall: " + (o == null ? "not rated yet" : o.toFixed(1) + " of 4");
         var below = belowStandard(cur), std = byId("sk-standard");
         std.hidden = !below.length;
         std.textContent = !below.length ? "" : cur.phase === "4"
-            ? "Under the Driving standard (2.5+ average): " + below.join("; ")
-            : "Under 3 (meets standard) at " + phaseName(cur.phase) + ": " + below.join("; ");
+            ? "Under the Driving Standard (2.5+ average): " + below.join("; ")
+            : "Under 3 (Meets Standard) at " + phaseName(cur.phase) + ": " + below.join("; ");
         // Critical items rated 1
         var crit = criticalOnes(cur);
         byId("sk-critical").textContent = !crit.length ? "No" : "Yes: " + crit.map(function (c) {
@@ -905,7 +905,7 @@
             return dd ? overallAvg(dd) : null;
         })), false, true);
         font("italic", 6.5, GRAY);
-        doc.text("Driving standard: a 2.5+ average in each category (under it shows in red). Solo Evaluation and Recertification: each item rated 3 (meets standard) or higher.", M, y + 9);
+        doc.text("Driving Standard: a 2.5+ average in each category (under it shows in red). Solo Evaluation and Recertification: each item rated 3 (Meets Standard) or higher.", M, y + 9);
         y += 16;
         if (leftOut.length) {
             font("italic", 6.5, GRAY);

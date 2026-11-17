@@ -95,7 +95,7 @@
             ["Follows the uniform and appearance standards"]
         ] }
     ];
-    var RATINGS = [["1", "Unsafe / not demonstrated"], ["2", "Needs coaching"], ["3", "Meets standard"], ["4", "Independent / exceeds"]];
+    var RATINGS = [["1", "Unsafe / not demonstrated"], ["2", "Needs coaching"], ["3", "Meets standard"], ["4", "Exceeds standards"]];
     var RESULTS = { pass: "Pass", extend: "Extend", remove: "Remove" };
     var RESULT_SHORT = { pass: "Pass", extend: "Extend", remove: "Remove" };
     var TRUCK_BY_ROLE = { "res-rear-driver": "rear", "com-fel-driver": "front", "com-roll-off-driver": "rolloff" };

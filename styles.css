@@ -7723,6 +7723,21 @@ label.cp-house-row {
     }
 }
 
+/* A note beside a field's name, smaller and lighter than the name (Employee ID's State + DL Number) */
+.sk-label-hint {
+    font-size: 0.8125rem;
+    font-weight: 400;
+}
+
+/* Pre / Post Training: the same button bar, two halves at every width */
+.role-options.sk-evals.sk-stage {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.sk-stage .role-option:last-child {
+    grid-column: auto;
+}
+
 /* Critical items: the (C) badge, and a red row once rated 1 */
 .sk-crit {
     display: inline-block;

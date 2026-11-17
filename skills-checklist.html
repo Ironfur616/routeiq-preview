@@ -68,7 +68,7 @@
                 </div>
 
                 <div class="field">
-                    <label for="sk-emp-id">Employee ID</label>
+                    <label for="sk-emp-id">Employee ID <span class="sk-label-hint">(State + DL Number)</span></label>
                     <input type="text" id="sk-emp-id" name="sk-emp-id" autocomplete="off">
                 </div>
 
@@ -120,6 +120,16 @@
                         <label class="role-option"><input type="radio" name="sk-phase" value="4"> Driving</label>
                         <label class="role-option"><input type="radio" name="sk-phase" value="5"> Solo</label>
                         <label class="role-option"><input type="radio" name="sk-phase" value="recert"> Recertification / Remedial</label>
+                    </div>
+                </div>
+
+                <!-- Optional: a Pre-Training and a Post-Training evaluation are kept apart, so the PDF and the
+                     form can show the progress from one to the other. Tapping the picked one clears it. -->
+                <div class="field field-wide">
+                    <span class="field-label" id="sk-stage-label">Pre / Post Training (optional)</span>
+                    <div class="role-options sk-evals sk-stage" role="radiogroup" aria-labelledby="sk-stage-label">
+                        <label class="role-option"><input type="radio" name="sk-stage" value="pre"> Pre-Training</label>
+                        <label class="role-option"><input type="radio" name="sk-stage" value="post"> Post-Training</label>
                     </div>
                 </div>
 

@@ -44,7 +44,9 @@
     var SHORT = { "2": "Equipment", "4": "Driving", "5": "Solo" };
     var COL_HEAD = { "2": "EQUIP.", "4": "DRIVING", "5": "SOLO" };
     var SUM_HEAD = { "2": "EQUIPMENT", "4": "DRIVING", "5": "SOLO EVAL." };
-    var MAX_RECERT_COLS = 3; // the PDF has columns for the latest three recertifications
+    // Pre / Post Training (optional): a key ends ":pre" or ":post", so each is saved on its own
+    var STAGES = { pre: "Pre-Training", post: "Post-Training" };
+    var MAX_COLS = 6; // rating columns the PDF has room for
     var PHASE4_MIN = 2.5; // Driving: each category's average
     var PHASE5_MIN = 3;   // Solo Evaluation and Recertification: each item (meets standard)
 
@@ -100,31 +102,70 @@
     var RESULT_SHORT = { pass: "Pass", extend: "Extend", remove: "Remove" };
     var TRUCK_BY_ROLE = { "res-rear-driver": "rear", "com-fel-driver": "front", "com-roll-off-driver": "rolloff" };
 
+    // A key: the evaluation ("2", "4", "5", "recert-N"), then ":pre" or ":post" when one is picked
+    function baseOf(k) {
+        return String(k || "").split(":")[0];
+    }
+
+    function stageOf(k) {
+        return String(k || "").split(":")[1] || "";
+    }
+
     function recertNo(k) {
-        var m = /^recert-(\d+)$/.exec(k || "");
+        var m = /^recert-(\d+)$/.exec(baseOf(k));
         return m ? +m[1] : 0;
     }
 
     function isKey(k) {
-        return BASE.indexOf(k) >= 0 || recertNo(k) > 0;
+        var s = stageOf(k);
+        return (BASE.indexOf(baseOf(k)) >= 0 || recertNo(k) > 0) && (!s || !!STAGES[s]);
     }
 
+    // Equipment, Driving, Solo, then recertifications by number; Pre before Post
     function byOrder(a, b) {
-        function order(k) { var i = BASE.indexOf(k); return i >= 0 ? i : BASE.length + recertNo(k); }
+        function order(k) {
+            var i = BASE.indexOf(baseOf(k));
+            return (i >= 0 ? i : BASE.length + recertNo(k)) * 3 + ["", "pre", "post"].indexOf(stageOf(k));
+        }
         return order(a) - order(b);
     }
 
     function phaseName(p) {
-        return NAMES[p] || (recertNo(p) ? "Recertification / Remedial Training #" + recertNo(p) : "");
+        var b = baseOf(p);
+        var n = NAMES[b] || (recertNo(p) ? "Recertification / Remedial Training #" + recertNo(p) : "");
+        return n && STAGES[stageOf(p)] ? n + " (" + STAGES[stageOf(p)] + ")" : n;
     }
 
     function shortName(p) {
-        return SHORT[p] || "Recert. #" + recertNo(p);
+        var s = stageOf(p);
+        return (SHORT[baseOf(p)] || "Recert. #" + recertNo(p)) + (s ? (s === "pre" ? " Pre" : " Post") : "");
     }
 
-    // Solo Evaluation and every Recertification: each item 3 (meets standard) or higher
+    // Column headings on the PDF: [evaluation, PRE / POST]
+    function colHead(p) {
+        return [COL_HEAD[baseOf(p)] || "REC. #" + recertNo(p), stageOf(p).toUpperCase()];
+    }
+
+    function sumHead(p) {
+        return [SUM_HEAD[baseOf(p)] || "RECERT. #" + recertNo(p), (STAGES[stageOf(p)] || "").toUpperCase()];
+    }
+
+    function isDriving(p) {
+        return baseOf(p) === "4";
+    }
+
+    function isSolo(p) {
+        return baseOf(p) === "5";
+    }
+
+    // Solo Evaluation and every Recertification: each item 3 (Meets Standard) or higher
     function needsThree(p) {
-        return p === "5" || recertNo(p) > 0;
+        return isSolo(p) || recertNo(p) > 0;
+    }
+
+    function signed(v) {
+        var r = Math.round(v * 10) / 10;
+        return (r > 0 ? "+" : r < 0 ? "\u2212" : "\u00b1") + Math.abs(r).toFixed(1);
     }
 
     function itemKey(sec, i) {
@@ -266,7 +307,9 @@
     function phase() {
         var r = document.querySelector('input[name="sk-phase"]:checked');
         if (!r) return "";
-        return r.value === "recert" ? byId("sk-recert").value : r.value;
+        var base = r.value === "recert" ? byId("sk-recert").value : r.value;
+        var st = document.querySelector('input[name="sk-stage"]:checked');
+        return base && st ? base + ":" + st.value : base;
     }
 
     function value(name) {
@@ -318,7 +361,7 @@
             trainee: { name: value("sk-name"), date: value("sk-trainee-date"), img: value("sk-sig-trainee") },
             dtm: { name: value("sk-dtm"), date: value("sk-dtm-date"), img: value("sk-sig-dtm") }
         };
-        if (p === "5") sigs.rm = { name: value("sk-rm"), date: value("sk-rm-date"), img: value("sk-sig-rm") };
+        if (isSolo(p)) sigs.rm = { name: value("sk-rm"), date: value("sk-rm-date"), img: value("sk-sig-rm") };
         return {
             phase: p, start: value("sk-start"), end: value("sk-end"),
             trainer: value("sk-trainer"), initials: value("sk-initials") || initialsOf(value("sk-trainer")),
@@ -362,7 +405,7 @@
 
     function belowStandard(data) {
         var out = [];
-        if (data.phase === "4") {
+        if (isDriving(data.phase)) {
             SECTIONS.forEach(function (sec) {
                 var a = catAvg(data, sec);
                 if (a != null && a < PHASE4_MIN) out.push(sec.key + ". " + sec.title + " (" + a.toFixed(1) + ")");
@@ -455,16 +498,20 @@
         avgList.textContent = "";
         SECTIONS.forEach(function (sec) {
             var a = catAvg(cur, sec);
-            var low = cur.phase === "4" && a != null && a < PHASE4_MIN;
+            var low = isDriving(cur.phase) && a != null && a < PHASE4_MIN;
             avgList.appendChild(el("li", low ? "sk-low" : null, sec.key + ". " + sec.title + ": " + (a == null ? "not rated yet" : a.toFixed(1) + " of 4")));
             sectionsEl.querySelector('[data-section="' + sec.key + '"] .ra-avg').textContent =
                 "Category average: " + (a == null ? "not rated yet" : a.toFixed(1) + " of 4") + (low ? " (under the Driving Standard of 2.5)" : "");
         });
         var o = overallAvg(cur);
-        byId("sk-overall").textContent = "Overall: " + (o == null ? "not rated yet" : o.toFixed(1) + " of 4");
+        // A Post-Training evaluation shows how far it has come since its Pre-Training
+        var pre = stageOf(cur.phase) === "post" ? others.filter(function (d) { return d.phase === baseOf(cur.phase) + ":pre"; })[0] : null;
+        var po = pre ? overallAvg(pre) : null;
+        byId("sk-overall").textContent = "Overall: " + (o == null ? "not rated yet" : o.toFixed(1) + " of 4") +
+            (po != null ? " (Pre-Training " + po.toFixed(1) + (o != null ? ", " + signed(o - po) : "") + ")" : "");
         var below = belowStandard(cur), std = byId("sk-standard");
         std.hidden = !below.length;
-        std.textContent = !below.length ? "" : cur.phase === "4"
+        std.textContent = !below.length ? "" : isDriving(cur.phase)
             ? "Under the Driving Standard (2.5+ average): " + below.join("; ")
             : "Under 3 (Meets Standard) at " + phaseName(cur.phase) + ": " + below.join("; ");
         // Critical items rated 1
@@ -474,13 +521,13 @@
         }).join("; ");
         // The Route Manager signs at the Solo Evaluation readiness check only
         var wasHidden = byId("sk-rm-sig-field").hidden;
-        rmFields.forEach(function (id) { byId(id).hidden = cur.phase !== "5"; });
+        rmFields.forEach(function (id) { byId(id).hidden = !isSolo(cur.phase); });
         // Truck Type Other: the box to name it, required while it shows
         var other = byId("sk-truck").value === "other";
         byId("sk-truck-other-field").hidden = !other;
         byId("sk-truck-other").required = other;
         byId("sk-recert-field").hidden = !recertNo(cur.phase);
-        if (wasHidden && cur.phase === "5") window.dispatchEvent(new Event("resize")); // sizes the pad now it shows
+        if (wasHidden && isSolo(cur.phase)) window.dispatchEvent(new Event("resize")); // sizes the pad now it shows
         showHistory(others);
     }
 
@@ -513,12 +560,14 @@
         var sel = byId("sk-recert"), rec = record();
         if (keep) sel.dataset.chosen = keep;
         var was = sel.dataset.chosen || ""; // only one picked (or a draft's) stays; otherwise a new one
-        var done = rec ? Object.keys(rec.phases || {}).filter(recertNo).sort(byOrder) : [];
+        var done = [];
+        if (rec) Object.keys(rec.phases || {}).forEach(function (k) { if (recertNo(k) && done.indexOf(baseOf(k)) < 0) done.push(baseOf(k)); });
+        done.sort(byOrder);
         var next = "recert-" + (done.length ? recertNo(done[done.length - 1]) + 1 : 1);
         sel.textContent = "";
         [next].concat(done.slice().reverse()).forEach(function (k) {
             var o = document.createElement("option");
-            var data = rec && rec.phases[k];
+            var data = rec && (rec.phases[k] || rec.phases[k + ":pre"] || rec.phases[k + ":post"]);
             o.value = k;
             o.textContent = k === next ? "New: #" + recertNo(k) : "#" + recertNo(k) + (data && data.start ? " (" + fmtDate(data.start) + ")" : "");
             sel.appendChild(o);
@@ -577,7 +626,7 @@
         fillRecerts();
         // The next phase not done yet (Recertification is only picked by hand)
         if (!phase()) {
-            var next = BASE.filter(function (p) { return !(rec && rec.phases && rec.phases[p]); })[0];
+            var next = BASE.filter(function (p) { return !(rec && rec.phases && (rec.phases[p] || rec.phases[p + ":post"])); })[0];
             var r = next && document.querySelector('input[name="sk-phase"][value="' + next + '"]');
             if (r) r.checked = true;
         }
@@ -591,6 +640,24 @@
     byId("sk-recert").addEventListener("change", function () {
         this.dataset.chosen = this.value;
         loadPhase(phase());
+    });
+
+    // Pre / Post Training: picking one opens that saved evaluation; tapping the picked one clears it
+    var stageGroup = document.querySelector(".sk-stage");
+    stageGroup.addEventListener("pointerdown", function (e) {
+        var input = e.target.closest && e.target.closest(".role-option") && e.target.closest(".role-option").querySelector("input");
+        if (input) input.dataset.was = input.checked ? "1" : "";
+    });
+    stageGroup.addEventListener("click", function (e) {
+        var input = e.target.matches && e.target.matches("input[type=radio]") ? e.target : null;
+        if (input && input.dataset.was === "1") {
+            input.checked = false;
+            input.dataset.was = "";
+            input.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('input[name="sk-stage"]'), function (r) {
+        r.addEventListener("change", function () { loadPhase(phase()); });
     });
 
     // Initials follow the mentor's name until they're typed in
@@ -650,7 +717,7 @@
                 localStorage.setItem(STORE_KEY, JSON.stringify(all));
             } catch (err2) { /* the PDF is still made and kept in Saved PDFs */ }
         }
-        if (recertNo(cur.phase)) fillRecerts(cur.phase);
+        if (recertNo(cur.phase)) fillRecerts(baseOf(cur.phase));
     });
 
     /* ---------- Drawing ---------- */
@@ -662,11 +729,19 @@
         var cur = formPhase();
         var phases = allPhases();
         // Columns: Equipment, Driving, Solo, then the latest recertifications (the one on the form always)
-        var recerts = phases.filter(function (d) { return recertNo(d.phase); }).map(function (d) { return d.phase; });
-        var shownRecerts = recerts.slice(-MAX_RECERT_COLS);
-        if (recertNo(cur.phase) && shownRecerts.indexOf(cur.phase) < 0) shownRecerts = shownRecerts.slice(1).concat([cur.phase]).sort(byOrder);
-        var KEYS = BASE.concat(shownRecerts);
-        var leftOut = recerts.filter(function (k) { return KEYS.indexOf(k) < 0; });
+        // Columns: every evaluation saved (Pre and Post side by side), plus empty Equipment / Driving /
+        // Solo columns for the ones not done yet. Past six, the empty ones go, then the oldest (the
+        // evaluation on the form and its Pre / Post partner always stay).
+        var allList = phases.slice();
+        var have = phases.map(function (d) { return d.phase; });
+        var KEYS = have.concat(BASE.filter(function (b) { return !have.some(function (k) { return baseOf(k) === b; }); })).sort(byOrder);
+        if (KEYS.length > MAX_COLS) KEYS = have.slice();
+        if (KEYS.length > MAX_COLS) {
+            var must = KEYS.filter(function (k) { return baseOf(k) === baseOf(cur.phase); });
+            var rest = KEYS.filter(function (k) { return must.indexOf(k) < 0; });
+            KEYS = rest.slice(-(MAX_COLS - must.length)).concat(must).sort(byOrder);
+        }
+        var leftOut = have.filter(function (k) { return KEYS.indexOf(k) < 0; });
         phases = phases.filter(function (d) { return KEYS.indexOf(d.phase) >= 0; });
         function color(fn, c) { doc[fn](c[0], c[1], c[2]); }
 
@@ -789,18 +864,28 @@
         X.p = KEYS.map(function (p, i) { return X.crit + COLS.crit + i * COLS.phase; });
         X.init = X.p[KEYS.length - 1] + COLS.phase;
         X.comment = X.init + COLS.init;
-        var BAR_H = 14;
+        var BAR_H = 16;
 
         function tableBar(title) {
             color("setFillColor", NAVY);
             doc.rect(M, y, CONTENT_W, BAR_H, "F");
             font("bold", 7.5, [255, 255, 255]);
-            doc.text(title, X.skill + 5, y + 9.5);
+            doc.text(title, X.skill + 5, y + 10.5);
             font("bold", 6.5, [255, 255, 255]);
-            doc.text("(C)", X.crit + COLS.crit / 2, y + 9.5, { align: "center" });
-            KEYS.forEach(function (p, i) { doc.text(COL_HEAD[p] || "REC. #" + recertNo(p), X.p[i] + COLS.phase / 2, y + 9.5, { align: "center" }); });
-            doc.text("INIT.", X.init + COLS.init / 2, y + 9.5, { align: "center" });
-            doc.text("COMMENTS", X.comment + 4, y + 9.5);
+            doc.text("(C)", X.crit + COLS.crit / 2, y + 10.5, { align: "center" });
+            KEYS.forEach(function (p, i) {
+                var h = colHead(p), cx = X.p[i] + COLS.phase / 2;
+                if (h[1]) {
+                    doc.setFontSize(5.8);
+                    doc.text(h[0], cx, y + 7, { align: "center" });
+                    doc.text(h[1], cx, y + 13.5, { align: "center" });
+                    doc.setFontSize(6.5);
+                } else {
+                    doc.text(h[0], cx, y + 10.5, { align: "center" });
+                }
+            });
+            doc.text("INIT.", X.init + COLS.init / 2, y + 10.5, { align: "center" });
+            doc.text("COMMENTS", X.comment + 4, y + 10.5);
             y += BAR_H;
         }
 
@@ -882,7 +967,8 @@
         var sumW = Math.min(76, Math.floor((CONTENT_W - 180) / KEYS.length));
         var sumCols = [CONTENT_W - KEYS.length * sumW].concat(KEYS.map(function () { return sumW; }));
         function sumRow(values, head, bold) {
-            var h = 13;
+            var twoLine = head && values.some(function (v) { return Array.isArray(v) && v[1]; });
+            var h = twoLine ? 19 : 13;
             if (head) {
                 color("setFillColor", TINT);
                 doc.rect(M, y, CONTENT_W, h, "F");
@@ -892,10 +978,13 @@
                 var str = v, c = head ? NAVY : INK;
                 if (!head && i > 0) {
                     str = fmtAvg(v);
-                    c = v == null ? GRAY : KEYS[i - 1] === "4" && v < PHASE4_MIN ? RISK : INK;
+                    c = v == null ? GRAY : isDriving(KEYS[i - 1]) && v < PHASE4_MIN ? RISK : INK;
                 }
                 font(head || bold ? "bold" : "normal", head ? 6.5 : 8, c);
-                if (i === 0) doc.text(String(str), x + 5, y + 9);
+                if (Array.isArray(str)) {
+                    doc.text(str[0], x + sumCols[i] / 2, y + (str[1] ? 8 : 9), { align: "center" });
+                    if (str[1]) doc.text(str[1], x + sumCols[i] / 2, y + 15, { align: "center" });
+                } else if (i === 0) doc.text(String(str), x + 5, y + (twoLine ? 12 : 9));
                 else doc.text(String(str), x + sumCols[i] / 2, y + 9, { align: "center" });
                 x += sumCols[i];
             });
@@ -904,7 +993,7 @@
             doc.line(M, y + h, M + CONTENT_W, y + h);
             y += h;
         }
-        sumRow(["CATEGORY AVERAGE (OF 4)"].concat(KEYS.map(function (p) { return SUM_HEAD[p] || "RECERT. #" + recertNo(p); })), true);
+        sumRow(["CATEGORY AVERAGE (OF 4)"].concat(KEYS.map(sumHead)), true);
         SECTIONS.forEach(function (sec) {
             sumRow([sec.key + ". " + sec.title].concat(KEYS.map(function (p) {
                 var dd = phaseData(p);
@@ -920,7 +1009,7 @@
         y += 16;
         if (leftOut.length) {
             font("italic", 6.5, GRAY);
-            doc.text("Earlier recertifications (" + leftOut.map(function (k) { return "#" + recertNo(k); }).join(", ") + ") are on their own PDFs in Saved PDFs.", M, y + 1);
+            doc.text("Not shown here (no room): " + leftOut.map(shortName).join(", ") + ". They are on their own PDFs in Saved PDFs.", M, y + 1);
             y += 10;
         }
 
@@ -932,8 +1021,21 @@
             font("normal", 8);
             var wrapped = [];
             critLines.forEach(function (l) { wrapped = wrapped.concat(doc.splitTextToSize(l, CONTENT_W - 20)); });
-            var belowLines = below.length ? doc.splitTextToSize((dd.phase === "4" ? "Under 2.5: " : "Under 3: ") + below.join("; "), CONTENT_W - 20) : [];
-            ensure(46 + (wrapped.length + belowLines.length) * 10);
+            var belowLines = below.length ? doc.splitTextToSize((isDriving(dd.phase) ? "Under 2.5: " : "Under 3: ") + below.join("; "), CONTENT_W - 20) : [];
+            // A Post-Training evaluation with its Pre-Training: the change in each category and overall
+            var pre = stageOf(dd.phase) === "post" ? allList.filter(function (x) { return x.phase === baseOf(dd.phase) + ":pre"; })[0] : null;
+            var progLines = [], progUp = true;
+            if (pre) {
+                var oa = overallAvg(pre), ob = overallAvg(dd);
+                var parts = SECTIONS.map(function (sec) {
+                    var a = catAvg(pre, sec), b2 = catAvg(dd, sec);
+                    return a == null || b2 == null ? null : sec.key + " " + signed(b2 - a);
+                }).filter(Boolean);
+                progUp = oa == null || ob == null || ob >= oa;
+                progLines = doc.splitTextToSize("Change since Pre-Training: overall " + (oa == null || ob == null ? NONE : signed(ob - oa)) +
+                    (parts.length ? " (" + parts.join(", ") + ")" : ""), CONTENT_W - 20);
+            }
+            ensure(46 + (wrapped.length + belowLines.length + progLines.length) * 10);
             font("bold", 8.5, NAVY);
             doc.text(phaseName(dd.phase), M, y + 9);
             y += 13;
@@ -954,6 +1056,11 @@
             });
             belowLines.forEach(function (l) {
                 font("normal", 8, WARN);
+                doc.text(l, M + 10, y + 8);
+                y += 10;
+            });
+            progLines.forEach(function (l) {
+                font("bold", 8, progUp ? GREEN : RISK);
                 doc.text(l, M + 10, y + 8);
                 y += 10;
             });
@@ -1002,10 +1109,10 @@
         }
         phases.forEach(function (dd) {
             var s = dd.sigs || {};
-            var pairs = [[["Mentor", s.trainer], ["Trainee", s.trainee]], [["Driver Trainer Manager", s.dtm], dd.phase === "5" ? ["Route Manager", s.rm] : null]];
+            var pairs = [[["Mentor", s.trainer], ["Trainee", s.trainee]], [["Driver Trainer Manager", s.dtm], isSolo(dd.phase) ? ["Route Manager", s.rm] : null]];
             y += 4;
             ensure(13 + pairs.length * (boxH + 16) + 4);
-            bar(phaseName(dd.phase) + " Signatures", dd.phase === "5" ? "Route Manager signs at the readiness check" : "");
+            bar(phaseName(dd.phase) + " Signatures", isSolo(dd.phase) ? "Route Manager signs at the readiness check" : "");
             y += 4;
             pairs.forEach(function (pair) {
                 signLine(M, pair[0][0], pair[0][1]);

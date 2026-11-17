@@ -215,6 +215,9 @@ sheet. Still on the list (source in brackets):
   Solo Evaluation, and a driver can have any number (#1, #2, ...; Which Recertification picks a new one or one done);
   the PDF shows the latest three as columns and names any older ones as being on their own PDFs.
   Later: no SOP section numbers on the form or PDF; the mentor signs only the printed copy (no pad on the form).
+  Pre / Post Training (optional, under the evaluation): each saved on its own; the Post form and PDF show the change
+  since Pre-Training (overall and by category), and the PDF puts them side by side (up to six rating columns).
+  Employee ID is labeled (State + DL Number); Truck Type has Other with a box to name it.
 - 2026-11-07: DQ Documents (Training menu, and Save and Scan / Scan License and Med Card on the Trainee Roster):
   photos of the license front and back and the medical card, scanner-style (finds the card, corners to drag,
   flattened, Scan / Color / Black & White), PDF with one document per page, not kept in Saved PDFs. The roster keeps

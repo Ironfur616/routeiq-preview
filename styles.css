@@ -7608,6 +7608,66 @@ label.cp-house-row {
     }
 }
 
+/* The rating key: four tiles (two across on a phone, four from 600px), each number in a ring of
+   its PDF color (1 red, 2 amber, 3 navy, 4 green; the number carries the meaning without color),
+   then the critical-item note on its own line */
+.sk-key dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+.sk-key dl > div {
+    gap: 0.625rem;
+    padding: 0.5rem 0.625rem;
+    border: 1px solid rgba(var(--navy-rgb), 0.15);
+    border-radius: 6px;
+}
+
+.sk-key dt {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    min-width: 0;
+    height: 2rem;
+    padding: 0;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+}
+
+.sk-key [data-r="1"] dt { color: var(--danger); }
+.sk-key [data-r="2"] dt { color: var(--warn-ink); }
+.sk-key [data-r="3"] dt { color: var(--heading); }
+.sk-key [data-r="4"] dt { color: var(--green-ink); }
+
+.sk-key dd {
+    font-size: 0.9375rem;
+    line-height: 1.25;
+}
+
+.sk-key-crit {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin: 0.75rem 0 0;
+    color: var(--ink);
+    font-size: 0.9375rem;
+    line-height: 1.35;
+}
+
+.sk-key-crit .sk-crit {
+    flex: none;
+    margin-left: 0;
+}
+
+@media (min-width: 600px) {
+    .sk-key dl {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
 /* What's being evaluated: a compact button bar, the one picked filled green (the radio itself is
    hidden but still takes taps and the keyboard). Phone: three across, Recertification below on its
    own row; from 600px all four in one row, Recertification twice as wide. */

@@ -163,9 +163,8 @@ sheet. Still on the list (source in brackets):
 
 - [ ] **Skills Checklist: confirm the passing rules** (2026-11-16). Built on the 1-4 key from the guideline (section
       8.2's own scale not seen yet). Driving (Phase 4) flags any category averaging under 2.5; Solo Evaluation (Phase 5)
-      flags any item under 3 (a guess at where the "3+" standard applies); Recertification / Remedial has no rule yet.
-      Recertification keeps one slot per trainee (a second one replaces the first). My Signature fills the Driver
-      Trainer Manager line.
+      flags any item under 3 (a guess at where the "3+" standard applies). My Signature fills the Driver Trainer
+      Manager line.
 
 ## Whole app
 
@@ -212,7 +211,9 @@ sheet. Still on the list (source in brackets):
   critical items rated 1 with corrected dates, Pass / Extend (7.7) / Remove (7.7.5), and each phase's signatures
   (mentor, trainee, Driver Trainer Manager; Route Manager at Phase 5). "Trainer" in the guideline is called mentor in the app.
   Same day: evaluations named by what's evaluated (Equipment = Phase 2, Driving = Phase 4, Solo Evaluation = Phase 5)
-  and a fourth, Recertification / Remedial Training, with its own column.
+  and a fourth, Recertification / Remedial Training, with its own column. Recertification uses the 3+ rule like
+  Solo Evaluation, and a driver can have any number (#1, #2, ...; Which Recertification picks a new one or one done);
+  the PDF shows the latest three as columns and names any older ones as being on their own PDFs.
 - 2026-11-07: DQ Documents (Training menu, and Save and Scan / Scan License and Med Card on the Trainee Roster):
   photos of the license front and back and the medical card, scanner-style (finds the card, corners to drag,
   flattened, Scan / Color / Black & White), PDF with one document per page, not kept in Saved PDFs. The roster keeps

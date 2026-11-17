@@ -55,8 +55,8 @@
         </div>
     </section>
 
-    <!-- One checklist follows a trainee through Phases 2, 4 and 5 (skills-checklist.js). The form
-         rates the phase picked; the trainee's earlier phases come from fleetMgrSkillsChecklist, saved
+    <!-- One checklist follows a trainee through Equipment (Phase 2), Driving (Phase 4), Solo Evaluation
+         (Phase 5) and Recertification / Remedial Training (skills-checklist.js). The form rates the one picked; the trainee's earlier phases come from fleetMgrSkillsChecklist, saved
          each time a PDF is made, and show beside each item and on the PDF. What's filled in is the
          tab's draft. -->
     <section class="emp-info-section">
@@ -107,14 +107,15 @@
             </fieldset>
 
             <fieldset class="emp-fields">
-                <legend>PHASE BEING EVALUATED</legend>
+                <legend>WHAT'S BEING EVALUATED</legend>
 
                 <div class="field field-wide">
-                    <span class="field-label" id="sk-phase-label">Phase</span>
+                    <span class="field-label" id="sk-phase-label">Evaluation</span>
                     <div class="role-options" role="radiogroup" aria-labelledby="sk-phase-label">
-                        <label class="role-option"><input type="radio" name="sk-phase" value="2" required> Phase 2</label>
-                        <label class="role-option"><input type="radio" name="sk-phase" value="4"> Phase 4</label>
-                        <label class="role-option"><input type="radio" name="sk-phase" value="5"> Phase 5</label>
+                        <label class="role-option"><input type="radio" name="sk-phase" value="2" required> Equipment</label>
+                        <label class="role-option"><input type="radio" name="sk-phase" value="4"> Driving</label>
+                        <label class="role-option"><input type="radio" name="sk-phase" value="5"> Solo Evaluation</label>
+                        <label class="role-option"><input type="radio" name="sk-phase" value="recert"> Recertification / Remedial Training</label>
                     </div>
                 </div>
 
@@ -129,7 +130,7 @@
                 </div>
 
                 <div class="field field-wide" id="sk-history" hidden>
-                    <span class="field-label">Earlier Phases</span>
+                    <span class="field-label">Earlier Evaluations</span>
                     <ol class="ra-progress-list" id="sk-history-list"></ol>
                 </div>
             </fieldset>
@@ -138,7 +139,7 @@
             <div id="sk-sections"></div>
 
             <fieldset class="emp-fields">
-                <legend>PHASE SUMMARY</legend>
+                <legend>EVALUATION SUMMARY</legend>
 
                 <div class="field field-wide">
                     <span class="field-label">Category Averages</span>
@@ -211,9 +212,9 @@
                     <button type="button" class="signature-clear">Clear</button>
                 </div>
 
-                <!-- Phase 5 only: the readiness check -->
+                <!-- Solo Evaluation (Phase 5) only: the readiness check -->
                 <div class="field" id="sk-rm-name-field" hidden>
-                    <label for="sk-rm">Route Manager (Phase 5 readiness check)</label>
+                    <label for="sk-rm">Route Manager (Solo Evaluation readiness check)</label>
                     <input type="text" id="sk-rm" name="sk-rm" autocomplete="off">
                 </div>
 

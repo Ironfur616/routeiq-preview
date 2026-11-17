@@ -1,5 +1,6 @@
 /* Skills Checklist (skills-checklist.html): the training program's skills checklist (section 8.3),
-   one sheet that follows a trainee through Phases 2, 4 and 5, and its PDF in the house format
+   one sheet that follows a trainee through Equipment (Phase 2), Driving (Phase 4), Solo Evaluation
+   (Phase 5) and Recertification / Remedial Training (key "recert"), and its PDF in the house format
    (logo and title header with the green rule, a tinted information panel, navy section bars,
    the footer with page numbers).
 
@@ -11,11 +12,11 @@
    The form rates the phase picked. Each PDF made saves that phase to fleetMgrSkillsChecklist (one
    record per trainee: header details and each phase's ratings, comments, corrected dates, result
    and signatures), so the next phase's form shows the earlier ratings beside each item and its PDF
-   prints every phase side by side: Phase 2 / Phase 4 / Phase 5 columns, category averages per
+   prints every evaluation side by side, one column each, category averages per
    phase, critical items rated 1, the results and each phase's signatures.
 
-   Standards shown (advisory; the mentor picks the result): Phase 4 flags a category averaging
-   under 2.5, Phase 5 flags items under 3 (meets standard). Trainees come from the Trainee Roster
+   Standards shown (advisory; the mentor picks the result): Driving flags a category averaging
+   under 2.5, Solo Evaluation flags items under 3 (meets standard); Recertification has no rule. Trainees come from the Trainee Roster
    (start date, mentor and role fill in). generate-pdf.js runs Generate PDF and Saved PDFs. */
 (function () {
     "use strict";
@@ -36,9 +37,15 @@
     var NONE = "—";
     var STORE_KEY = "fleetMgrSkillsChecklist";
     var TRAINEES_KEY = "fleetMgrTrainees";
-    var PHASES = ["2", "4", "5"];
-    var PHASE4_MIN = 2.5; // Phase 4: each category's average
-    var PHASE5_MIN = 3;   // Phase 5: each item (meets standard)
+    // The evaluations, stored by key ("2", "4", "5" are the program's phase numbers)
+    var PHASES = ["2", "4", "5", "recert"];
+    var NAMES = { "2": "Equipment", "4": "Driving", "5": "Solo Evaluation", recert: "Recertification / Remedial Training" };
+    var SHORT = { "2": "Equipment", "4": "Driving", "5": "Solo", recert: "Recert." };
+    var COL_HEAD = { "2": "EQUIP.", "4": "DRIVING", "5": "SOLO", recert: "RECERT." };
+    var SUM_HEAD = { "2": "EQUIPMENT", "4": "DRIVING", "5": "SOLO EVAL.", recert: "RECERT. / REMEDIAL" };
+    var FILE_NAME = { recert: "Recertification - Remedial Training" };
+    var PHASE4_MIN = 2.5; // Driving: each category's average
+    var PHASE5_MIN = 3;   // Solo Evaluation: each item (meets standard)
 
     // Section 8.3, word for word; the last item under B and under E were added to the program's list.
     // [text, critical]
@@ -91,6 +98,10 @@
     var RESULTS = { pass: "Pass", extend: "Extend (section 7.7)", remove: "Remove (section 7.7.5)" };
     var RESULT_SHORT = { pass: "Pass", extend: "Extend", remove: "Remove" };
     var TRUCK_BY_ROLE = { "res-rear-driver": "rear", "com-fel-driver": "front", "com-roll-off-driver": "rolloff" };
+
+    function phaseName(p) {
+        return NAMES[p] || "";
+    }
 
     function itemKey(sec, i) {
         return sec.key + (i + 1);
@@ -371,7 +382,7 @@
         var cur = formPhase();
         var list = otherPhases();
         if (cur.phase) list.push(cur);
-        return list.sort(function (a, b) { return +a.phase - +b.phase; });
+        return list.sort(function (a, b) { return PHASES.indexOf(a.phase) - PHASES.indexOf(b.phase); });
     }
 
     /* ---------- Keeping the form up to date ---------- */
@@ -386,7 +397,7 @@
                 var k = itemKey(sec, i);
                 var row = sectionsEl.querySelector('[data-item="' + k + '"]');
                 var earlier = others.filter(function (d) { return d.ratings && d.ratings[k]; })
-                    .map(function (d) { return "Phase " + d.phase + ": " + d.ratings[k]; });
+                    .map(function (d) { return SHORT[d.phase] + ": " + d.ratings[k]; });
                 row.querySelector(".sk-earlier").textContent = earlier.join("  ·  ");
                 var unsafe = item[1] && cur.ratings[k] === "1";
                 row.classList.toggle("sk-unsafe", !!unsafe);
@@ -405,21 +416,21 @@
             var low = cur.phase === "4" && a != null && a < PHASE4_MIN;
             avgList.appendChild(el("li", low ? "sk-low" : null, sec.key + ". " + sec.title + ": " + (a == null ? "not rated yet" : a.toFixed(1) + " of 4")));
             sectionsEl.querySelector('[data-section="' + sec.key + '"] .ra-avg').textContent =
-                "Category average: " + (a == null ? "not rated yet" : a.toFixed(1) + " of 4") + (low ? " (under the Phase 4 standard of 2.5)" : "");
+                "Category average: " + (a == null ? "not rated yet" : a.toFixed(1) + " of 4") + (low ? " (under the Driving standard of 2.5)" : "");
         });
         var o = overallAvg(cur);
         byId("sk-overall").textContent = "Overall: " + (o == null ? "not rated yet" : o.toFixed(1) + " of 4");
         var below = belowStandard(cur), std = byId("sk-standard");
         std.hidden = !below.length;
         std.textContent = !below.length ? "" : cur.phase === "4"
-            ? "Under the Phase 4 standard (2.5+ average): " + below.join("; ")
-            : "Under 3 (meets standard) at Phase 5: " + below.join("; ");
+            ? "Under the Driving standard (2.5+ average): " + below.join("; ")
+            : "Under 3 (meets standard) at the Solo Evaluation: " + below.join("; ");
         // Critical items rated 1
         var crit = criticalOnes(cur);
         byId("sk-critical").textContent = !crit.length ? "No" : "Yes: " + crit.map(function (c) {
             return c.text + (c.corrected ? " (corrected " + fmtDate(c.corrected) + ")" : " (not corrected yet)");
         }).join("; ");
-        // The Route Manager signs at the Phase 5 readiness check only
+        // The Route Manager signs at the Solo Evaluation readiness check only
         var wasHidden = byId("sk-rm-sig-field").hidden;
         rmFields.forEach(function (id) { byId(id).hidden = cur.phase !== "5"; });
         if (wasHidden && cur.phase === "5") window.dispatchEvent(new Event("resize")); // sizes the pad now it shows
@@ -431,7 +442,7 @@
         list.textContent = "";
         box.hidden = !others.length;
         others.forEach(function (d) {
-            list.appendChild(el("li", null, "Phase " + d.phase + (d.start ? " (" + fmtDate(d.start) + ")" : "") + ": " +
+            list.appendChild(el("li", null, phaseName(d.phase) + (d.start ? " (" + fmtDate(d.start) + ")" : "") + ": " +
                 fmtAvg(overallAvg(d)) + " of 4" + (d.result ? ", " + RESULT_SHORT[d.result] : "") +
                 (criticalOnes(d).length ? ", critical item rated 1" : "")));
         });
@@ -497,9 +508,9 @@
             setField("sk-trainer", t.trainer);
             if (!byId("sk-truck").value && TRUCK_BY_ROLE[t.role]) byId("sk-truck").value = TRUCK_BY_ROLE[t.role];
         }
-        // The next phase not done yet
+        // The next phase not done yet (Recertification is only picked by hand)
         if (!phase()) {
-            var next = PHASES.filter(function (p) { return !(rec && rec.phases && rec.phases[p]); })[0];
+            var next = PHASES.filter(function (p) { return p !== "recert" && !(rec && rec.phases && rec.phases[p]); })[0];
             var r = next && document.querySelector('input[name="sk-phase"][value="' + next + '"]');
             if (r) r.checked = true;
         }
@@ -629,10 +640,10 @@
             font("normal", 7, GRAY);
             doc.text(brand.company, titleX, y + 27);
         }
-        font("bold", 20, NAVY);
-        doc.text(cur.phase ? "Phase " + cur.phase : NONE, PAGE_W - M, y + 20, { align: "right" });
+        font("bold", 16, NAVY);
+        doc.text(cur.phase ? phaseName(cur.phase) : NONE, PAGE_W - M, y + 18, { align: "right" });
         font("normal", 6.5, GRAY);
-        doc.text("PHASE EVALUATED", PAGE_W - M, y + 29, { align: "right" });
+        doc.text("EVALUATION", PAGE_W - M, y + 29, { align: "right" });
         y += 38;
         color("setFillColor", GREEN);
         doc.rect(M, y, CONTENT_W, 2, "F");
@@ -643,7 +654,7 @@
         var ROWS = [
             [["Trainee", text("sk-name"), 2], ["Employee ID", text("sk-emp-id")], ["Hire Date", text("sk-hire")]],
             [["Assigned Mentor", text("sk-trainer"), 2], ["Truck Type", text("sk-truck")], ["Route", text("sk-route")]],
-            [["Phase Evaluated", cur.phase ? "Phase " + cur.phase : ""], ["Evaluation Date(s)", dates, 2], ["Mentor Initials", cur.initials]]
+            [["Evaluation", phaseName(cur.phase), 2], ["Evaluation Date(s)", dates], ["Mentor Initials", cur.initials]]
         ];
         var GAP = 14, unit = (CONTENT_W - 20 - GAP * 3) / 4, ROW_H = 22;
         var panelH = 14 + ROWS.length * ROW_H;
@@ -690,12 +701,12 @@
         doc.text("A 1 on a critical item means immediate correction and a note in the training log (section 8.5).", M, y + 6);
         y += 12;
 
-        /* ---- The skills table: Skill, (C), Phase 2, Phase 4, Phase 5, Mentor initials, Comments ---- */
-        var COLS = { skill: 214, crit: 20, phase: 30, init: 34 };
-        COLS.comment = CONTENT_W - COLS.skill - COLS.crit - COLS.phase * 3 - COLS.init;
+        /* ---- The skills table: Skill, (C), one column per evaluation, Mentor initials, Comments ---- */
+        var COLS = { skill: 196, crit: 18, phase: 34, init: 30 };
+        COLS.comment = CONTENT_W - COLS.skill - COLS.crit - COLS.phase * PHASES.length - COLS.init;
         var X = { skill: M, crit: M + COLS.skill };
         X.p = PHASES.map(function (p, i) { return X.crit + COLS.crit + i * COLS.phase; });
-        X.init = X.p[2] + COLS.phase;
+        X.init = X.p[PHASES.length - 1] + COLS.phase;
         X.comment = X.init + COLS.init;
         var BAR_H = 14;
 
@@ -706,7 +717,7 @@
             doc.text(title, X.skill + 5, y + 9.5);
             font("bold", 6.5, [255, 255, 255]);
             doc.text("(C)", X.crit + COLS.crit / 2, y + 9.5, { align: "center" });
-            PHASES.forEach(function (p, i) { doc.text("PH " + p, X.p[i] + COLS.phase / 2, y + 9.5, { align: "center" }); });
+            PHASES.forEach(function (p, i) { doc.text(COL_HEAD[p], X.p[i] + COLS.phase / 2, y + 9.5, { align: "center" }); });
             doc.text("INIT.", X.init + COLS.init / 2, y + 9.5, { align: "center" });
             doc.text("COMMENTS", X.comment + 4, y + 9.5);
             y += BAR_H;
@@ -726,7 +737,7 @@
                 phases.forEach(function (d) {
                     var c = d.comments[k] || "";
                     if (d.corrected[k]) c = (c ? c + " " : "") + "(Corrected " + fmtDate(d.corrected[k]) + ")";
-                    if (c) notes.push((phases.length > 1 ? "P" + d.phase + ": " : "") + c);
+                    if (c) notes.push((phases.length > 1 ? SHORT[d.phase] + ": " : "") + c);
                 });
                 font("normal", 7);
                 var cLines = notes.length ? doc.splitTextToSize(notes.join("\n"), COLS.comment - 8) : [];
@@ -776,7 +787,7 @@
                 // Column rules and the row's bottom rule
                 color("setDrawColor", RULE);
                 doc.setLineWidth(0.3);
-                [X.crit, X.p[0], X.p[1], X.p[2], X.init, X.comment].forEach(function (x) { doc.line(x, y, x, y + h); });
+                [X.crit].concat(X.p, [X.init, X.comment]).forEach(function (x) { doc.line(x, y, x, y + h); });
                 doc.line(M, y + h, M + CONTENT_W, y + h);
                 y += h;
             });
@@ -786,8 +797,8 @@
         /* ---- Phase summary: category averages, critical items rated 1, result ---- */
         y += 4;
         ensure(150);
-        bar("Phase Summary");
-        var sumCols = [CONTENT_W - 3 * 80, 80, 80, 80];
+        bar("Evaluation Summary");
+        var sumCols = [CONTENT_W - PHASES.length * 76].concat(PHASES.map(function () { return 76; }));
         function sumRow(values, head, bold) {
             var h = 13;
             if (head) {
@@ -811,7 +822,7 @@
             doc.line(M, y + h, M + CONTENT_W, y + h);
             y += h;
         }
-        sumRow(["CATEGORY AVERAGE (OF 4)"].concat(PHASES.map(function (p) { return "PHASE " + p; })), true);
+        sumRow(["CATEGORY AVERAGE (OF 4)"].concat(PHASES.map(function (p) { return SUM_HEAD[p]; })), true);
         SECTIONS.forEach(function (sec) {
             sumRow([sec.key + ". " + sec.title].concat(PHASES.map(function (p) {
                 var dd = phaseData(p);
@@ -823,7 +834,7 @@
             return dd ? overallAvg(dd) : null;
         })), false, true);
         font("italic", 6.5, GRAY);
-        doc.text("Phase 4 standard: a 2.5+ average in each category (under it shows in red). Phase 5: each item rated 3 (meets standard) or higher.", M, y + 9);
+        doc.text("Driving standard: a 2.5+ average in each category (under it shows in red). Solo Evaluation: each item rated 3 (meets standard) or higher.", M, y + 9);
         y += 16;
 
         // Each phase: critical items rated 1 (Y/N and when corrected) and the result
@@ -833,14 +844,15 @@
             var critLines = crit.map(function (c) { return c.key + " " + c.text + ": " + (c.corrected ? "corrected " + fmtDate(c.corrected) : "not corrected yet"); });
             font("normal", 8);
             var wrapped = [];
-            critLines.forEach(function (l) { wrapped = wrapped.concat(doc.splitTextToSize(l, CONTENT_W - 110)); });
-            var belowLines = below.length ? doc.splitTextToSize((dd.phase === "4" ? "Under 2.5: " : "Under 3: ") + below.join("; "), CONTENT_W - 110) : [];
-            ensure(34 + (wrapped.length + belowLines.length) * 10);
+            critLines.forEach(function (l) { wrapped = wrapped.concat(doc.splitTextToSize(l, CONTENT_W - 20)); });
+            var belowLines = below.length ? doc.splitTextToSize((dd.phase === "4" ? "Under 2.5: " : "Under 3: ") + below.join("; "), CONTENT_W - 20) : [];
+            ensure(46 + (wrapped.length + belowLines.length) * 10);
             font("bold", 8.5, NAVY);
-            doc.text("Phase " + dd.phase, M, y + 9);
+            doc.text(phaseName(dd.phase), M, y + 9);
+            y += 13;
             font("normal", 8, INK);
-            doc.text("Critical items rated 1:", M + 60, y + 9);
-            var cx = M + 60 + doc.getTextWidth("Critical items rated 1:") + 8;
+            doc.text("Critical items rated 1:", M + 10, y + 9);
+            var cx = M + 10 + doc.getTextWidth("Critical items rated 1:") + 8;
             box(cx, y + 2, crit.length > 0);
             font(crit.length ? "bold" : "normal", 8, crit.length ? RISK : INK);
             doc.text("Y", cx + 13, y + 9);
@@ -850,17 +862,17 @@
             y += 13;
             wrapped.forEach(function (l) {
                 font("normal", 8, RISK);
-                doc.text(l, M + 60, y + 8);
+                doc.text(l, M + 10, y + 8);
                 y += 10;
             });
             belowLines.forEach(function (l) {
                 font("normal", 8, WARN);
-                doc.text(l, M + 60, y + 8);
+                doc.text(l, M + 10, y + 8);
                 y += 10;
             });
             font("normal", 8, INK);
-            doc.text("Result:", M + 60, y + 9);
-            var rx = M + 60 + doc.getTextWidth("Result:") + 8;
+            doc.text("Result:", M + 10, y + 9);
+            var rx = M + 10 + doc.getTextWidth("Result:") + 8;
             Object.keys(RESULTS).forEach(function (k) {
                 var on = dd.result === k;
                 box(rx, y + 2, on);
@@ -906,7 +918,7 @@
             var pairs = [[["Mentor", s.trainer], ["Trainee", s.trainee]], [["Driver Trainer Manager", s.dtm], dd.phase === "5" ? ["Route Manager", s.rm] : null]];
             y += 4;
             ensure(13 + pairs.length * (boxH + 16) + 4);
-            bar("Phase " + dd.phase + " Signatures", dd.phase === "5" ? "Route Manager signs at the readiness check" : "");
+            bar(phaseName(dd.phase) + " Signatures", dd.phase === "5" ? "Route Manager signs at the readiness check" : "");
             y += 4;
             pairs.forEach(function (pair) {
                 signLine(M, pair[0][0], pair[0][1]);
@@ -917,7 +929,7 @@
 
         /* ---- Footer on every page ---- */
         var pages = doc.getNumberOfPages();
-        var footer = [TITLE, text("sk-name"), cur.phase ? "Phase " + cur.phase : "", fmtDate(cur.start)].filter(Boolean).join("  ·  ");
+        var footer = [TITLE, text("sk-name"), phaseName(cur.phase), fmtDate(cur.start)].filter(Boolean).join("  ·  ");
         for (var pg = 1; pg <= pages; pg++) {
             doc.setPage(pg);
             color("setDrawColor", RULE);
@@ -935,10 +947,10 @@
     window.SkillsChecklistPdf = {
         build: build,
         logo: (window.RouteIQBrand || {}).logo,
-        // "Skills Checklist - Jane Doe - Phase 4 - 2026-11-16.pdf"
+        // "Skills Checklist - Jane Doe - Driving - 2026-11-16.pdf"
         fileName: function () {
             var p = phase();
-            return [TITLE, text("sk-name"), p ? "Phase " + p : "", byId("sk-start").value].filter(Boolean).join(" - ").replace(/[\\/:*?"<>|]/g, "") + ".pdf";
+            return [TITLE, text("sk-name"), FILE_NAME[p] || phaseName(p), byId("sk-start").value].filter(Boolean).join(" - ").replace(/[\\/:*?"<>|]/g, "") + ".pdf";
         },
         subject: function () {
             return text("sk-name");
@@ -948,11 +960,11 @@
             var form = byId("sk-form");
             if (form.reportValidity && !form.reportValidity()) return false;
             var n = unrated();
-            if (n && !confirm(n + " item" + (n === 1 ? " isn't" : "s aren't") + " rated for Phase " + phase() + " yet. Make the PDF anyway?")) return false;
+            if (n && !confirm(n + " item" + (n === 1 ? " isn't" : "s aren't") + " rated for " + phaseName(phase()) + " yet. Make the PDF anyway?")) return false;
             var open = criticalOnes(formPhase()).filter(function (c) { return !c.corrected; });
             if (open.length && !confirm(open.length + " critical item" + (open.length === 1 ? " is" : "s are") + " rated 1 without a Corrected On date. Make the PDF anyway?")) return false;
             if (!result() && !confirm("No result is picked (Pass / Extend / Remove). Make the PDF anyway?")) return false;
-            if (!value("sk-sig-trainer")) return confirm("The mentor hasn't signed Phase " + phase() + " yet. Make the PDF anyway?");
+            if (!value("sk-sig-trainer")) return confirm("The mentor hasn't signed the " + phaseName(phase()) + " evaluation yet. Make the PDF anyway?");
             return true;
         }
     };

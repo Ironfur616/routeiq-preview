@@ -213,6 +213,8 @@
             // A pinned tab can't be closed by accident: unpin it first
             tab.closeBtn.hidden = !!tab.pinned;
         });
+        // Tabs opened, closed, pinned or renamed: the home screen's Open Documents list follows
+        window.dispatchEvent(new CustomEvent("routeiq-tabs"));
     }
 
     // The home screen (home.js, in #tab-empty) shows when no tab is open, or when the header's Home
@@ -515,7 +517,17 @@
         },
         // The header's Home button
         home: showHome,
-        isHome: function () { return homeShown; }
+        isHome: function () { return homeShown; },
+        // The home screen's Open Documents list: every open tab, in bar order, and going to one
+        list: function () {
+            return tabs.map(function (t) {
+                return { id: t.id, href: t.href, label: t.selectBtn.textContent, pinned: !!t.pinned, edited: !!t.dirty };
+            });
+        },
+        select: function (id) {
+            var tab = tabs.filter(function (t) { return t.id === id; })[0];
+            if (tab) activate(tab, false);
+        }
     };
 
     // Opened by sharing spreadsheets to Route IQ: show Route Sheets, which imports them

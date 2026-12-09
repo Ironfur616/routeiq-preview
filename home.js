@@ -1,7 +1,8 @@
 // Home screen (UI revamp, 2026-12-09, after RouteIQ Go): what shows in the shell while no form is
-// open. A greeting, the KPI Dashboard as a big green button, then big icon tiles for every other
-// link the menu shows on the current side (Training / Residential / Commercial), in menu order,
-// so the tiles never drift from the menu. Incident Report is the red button at the bottom.
+// open (or the header's Home button is pressed). A greeting, Open Documents as the big green button
+// (lists the forms open in tabs, pick one to keep editing), then big icon tiles for every link the
+// menu shows on the current side (Training / Residential / Commercial), in menu order, so the
+// tiles never drift from the menu. Incident Report is the red button at the bottom.
 // Tapping a tile opens that form's tab, exactly like choosing it in the menu.
 (function () {
     "use strict";
@@ -37,7 +38,9 @@
         "agenda.html": '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7.5 14h3M7.5 17.5h6"/>',
         "notes.html": '<path d="M5 3h10l4 4v14H5z"/><path d="M8 11h8M8 15h8M8 7h5"/>'
     };
-    var FALLBACK = '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8"/>';
+    // Whether the Open Documents list is showing under its button
+    var listOpen = false;
+    var FALLBACK ='<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8"/>';
 
     function icon(href) {
         return '<svg class="home-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
@@ -79,11 +82,9 @@
         var sideName = sides ? (sides.list.filter(function (s) { return s[0] === side; })[0] || ["", ""])[1] : "";
         var seen = {};
         var incident = null;
-        var hero = null;
         var links = [];
 
-        // Menu order, one grid. The Dashboard is the big green button on top (like Go's "next
-        // thing to do"); Incident Report is the red one at the bottom.
+        // Menu order, one grid; Incident Report is the red button at the bottom
         nav.querySelectorAll(".nav-section").forEach(function (sec) {
             if (!shown(sec, side)) return;
             sec.querySelectorAll(".nav-link-list a").forEach(function (a) {
@@ -91,10 +92,32 @@
                 if (!shown(a, side) || seen[href]) return;
                 seen[href] = true;
                 if (href === "incident-report.html") incident = a.textContent;
-                else if (href === "kpi-dashboard.html") hero = a.textContent;
                 else links.push({ href: href, label: a.textContent });
             });
         });
+
+        // Open Documents: the big green button on top (like Go's "next thing to do"). It lists
+        // the forms open in tabs; picking one goes back to it to keep editing.
+        var open = window.RouteIQTabs && window.RouteIQTabs.list ? window.RouteIQTabs.list() : [];
+        if (!open.length) listOpen = false;
+        var docs =
+            '<button type="button" class="home-hero" data-docs aria-expanded="' + listOpen + '"' + (open.length ? "" : " disabled") + ">" +
+                '<svg class="home-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+                    '<path d="M8 3h8l4 4v11a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M4 7v13a1 1 0 0 0 1 1h10"/><path d="M10.5 10h6M10.5 13.5h6"/>' +
+                "</svg>" +
+                "<span><strong>Open Documents</strong><small>" +
+                    (open.length ? open.length + " open · tap to pick one to edit" : "Nothing open right now") +
+                "</small></span>" +
+                (open.length ? '<span class="home-hero-count" aria-hidden="true">' + open.length + "</span>" : "") +
+            "</button>" +
+            (listOpen ? '<ul class="home-docs">' + open.map(function (t) {
+                return '<li><button type="button" class="home-doc" data-tab="' + t.id + '">' +
+                    icon(t.href) +
+                    "<span><strong>" + esc(t.label) + "</strong>" +
+                        "<small>" + (t.edited ? "Has changes" : "Opened") + (t.pinned ? " · Pinned" : "") + "</small></span>" +
+                    '<span class="home-doc-chev" aria-hidden="true">›</span>' +
+                "</button></li>";
+            }).join("") + "</ul>" : "");
 
         var due = dueNotes();
         var d = new Date();
@@ -105,10 +128,7 @@
                     "<span>" + esc(d.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })) +
                         (sideName ? "  ·  " + esc(sideName) : "") + "</span>" +
                 "</div>" +
-                (hero ? '<button type="button" class="home-hero" data-href="kpi-dashboard.html">' +
-                    icon("kpi-dashboard.html") +
-                    "<span><strong>KPI " + esc(hero) + "</strong><small>See how " + esc(sideName || "the routes") + " is doing</small></span>" +
-                "</button>" : "") +
+                docs +
                 '<div class="home-tiles">' +
                     links.map(function (l) {
                         var badge = l.href === "notes.html" && due ? '<span class="home-badge" aria-label="' + due + ' due">' + due + "</span>" : "";
@@ -123,8 +143,23 @@
     }
 
     empty.addEventListener("click", function (e) {
+        if (!window.RouteIQTabs) return;
+        var docsBtn = e.target.closest("[data-docs]");
+        if (docsBtn) {
+            listOpen = !listOpen;
+            render();
+            var first = empty.querySelector(".home-doc");
+            if (listOpen && first) first.focus();
+            return;
+        }
+        var doc = e.target.closest("[data-tab]");
+        if (doc) {
+            listOpen = false;
+            window.RouteIQTabs.select(Number(doc.getAttribute("data-tab")));
+            return;
+        }
         var b = e.target.closest("[data-href]");
-        if (b && window.RouteIQTabs) window.RouteIQTabs.open(b.getAttribute("data-href"));
+        if (b) window.RouteIQTabs.open(b.getAttribute("data-href"));
     });
 
     empty.classList.add("has-home");
@@ -132,6 +167,7 @@
     window.addEventListener("routeiq-side", render);
     // Shown again by the header's Home button: fresh greeting and due notes
     window.addEventListener("routeiq-home", function (e) { if (e.detail) render(); });
+    window.addEventListener("routeiq-tabs", function () { if (!empty.hidden) render(); });
     window.addEventListener("storage", function (e) { if (e.key === "fleetMgrNotes" || e.key === null) render(); });
     // The greeting and due notes follow the clock; redrawn when the app comes back into view
     document.addEventListener("visibilitychange", function () { if (!document.hidden && !empty.hidden) render(); });

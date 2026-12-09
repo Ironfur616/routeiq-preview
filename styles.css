@@ -8556,3 +8556,111 @@ input[type="radio"] {
         grid-template-columns: repeat(4, 1fr);
     }
 }
+
+/* ---------- Tool windows (tabs.js, 2026-12-09) ----------
+   Service Requests, Bulk Pickup, Backdoor Service, Playbook and Agenda open over the main screen
+   instead of in a tab. Phone: the whole screen. Tablet and up: a large rounded window on a dimmed
+   backdrop. Above the header and menu (z 100-250), below the PIN lock (1000). */
+.tool-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    display: flex;
+    background-color: rgba(0, 0, 0, 0.5);
+}
+
+.tool-modal[hidden] {
+    display: none;
+}
+
+.tool-sheet {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+    background-color: var(--page);
+    overflow: hidden;
+}
+
+.tool-bar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.75rem;
+    padding: calc(0.5rem + env(safe-area-inset-top)) 0.75rem 0.5rem 1rem;
+    background-color: var(--bar);
+    color: #FFFFFF;
+}
+
+.tool-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    font-size: 1.25rem;
+    font-weight: 800;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tool-close {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 52px;
+    padding: 0 1rem 0 0.75rem;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background-color: var(--bar-btn);
+    color: #FFFFFF;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.tool-close:hover {
+    background-color: rgba(255, 255, 255, 0.24);
+}
+
+.tool-close:focus-visible {
+    outline: 3px solid var(--sky-blue);
+    outline-offset: 2px;
+}
+
+.tool-frames {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.tool-frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+.tool-frame[hidden] {
+    display: none;
+}
+
+body.tool-open {
+    overflow: hidden;
+}
+
+@media (min-width: 48em) {
+    .tool-modal {
+        padding: calc(1.25rem + env(safe-area-inset-top)) 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
+    }
+
+    .tool-sheet {
+        border-radius: 20px;
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .tool-bar {
+        padding-top: 0.5rem;
+    }
+}

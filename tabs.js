@@ -340,7 +340,94 @@
         watchFrame(tab, doc);
     }
 
+    /* ---------- Tool windows (UI revamp, 2026-12-09) ----------
+       Service Requests, Bulk Pickup Requests, Backdoor Service, Playbook and Agenda are tools
+       that keep their own saved data, not documents: they open in a window over the main screen
+       instead of a tab, and stay out of Open Documents. Each page's frame is kept once loaded, so
+       reopening is instant and a half-done entry is still there. Asked for with a query (Route
+       Sheets opening Playbook at a route), an already-loaded page gets the same "routeiq-open"
+       event a reused tab does. */
+    var TOOL_PAGES = {
+        "missed-tracker.html": true,
+        "bulk-pickup.html": true,
+        "service-assist.html": true,
+        "map-lens.html": true,
+        "agenda.html": true
+    };
+    var toolFrames = {};
+    var toolModal = null, toolTitle = null, toolBody = null, toolCloseBtn = null, toolReturn = null;
+
+    function isTool(href) {
+        return !!TOOL_PAGES[String(href).split("?")[0]];
+    }
+
+    function buildToolModal() {
+        toolModal = document.createElement("div");
+        toolModal.className = "tool-modal";
+        toolModal.hidden = true;
+        toolModal.innerHTML =
+            '<div class="tool-sheet" role="dialog" aria-modal="true" aria-labelledby="tool-modal-title">' +
+                '<header class="tool-bar">' +
+                    '<h2 class="tool-title" id="tool-modal-title"></h2>' +
+                    '<button type="button" class="tool-close" aria-label="Close">' +
+                        '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" ' +
+                            'fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>' +
+                        "<span>Close</span>" +
+                    "</button>" +
+                "</header>" +
+                '<div class="tool-frames"></div>' +
+            "</div>";
+        document.body.appendChild(toolModal);
+        toolTitle = toolModal.querySelector(".tool-title");
+        toolBody = toolModal.querySelector(".tool-frames");
+        toolCloseBtn = toolModal.querySelector(".tool-close");
+        toolCloseBtn.addEventListener("click", closeTool);
+        // A tap on the dimmed area around the window (tablet) closes it too
+        toolModal.addEventListener("click", function (e) { if (e.target === toolModal) closeTool(); });
+        document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !toolModal.hidden) closeTool(); });
+    }
+
+    function openTool(href, title) {
+        if (!toolModal) buildToolModal();
+        var page = href.split("?")[0];
+        var frame = toolFrames[page];
+        if (!frame) {
+            frame = document.createElement("iframe");
+            frame.className = "tool-frame";
+            // Playbook navigation goes full screen
+            frame.allow = "fullscreen";
+            frame.title = title;
+            frame.src = href;
+            toolBody.appendChild(frame);
+            toolFrames[page] = frame;
+        } else {
+            try {
+                frame.contentWindow.dispatchEvent(new CustomEvent("routeiq-open", { detail: href }));
+            } catch (e) { /* still loading; it reads its own address when it does */ }
+        }
+        Object.keys(toolFrames).forEach(function (p) { toolFrames[p].hidden = toolFrames[p] !== frame; });
+        toolTitle.textContent = title;
+        if (toolModal.hidden) toolReturn = document.activeElement;
+        toolModal.hidden = false;
+        document.body.classList.add("tool-open");
+        // A frame shown again re-measures (maps, signature pads)
+        try { frame.contentWindow.dispatchEvent(new Event("resize")); } catch (e) { /* not loaded yet */ }
+        toolCloseBtn.focus();
+    }
+
+    function closeTool() {
+        if (!toolModal || toolModal.hidden) return;
+        toolModal.hidden = true;
+        document.body.classList.remove("tool-open");
+        if (toolReturn && toolReturn.focus) try { toolReturn.focus(); } catch (e) { /* gone */ }
+        toolReturn = null;
+    }
+
     function openTab(href, title, draft, prefill) {
+        if (isTool(href)) {
+            openTool(href, title || titles[href.split("?")[0]] || href);
+            return null;
+        }
         var id = nextId++;
         var tab = {
             id: id, href: href, title: title, person: "", dirty: false, prefill: prefill || null,
@@ -467,7 +554,7 @@
     moveObservations();
 
     // Reopen anything that was still unsaved when the app last closed, most recently edited on top
-    var drafts = loadDrafts(titles);
+    var drafts = loadDrafts(titles).filter(function (d) { return !isTool(d.href); });
     drafts.forEach(function (d) { openTab(d.href, titles[d.href], d); });
     var latestDraft = null;
     if (drafts.length) {
@@ -477,7 +564,8 @@
     }
 
     // Reopen pinned tabs. A pinned form that came back with a draft is that same tab, not a second copy.
-    var pins = loadPins().filter(function (href) { return titles[href]; });
+    // A tool page pinned before it became a window (2026-12-09) isn't reopened; the next save drops it
+    var pins = loadPins().filter(function (href) { return titles[href] && !isTool(href); });
     pins.forEach(function (href) {
         var tab = tabs.filter(function (t) { return t.href === href && !t.pinned; })[0] || openTab(href, titles[href]);
         tab.pinned = true;
@@ -501,6 +589,10 @@
     window.RouteIQTabs = {
         open: function (href) {
             var page = href.split("?")[0];
+            if (isTool(page)) {
+                openTool(href, titles[page] || page);
+                return;
+            }
             var tab = tabs.filter(function (t) { return t.href.split("?")[0] === page; })[0];
             if (!tab) {
                 openTab(href, titles[page] || page);

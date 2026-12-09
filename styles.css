@@ -8066,6 +8066,7 @@ html[data-device="phone"].keyboard-up .tab-bar {
 }
 
 .app-header .nav-toggle,
+.app-header .home-open,
 .app-header .kpi-open,
 .app-header .agenda-open,
 .app-header .mode-open,
@@ -8079,6 +8080,7 @@ html[data-device="phone"].keyboard-up .tab-bar {
 }
 
 .app-header .nav-toggle:hover,
+.app-header .home-open:hover,
 .app-header .kpi-open:hover,
 .app-header .agenda-open:hover,
 .app-header .mode-open:hover,
@@ -8086,6 +8088,27 @@ html[data-device="phone"].keyboard-up .tab-bar {
 .app-header .settings-open:hover,
 .app-header .rc-open:hover {
     background-color: rgba(255, 255, 255, 0.24);
+}
+
+/* Home (nav.js), beside the menu button: filled white while the home screen is showing */
+.app-header .home-open {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    padding: 0;
+    border: 0;
+    cursor: pointer;
+}
+
+.app-header .home-open[aria-pressed="true"] {
+    background-color: #FFFFFF;
+    color: var(--bar);
+}
+
+.app-header .home-open:focus-visible {
+    outline: 3px solid var(--sky-blue);
+    outline-offset: 2px;
 }
 
 /* No Dashboard gauge in the header now: the Agenda takes the push to the right, and the mode

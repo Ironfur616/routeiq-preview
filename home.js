@@ -130,6 +130,8 @@
     empty.classList.add("has-home");
     render();
     window.addEventListener("routeiq-side", render);
+    // Shown again by the header's Home button: fresh greeting and due notes
+    window.addEventListener("routeiq-home", function (e) { if (e.detail) render(); });
     window.addEventListener("storage", function (e) { if (e.key === "fleetMgrNotes" || e.key === null) render(); });
     // The greeting and due notes follow the clock; redrawn when the app comes back into view
     document.addEventListener("visibilitychange", function () { if (!document.hidden && !empty.hidden) render(); });

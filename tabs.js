@@ -215,8 +215,28 @@
         });
     }
 
+    // The home screen (home.js, in #tab-empty) shows when no tab is open, or when the header's Home
+    // button asks for it while tabs stay open in the bar (UI revamp, 2026-12-09). Tapping a tab
+    // goes back to it; nothing in the open forms is touched.
+    var homeShown = true;
+    function setHome(on) {
+        homeShown = on;
+        empty.hidden = !on;
+        window.dispatchEvent(new CustomEvent("routeiq-home", { detail: on }));
+    }
+
+    function showHome() {
+        tabs.forEach(function (t) {
+            t.el.classList.remove("is-active");
+            t.selectBtn.setAttribute("aria-selected", "false");
+            t.frame.hidden = true;
+        });
+        setHome(true);
+    }
+
     function activate(tab, focus) {
         active = tab;
+        if (homeShown) setHome(false);
         tabs.forEach(function (t) {
             var on = t === tab;
             t.el.classList.toggle("is-active", on);
@@ -242,11 +262,15 @@
         if (!tabs.length) {
             active = null;
             bar.hidden = true;
-            empty.hidden = false;
+            setHome(true);
             return;
         }
         refreshLabels();
-        if (active === tab) activate(tabs[Math.min(i, tabs.length - 1)], true);
+        // On the home screen, closing a tab stays on the home screen
+        if (active === tab) {
+            if (homeShown) active = tabs[Math.min(i, tabs.length - 1)];
+            else activate(tabs[Math.min(i, tabs.length - 1)], true);
+        }
     }
 
     /* Track edits inside the frame: keeps the tab label in step with the employee
@@ -365,7 +389,6 @@
 
         tabs.push(tab);
         bar.hidden = false;
-        empty.hidden = true;
         refreshLabels();
         activate(tab, false);
         return tab;
@@ -489,7 +512,10 @@
         // prefill ({ "element id": value }): the Trainee Roster's Observe button
         openNew: function (href, prefill) {
             openTab(href, titles[href] || href, null, prefill);
-        }
+        },
+        // The header's Home button
+        home: showHome,
+        isHome: function () { return homeShown; }
     };
 
     // Opened by sharing spreadsheets to Route IQ: show Route Sheets, which imports them

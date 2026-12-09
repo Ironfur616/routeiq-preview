@@ -110,6 +110,28 @@
         return;
     }
 
+    // Home (UI revamp, 2026-12-09), beside the menu button: back to the home screen's tiles with
+    // the open tabs left as they are (tabs.js). Lit while the home screen is showing.
+    var home = document.createElement("button");
+    home.type = "button";
+    home.className = "home-open";
+    home.setAttribute("aria-label", "Home");
+    home.title = "Home";
+    home.innerHTML =
+        '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" ' +
+            'stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+            '<path d="M3 11l9-7 9 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/>' +
+        "</svg>";
+    home.addEventListener("click", function () {
+        if (window.RouteIQTabs) window.RouteIQTabs.home();
+    });
+    var toggle = header.querySelector(".nav-toggle");
+    header.insertBefore(home, toggle ? toggle.nextSibling : header.firstChild);
+    window.addEventListener("routeiq-home", function (e) {
+        home.setAttribute("aria-pressed", String(!!e.detail));
+    });
+    home.setAttribute("aria-pressed", "true");
+
     // Agenda: Tabler's hexagon-asterisk icon (tabler.io/icons, MIT license)
     var agenda = document.createElement("button");
     agenda.type = "button";

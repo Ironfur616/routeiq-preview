@@ -93,7 +93,8 @@
                 if (!shown(a, side) || seen[href]) return;
                 seen[href] = true;
                 if (href === "incident-report.html") incident = a.textContent;
-                else links.push({ href: href, label: a.textContent });
+                // The Dashboard stays in the menu only (2026-12-09)
+                else if (href !== "kpi-dashboard.html") links.push({ href: href, label: a.textContent });
             });
         });
 

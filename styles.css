@@ -8088,6 +8088,17 @@ html[data-device="phone"].keyboard-up .tab-bar {
     background-color: rgba(255, 255, 255, 0.24);
 }
 
+/* No Dashboard gauge in the header now: the Agenda takes the push to the right, and the mode
+   button and recycle mark sit beside it */
+.app-header .agenda-open {
+    margin-left: auto;
+}
+
+.app-header .agenda-open ~ .mode-open,
+.app-header .agenda-open ~ .rc-open {
+    margin-left: 0;
+}
+
 /* The recycle mark stays green, a lighter green that reads on navy */
 .app-header .rc-open {
     color: #7EE2A8;

@@ -9,20 +9,28 @@
 
 /* ---------- Color roles ----------
    Rules use these roles rather than raw colors, so dark mode (theme.js sets data-theme on
-   <html>) only has to swap the values below. The light values are the app's original colors. */
+   <html>) only has to swap the values below.
+   UI revamp (2026-12-09, after RouteIQ Go): a soft gray page with white rounded cards on it,
+   softer field borders, a little more room to tap. --radius / --radius-sm / --tap / --shadow /
+   --card-line are the shared shape settings. */
 :root {
     color-scheme: light;
-    --page: #FFFFFF;
+    --radius: 14px;
+    --radius-sm: 10px;
+    --tap: 48px;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 2px 8px rgba(0, 0, 0, 0.05);
+    --card-line: #D5DDE5;
+    --page: #F2F5F8;
     --surface: #FFFFFF;
     --open-tint: #FDE4E4;
-    --surface-2: #f4f6f8;
-    --chrome: #eef3f7;
-    --tab-idle: #dbe5ee;
+    --surface-2: #E9EEF3;
+    --chrome: #E7EDF3;
+    --tab-idle: #D6E0EA;
     --viewer-bg: #E6E9ED;
-    --ink: #1A1A1A;
-    --ink-rgb: 26, 26, 26;
+    --ink: #111820;
+    --ink-rgb: 17, 24, 32;
     --heading: #043960;
-    --line: #043960;
+    --line: #8B9CAE;
     --navy-rgb: 4, 57, 96;
     --green-rgb: 4, 102, 53;
     --fill-navy: #043960;
@@ -49,17 +57,19 @@
 :root[data-theme="dark"] {
     color-scheme: dark;
     --forest-green: #157a46;
-    --page: #0f1720;
-    --surface: #18232f;
+    --shadow: none;
+    --card-line: #2E4052;
+    --page: #0B1219;
+    --surface: #16212C;
     --open-tint: #3b1f26;
-    --surface-2: #213040;
-    --chrome: #121c26;
-    --tab-idle: #1d2a37;
-    --viewer-bg: #0f1720;
-    --ink: #e3e9ef;
-    --ink-rgb: 227, 233, 239;
+    --surface-2: #1F2D3B;
+    --chrome: #0F1821;
+    --tab-idle: #1B2734;
+    --viewer-bg: #0B1219;
+    --ink: #EEF2F6;
+    --ink-rgb: 238, 242, 246;
     --heading: #9fc6ee;
-    --line: #7f9bbb;
+    --line: #5E7A96;
     --navy-rgb: 159, 190, 224;
     --green-rgb: 111, 207, 151;
     --fill-navy: #2a5a88;
@@ -110,6 +120,11 @@ body {
     overscroll-behavior-y: none;
 }
 
+/* 17px base (was the browser's 16px), so text and rem-sized spacing come up a step together */
+html {
+    font-size: 106.25%;
+}
+
 body {
     margin: 0;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -151,7 +166,7 @@ body {
     height: 44px;
     padding: 0;
     border: none;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background-color: transparent;
     cursor: pointer;
 }
@@ -292,7 +307,7 @@ body {
     align-items: center;
     justify-content: space-between;
     width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     border: none;
     background-color: transparent;
     font: inherit;
@@ -362,7 +377,7 @@ body {
 .nav-section > .nav-subsection > h3 > .nav-subsection-title {
     min-height: 40px;
     padding: 0.5rem;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     color: var(--ink);
     font-size: 1rem;
     font-weight: 600;
@@ -405,7 +420,7 @@ body {
     color: var(--ink);
     font-weight: 600;
     text-decoration: none;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     transition: background-color 0.15s ease, color 0.15s ease;
 }
 
@@ -465,7 +480,7 @@ body {
     height: 48px;
     padding: 0;
     border: none;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background-color: transparent;
     color: var(--heading);
     cursor: pointer;
@@ -521,20 +536,32 @@ body.nav-open {
     padding: 1rem;
 }
 
+/* A section is a white rounded card on the gray page (RouteIQ Go). The legend floats so it
+   sits inside the card as its heading instead of notching the border. */
 .emp-info fieldset {
     margin: 0;
     padding: 1rem;
     min-width: 0;
-    border: 1px solid rgba(var(--navy-rgb), 0.15);
-    border-bottom: 4px solid var(--forest-green);
+    border: 1px solid var(--card-line);
+    border-radius: var(--radius);
     background-color: var(--surface);
+    box-shadow: var(--shadow);
 }
 
 .emp-info legend {
-    padding: 0 0.5rem;
+    float: left;
+    width: 100%;
+    /* In a two-column section the heading spans both columns */
+    grid-column: 1 / -1;
+    margin: 0 0 0.75rem;
+    padding: 0;
     color: var(--heading);
     font-size: 1.125rem;
     font-weight: 700;
+}
+
+.emp-info legend + * {
+    clear: both;
 }
 
 .emp-info .field + .field {
@@ -554,10 +581,10 @@ body.nav-open {
     display: block;
     width: 100%;
     min-width: 0;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.625rem 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 4px;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-sm);
     background-color: var(--surface);
     color: var(--ink);
     font: inherit;
@@ -616,19 +643,19 @@ body.nav-open {
     display: block;
     width: 100%;
     height: 10rem;
-    border: 1px solid var(--line);
-    border-radius: 4px;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-sm);
     background-color: var(--surface);
     touch-action: none;
     cursor: crosshair;
 }
 
 .signature-clear {
-    min-height: 44px;
+    min-height: var(--tap);
     margin-top: 0.5rem;
     padding: 0.5rem 1rem;
-    border: 1px solid var(--line);
-    border-radius: 4px;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-sm);
     background-color: var(--surface);
     color: var(--heading);
     font: inherit;
@@ -657,7 +684,7 @@ body.nav-open {
     min-height: 48px;
     padding: 0.75rem 1rem;
     border: 0;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background-color: var(--forest-green);
     color: var(--on-accent);
     font: inherit;
@@ -697,7 +724,7 @@ body.nav-open {
     padding: 1.25rem;
     border: 0;
     border-top: 4px solid var(--forest-green);
-    border-radius: 6px;
+    border-radius: var(--radius);
     /* Set outright: left to the browser, a dialog is white in light mode but near-black in dark */
     background-color: var(--surface);
     color: var(--ink);
@@ -740,7 +767,7 @@ body.nav-open {
     margin: 0;
     padding: 0.625rem 0.75rem;
     border: 1px solid rgba(var(--navy-rgb), 0.25);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background-color: rgba(var(--green-rgb), 0.06);
     color: var(--ink);
     font-weight: 600;
@@ -752,10 +779,10 @@ body.nav-open {
     display: block;
     width: 100%;
     min-width: 0;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.625rem 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 4px;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-sm);
     background-color: var(--surface);
     color: var(--ink);
     font: inherit;
@@ -785,7 +812,7 @@ body.nav-open {
     flex: 1 1 0;
     min-height: 48px;
     padding: 0.75rem 1rem;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     font: inherit;
     font-size: 1rem;
     font-weight: 700;
@@ -793,7 +820,7 @@ body.nav-open {
 }
 
 .send-cancel {
-    border: 1px solid var(--line);
+    border: 2px solid var(--line);
     background-color: var(--surface);
     color: var(--heading);
 }
@@ -851,9 +878,10 @@ body.nav-open {
 
 .obs-key {
     padding: 1rem;
-    border: 1px solid rgba(var(--navy-rgb), 0.15);
-    border-bottom: 4px solid var(--forest-green);
+    border: 1px solid var(--card-line);
+    border-radius: var(--radius);
     background-color: var(--surface);
+    box-shadow: var(--shadow);
 }
 
 .obs-key h2 {
@@ -880,7 +908,7 @@ body.nav-open {
     min-width: 2.75rem;
     padding: 0.25rem 0.5rem;
     border: 2px solid var(--line);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     color: var(--heading);
     font-weight: 700;
     text-align: center;
@@ -909,7 +937,7 @@ body.nav-open {
     display: grid;
     grid-template-columns: repeat(3, 2.75rem) 1fr;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--tap);
 }
 
 .practice + .practice {
@@ -927,7 +955,7 @@ body.nav-open {
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 44px;
+    min-height: var(--tap);
     cursor: pointer;
 }
 
@@ -1145,7 +1173,7 @@ body.shell {
     max-width: 14rem;
     border: 1px solid rgba(var(--navy-rgb), 0.3);
     border-bottom: 0;
-    border-radius: 6px 6px 0 0;
+    border-radius: var(--radius) var(--radius) 0 0;
     background-color: var(--tab-idle);
 }
 
@@ -1159,7 +1187,7 @@ body.shell {
 
 .tab-select {
     min-width: 0;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.5rem 0 0.75rem;
     border: 0;
     background: none;
@@ -1257,7 +1285,7 @@ body.shell {
     padding: 0.75rem;
     border: 1px solid rgba(var(--navy-rgb), 0.25);
     border-left: 5px solid var(--line);
-    border-radius: 6px;
+    border-radius: var(--radius);
     background-color: var(--surface);
 }
 
@@ -1290,7 +1318,7 @@ body.shell {
     flex-direction: column;
     gap: 0.25rem;
     min-width: 0;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0;
     border: 0;
     background: none;
@@ -1358,7 +1386,7 @@ body.shell {
 }
 
 .notes-done-section summary {
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.5rem 0;
     color: var(--heading);
     font-weight: 700;
@@ -1405,7 +1433,7 @@ body.shell {
 .tr-card {
     border: 1px solid rgba(var(--navy-rgb), 0.25);
     border-left: 5px solid var(--forest-green);
-    border-radius: 6px;
+    border-radius: var(--radius);
     background-color: var(--surface);
 }
 
@@ -1426,7 +1454,7 @@ body.shell {
     flex-direction: column;
     gap: 0.25rem;
     width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.75rem;
     border: 0;
     background: none;
@@ -1580,7 +1608,7 @@ body.shell {
     flex-wrap: wrap;
     align-items: center;
     gap: 0.25rem 0.75rem;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.25rem 0;
     border-top: 1px solid rgba(var(--navy-rgb), 0.1);
 }
@@ -1650,10 +1678,10 @@ body.shell {
 .tr-size select,
 .tr-size input {
     width: 6.5rem;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.25rem 0.5rem;
     border: 1px solid rgba(var(--navy-rgb), 0.35);
-    border-radius: 6px;
+    border-radius: var(--radius);
     background-color: var(--surface);
     color: var(--ink);
     font: inherit;
@@ -1694,7 +1722,7 @@ body.shell {
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
-    min-height: 44px;
+    min-height: var(--tap);
 }
 
 .ac-day input {
@@ -1746,7 +1774,7 @@ body.shell {
     margin-top: 0.5rem;
     padding: 0.5rem;
     border: 1px dashed rgba(var(--navy-rgb), 0.3);
-    border-radius: 6px;
+    border-radius: var(--radius);
 }
 
 .ac-visit-add .mt-btn {
@@ -1773,7 +1801,7 @@ body.shell {
     height: 24px;
     padding: 0;
     border: 1px solid rgba(var(--navy-rgb), 0.45);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background: none;
     color: var(--heading);
     cursor: pointer;
@@ -1909,10 +1937,10 @@ body.shell {
     align-items: center;
     justify-content: center;
     gap: 0.125rem;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0;
     border: 1px solid transparent;
-    border-radius: 6px;
+    border-radius: var(--radius);
     background: none;
     color: var(--ink);
     font: inherit;
@@ -1953,7 +1981,7 @@ body.shell {
     min-height: 56px;
     padding: 0.25rem 0;
     border: 1px solid rgba(var(--navy-rgb), 0.2);
-    border-radius: 6px;
+    border-radius: var(--radius);
     background: none;
     color: var(--ink);
     font: inherit;
@@ -2007,7 +2035,7 @@ body.shell {
     padding: 0.75rem;
     border: 1px solid rgba(var(--navy-rgb), 0.25);
     border-left: 5px solid var(--line);
-    border-radius: 6px;
+    border-radius: var(--radius);
     background-color: var(--surface);
 }
 
@@ -2028,7 +2056,7 @@ body.shell {
     flex-direction: column;
     gap: 0.25rem;
     width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0;
     border: 0;
     background: none;
@@ -2202,7 +2230,7 @@ body.shell {
     align-items: center;
     gap: 0.25rem 0.75rem;
     width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.25rem 0;
     border: 0;
     border-top: 1px solid rgba(var(--navy-rgb), 0.1);
@@ -2354,10 +2382,10 @@ body.shell {
     flex: 1;
     align-items: center;
     gap: 0.5rem;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.5rem 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 4px;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-sm);
     color: var(--ink);
     font-weight: 600;
     cursor: pointer;
@@ -2381,10 +2409,10 @@ body.shell {
 
 .emp-info .field select {
     width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.625rem 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 4px;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-sm);
     background-color: var(--surface);
     font: inherit;
     font-size: 1rem;
@@ -2420,10 +2448,10 @@ body.shell {
 .date-selects select {
     flex: 1 1 0;
     min-width: 0;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.625rem 0.5rem;
-    border: 1px solid var(--line);
-    border-radius: 4px;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-sm);
     background-color: var(--surface);
     color: var(--ink);
     font: inherit;
@@ -2466,10 +2494,10 @@ body.shell {
     display: inline-block;
     flex: none;
     width: 3.25rem;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.5rem 0.25rem;
-    border: 1px solid var(--line);
-    border-radius: 4px;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-sm);
     background-color: var(--surface);
     color: var(--ink);
     font: inherit;
@@ -2495,15 +2523,15 @@ body.shell {
     display: flex;
     flex: none;
     margin-left: 0.25rem;
-    border: 1px solid var(--line);
-    border-radius: 4px;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-sm);
     overflow: hidden;
 }
 
 .time-ampm button,
 .time-now {
     min-width: 2.75rem;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.5rem;
     border: 0;
     background-color: var(--surface);
@@ -2525,8 +2553,8 @@ body.shell {
 .time-now {
     flex: none;
     margin-left: auto;
-    border: 1px solid var(--line);
-    border-radius: 4px;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-sm);
 }
 
 .time-ampm button:focus-visible,
@@ -2562,7 +2590,7 @@ body.shell {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    min-height: 44px;
+    min-height: var(--tap);
 }
 
 .emp-info .field:has(> input[type="checkbox"], > input[type="radio"]) label {
@@ -2672,8 +2700,8 @@ body.shell {
     width: 100%;
     min-width: 0;
     padding: 0.25rem;
-    border: 1px solid var(--line);
-    border-radius: 4px;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-sm);
     background-color: var(--surface);
     color: var(--ink);
     font: inherit;
@@ -2734,7 +2762,7 @@ body.shell {
     padding: 0.75rem;
     border: 1px solid rgba(var(--navy-rgb), 0.2);
     border-left: 6px solid var(--danger);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background-color: var(--surface);
 }
 
@@ -2899,7 +2927,7 @@ body.shell {
     align-items: center;
     gap: 0.5rem;
     width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.25rem 0;
     border: none;
     background: none;
@@ -3075,7 +3103,7 @@ body.shell {
     padding: 0.75rem;
     border: 1px solid rgba(var(--navy-rgb), 0.2);
     border-left: 6px solid var(--sky-blue);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background-color: rgba(86, 157, 214, 0.08);
 }
 
@@ -3121,7 +3149,7 @@ body.shell {
     flex: 1 1 100%;
     align-items: center;
     gap: 0.5rem;
-    min-height: 44px;
+    min-height: var(--tap);
 }
 
 .mt-entry-contacted input {
@@ -3147,10 +3175,10 @@ body.shell {
 .mt-entry-status {
     flex: 1 1 100%;
     min-width: 0;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.5rem 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 4px;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-sm);
     background-color: var(--surface);
     color: var(--ink);
     font: inherit;
@@ -3159,10 +3187,10 @@ body.shell {
 
 .mt-btn {
     flex: 1 1 0;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.5rem 1rem;
-    border: 1px solid var(--line);
-    border-radius: 4px;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-sm);
     background-color: var(--surface);
     color: var(--heading);
     font: inherit;
@@ -3220,7 +3248,7 @@ body.shell {
     width: 44px;
     height: 44px;
     border: 0;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background: none;
     color: var(--heading);
     font-size: 1.75rem;
@@ -3241,6 +3269,7 @@ body.shell {
 .mt-dialog fieldset.emp-fields {
     padding: 1rem;
     border: 0;
+    box-shadow: none;
 }
 
 .mt-dialog .emp-fields > legend {
@@ -3419,8 +3448,8 @@ body.shell {
     min-width: 0;
     height: 4.5rem;
     padding: 0.5rem 0.625rem;
-    border: 1px solid var(--line);
-    border-radius: 4px;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-sm);
     background-color: var(--surface);
     color: var(--ink);
     font: inherit;
@@ -3443,7 +3472,7 @@ body.shell {
 .nc-established summary {
     display: flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--tap);
     color: var(--heading);
     font-size: 0.9rem;
     font-weight: 700;
@@ -3500,7 +3529,7 @@ body.shell {
 .rca-evidence-item {
     padding: 0.5rem 0.625rem;
     border: 1px solid rgba(var(--navy-rgb), 0.15);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background-color: rgba(var(--navy-rgb), 0.04);
 }
 
@@ -3541,7 +3570,7 @@ body.shell {
     max-width: 100%;
     max-height: 8rem;
     border: 1px solid rgba(var(--navy-rgb), 0.2);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
 }
 
 .rca-evidence-edit-actions {
@@ -3555,17 +3584,17 @@ body.shell {
     gap: 0.5rem;
     padding: 0.625rem;
     border: 1px dashed rgba(var(--navy-rgb), 0.3);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
 }
 
 .rca-add-evidence input[type="date"],
 .rca-add-evidence input[type="text"] {
     width: 100%;
     min-width: 0;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.5rem 0.625rem;
-    border: 1px solid var(--line);
-    border-radius: 4px;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-sm);
     background-color: var(--surface);
     color: var(--ink);
     font: inherit;
@@ -3584,7 +3613,7 @@ body.shell {
     gap: 0.5rem;
     padding: 0.625rem;
     border: 1px solid rgba(var(--navy-rgb), 0.15);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
 }
 
 .rca-evidence-category-head {
@@ -3635,7 +3664,7 @@ body.shell {
 
 .sv-day {
     border: 1px solid rgba(var(--navy-rgb), 0.2);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background-color: var(--surface);
 }
 
@@ -3747,7 +3776,7 @@ body.shell {
 .sv-log-row {
     padding: 0.5rem 0.75rem;
     border-left: 4px solid var(--forest-green);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background-color: rgba(var(--green-rgb), 0.05);
 }
 
@@ -3761,7 +3790,7 @@ body.shell {
 .sv-schedule {
     margin-bottom: 1rem;
     border: 1px solid rgba(var(--navy-rgb), 0.2);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background-color: rgba(var(--navy-rgb), 0.03);
 }
 
@@ -3862,11 +3891,11 @@ body.shell {
     display: flex;
     align-items: center;
     gap: 0.625rem;
-    min-height: 44px;
+    min-height: var(--tap);
     margin-bottom: 0.25rem;
     padding: 0.5rem 0.75rem;
     border: 1px solid var(--danger);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background-color: var(--danger-bg);
     color: var(--heading);
     font-weight: 600;
@@ -3902,7 +3931,7 @@ body.shell {
     margin-left: auto;
     padding: 0;
     border: 0;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background: none;
     /* The recycle symbol, in green (a calendar until 2026-11-02, when the Agenda came) */
     color: var(--recycle-green);
@@ -3966,8 +3995,8 @@ body.shell {
     min-width: 0;
     min-height: 48px;
     padding: 0.5rem 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 6px;
+    border: 2px solid var(--line);
+    border-radius: var(--radius);
     background-color: var(--surface);
     color: var(--heading);
     font: inherit;
@@ -3982,7 +4011,7 @@ body.shell {
     height: 48px;
     padding: 0;
     border: 1px solid var(--forest-green);
-    border-radius: 6px;
+    border-radius: var(--radius);
     background-color: var(--forest-green);
     color: var(--on-accent);
     font: inherit;
@@ -4019,10 +4048,10 @@ body.shell {
 .rc-add-row input {
     flex: 1 1 100%;
     min-width: 0;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.5rem 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 4px;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-sm);
     font: inherit;
     font-size: 1rem;
 }
@@ -4043,7 +4072,7 @@ body.shell {
     gap: 0.125rem;
     padding: 0.75rem;
     border-left: 6px solid rgba(var(--navy-rgb), 0.35);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background-color: rgba(var(--navy-rgb), 0.05);
     color: var(--heading);
 }
@@ -4134,7 +4163,7 @@ body.shell {
 }
 
 .rc-day.run-start {
-    border-radius: 6px 0 0 6px;
+    border-radius: var(--radius) 0 0 var(--radius);
     box-shadow: inset 4px 0 0 var(--forest-green);
 }
 
@@ -4173,7 +4202,7 @@ body.shell {
 
 .rc-dialog.is-editing .rc-grid {
     border: 2px dashed var(--forest-green);
-    border-radius: 6px;
+    border-radius: var(--radius);
 }
 
 .rc-hint {
@@ -4265,8 +4294,8 @@ body.shell {
     width: 44px;
     height: 44px;
     padding: 0;
-    border: 1px solid var(--line);
-    border-radius: 4px;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-sm);
     background-color: var(--surface);
     color: var(--heading);
     font: inherit;
@@ -4284,10 +4313,10 @@ body.shell {
 .pdf-viewer-close {
     flex: none;
     min-width: 88px;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.5rem 1rem;
     border: 0;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background-color: var(--fill-navy);
     color: var(--on-accent);
     font: inherit;
@@ -4299,10 +4328,10 @@ body.shell {
 /* Print / Share: hands the PDF to the share sheet (a printing app, email...) */
 .pdf-viewer-share {
     flex: none;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.5rem 0.875rem;
     border: 0;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background-color: var(--forest-green);
     color: var(--on-accent);
     font: inherit;
@@ -4376,7 +4405,7 @@ body.shell {
 .sp-item {
     border: 1px solid rgba(var(--navy-rgb), 0.2);
     border-left: 6px solid var(--forest-green);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background-color: var(--surface);
 }
 
@@ -4479,7 +4508,7 @@ body.shell {
 .rs-all-streets summary {
     display: flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--tap);
     color: var(--heading);
     font-weight: 700;
     cursor: pointer;
@@ -4565,15 +4594,15 @@ body.shell {
 .kpi-range {
     display: flex;
     flex: 1 1 auto;
-    border: 1px solid var(--line);
-    border-radius: 6px;
+    border: 2px solid var(--line);
+    border-radius: var(--radius);
     overflow: hidden;
     background-color: var(--surface);
 }
 
 .kpi-range-btn {
     flex: 1 1 0;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.5rem;
     border: 0;
     background: none;
@@ -4612,7 +4641,7 @@ body.shell {
 .kpi-customize {
     padding: 0.75rem 1rem;
     border: 1px solid rgba(var(--navy-rgb), 0.2);
-    border-radius: 6px;
+    border-radius: var(--radius);
     background-color: var(--surface);
 }
 
@@ -4688,7 +4717,7 @@ body.shell {
 .kpi-tile {
     min-width: 0;
     padding: 0.625rem 0.75rem;
-    border-radius: 6px;
+    border-radius: var(--radius);
     background-color: var(--surface-2);
 }
 
@@ -4800,7 +4829,7 @@ body.shell {
 .kpi-bar {
     flex: none;
     height: 14px;
-    border-radius: 0 4px 4px 0;
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
     background-color: var(--kpi-series);
 }
 
@@ -4819,7 +4848,7 @@ body.shell {
 .kpi-table-view summary {
     display: flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--tap);
     color: var(--heading);
     font-weight: 700;
     cursor: pointer;
@@ -4858,7 +4887,7 @@ body.shell {
     display: flex;
     flex-direction: column;
     padding: 0.375rem 0.625rem;
-    border-radius: 6px;
+    border-radius: var(--radius);
     background-color: var(--kpi-ink);
     color: var(--on-accent);
     font-size: 0.8125rem;
@@ -4993,7 +5022,7 @@ body.shell {
     padding: 0.625rem 0.75rem;
     border: 1px solid rgba(var(--navy-rgb), 0.2);
     border-left: 6px solid var(--forest-green);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background-color: var(--surface);
 }
 
@@ -5075,7 +5104,7 @@ body.shell {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    min-height: 44px;
+    min-height: var(--tap);
     color: var(--ink);
 }
 
@@ -5170,11 +5199,11 @@ body.shell {
     flex-direction: column;
     gap: 0.25rem;
     width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.75rem 1rem;
     border: 1px solid rgba(var(--navy-rgb), 0.3);
     border-left: 6px solid var(--forest-green);
-    border-radius: 6px;
+    border-radius: var(--radius);
     background-color: var(--surface);
     color: var(--ink);
     font: inherit;
@@ -5345,7 +5374,7 @@ body.shell {
 .cp-line {
     border: 1px solid rgba(var(--navy-rgb), 0.2);
     border-left: 6px solid var(--forest-green);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background-color: var(--surface);
 }
 
@@ -5359,7 +5388,7 @@ body.shell {
     align-items: center;
     justify-content: space-between;
     gap: 0.25rem 0.75rem;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.375rem 0.75rem;
     cursor: pointer;
 }
@@ -5402,7 +5431,7 @@ body.shell {
     display: flex;
     align-items: flex-start;
     gap: 0.625rem;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.5rem 0.75rem;
 }
 
@@ -5505,7 +5534,7 @@ label.cp-house-row {
     margin-left: auto;
     padding: 0;
     border: 0;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background: none;
     color: var(--heading);
     cursor: pointer;
@@ -5531,7 +5560,7 @@ label.cp-house-row {
     margin-left: auto;
     padding: 0;
     border: 0;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background: none;
     color: var(--heading);
     cursor: pointer;
@@ -5554,7 +5583,7 @@ label.cp-house-row {
     height: 44px;
     padding: 0;
     border: 0;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background: none;
     color: var(--heading);
     cursor: pointer;
@@ -5581,7 +5610,7 @@ label.cp-house-row {
     margin-left: auto;
     padding: 0;
     border: 0;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background: none;
     color: var(--heading);
     cursor: pointer;
@@ -5645,10 +5674,10 @@ label.cp-house-row {
     display: flex;
     align-items: center;
     gap: 0.625rem;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.5rem;
     border: 1px solid transparent;
-    border-radius: 6px;
+    border-radius: var(--radius);
     background: none;
     color: var(--ink);
     font: inherit;
@@ -5753,7 +5782,7 @@ label.cp-house-row {
     min-height: 56px;
     padding: 0.75rem;
     border: 1px solid rgba(var(--navy-rgb), 0.25);
-    border-radius: 6px;
+    border-radius: var(--radius);
     background-color: var(--surface);
     cursor: pointer;
 }
@@ -5809,7 +5838,7 @@ label.cp-house-row {
     min-height: 52px;
     padding: 0.75rem 1rem;
     border: 1px solid rgba(var(--navy-rgb), 0.25);
-    border-radius: 6px;
+    border-radius: var(--radius);
     background-color: var(--surface);
     color: var(--heading);
     font: inherit;
@@ -5868,10 +5897,10 @@ label.cp-house-row {
 .settings-input {
     box-sizing: border-box;
     width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.5rem 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 4px;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-sm);
     background-color: var(--surface);
     color: var(--ink);
     font: inherit;
@@ -5890,7 +5919,7 @@ label.cp-house-row {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    min-height: 44px;
+    min-height: var(--tap);
     margin: 0.5rem 0 0;
     color: var(--ink);
     font-weight: 600;
@@ -5962,7 +5991,7 @@ label.cp-house-row {
     height: 44px;
     padding: 0;
     border: 1px solid transparent;
-    border-radius: 6px;
+    border-radius: var(--radius);
     background: none;
     color: var(--heading);
     cursor: pointer;
@@ -6113,10 +6142,10 @@ label.cp-house-row {
 .ml-tool {
     flex: none;
     min-width: 44px;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.375rem 0.625rem;
-    border: 1px solid var(--line);
-    border-radius: 4px;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-sm);
     background-color: var(--surface);
     color: var(--heading);
     font: inherit;
@@ -6188,8 +6217,8 @@ label.cp-house-row {
     min-width: 0;
     min-height: 40px;
     padding: 0.375rem 0.5rem;
-    border: 1px solid var(--line);
-    border-radius: 4px;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-sm);
     background-color: var(--surface);
     color: var(--ink);
     font: inherit;
@@ -6228,7 +6257,7 @@ label.cp-house-row {
 
 .mlv-rev-menu-input {
     width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     margin: 0.25rem 0;
     font-size: 1rem;
 }
@@ -6312,7 +6341,7 @@ label.cp-house-row {
     gap: 0.375rem;
     padding: 0.5rem;
     border: 1px solid rgba(var(--navy-rgb), 0.3);
-    border-radius: 6px;
+    border-radius: var(--radius);
     background-color: var(--surface);
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
 }
@@ -6417,7 +6446,7 @@ label.cp-house-row {
     width: max-content;
     padding: 0.25rem 0.5rem;
     border: 2px solid #043960;
-    border-radius: 6px;
+    border-radius: var(--radius);
     background-color: #FFFFFF;
     color: #1a1a1a;
     font-size: 0.8125rem;
@@ -6462,7 +6491,7 @@ label.cp-house-row {
 .mlv-nav-note {
     margin: 0;
     padding: 0.25rem 0.5rem;
-    border-radius: 6px;
+    border-radius: var(--radius);
     background-color: rgba(255, 255, 255, 0.16);
     font-size: 1rem;
     font-weight: 700;
@@ -6481,7 +6510,7 @@ label.cp-house-row {
 .mlv-nav-then.is-soon {
     padding: 0.25rem 0.5rem;
     border-top: none;
-    border-radius: 6px;
+    border-radius: var(--radius);
     background-color: #FDE047;
     color: #1a1a1a;
 }
@@ -6618,8 +6647,8 @@ label.cp-house-row {
     flex-direction: column;
     align-items: center;
     padding: 0.5rem;
-    border: 1px solid var(--line);
-    border-radius: 4px;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-sm);
 }
 
 .ra-stat-num {
@@ -6666,7 +6695,7 @@ label.cp-house-row {
 .ra-column-bar {
     width: 100%;
     min-height: 2px;
-    border-radius: 4px 4px 0 0;
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
     background-color: var(--sky-blue);
 }
 
@@ -6703,7 +6732,7 @@ label.cp-house-row {
     /* Room left at the end for the count */
     max-width: calc(100% - 2.5rem);
     height: 14px;
-    border-radius: 0 4px 4px 0;
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
     background-color: var(--sky-blue);
 }
 
@@ -6725,9 +6754,9 @@ label.cp-house-row {
     display: flex;
     flex-direction: column;
     padding: 0.5rem 0.625rem;
-    border: 1px solid var(--line);
+    border: 2px solid var(--line);
     border-left: 4px solid #EA580C;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     color: var(--ink);
 }
 
@@ -6754,9 +6783,9 @@ label.cp-house-row {
     gap: 0.75rem;
     margin-top: 0.75rem;
     padding: 0.75rem;
-    border: 1px solid var(--line);
+    border: 2px solid var(--line);
     border-left: 4px solid var(--danger);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
 }
 
 .ra-aii-entry[hidden],
@@ -6807,8 +6836,8 @@ label.cp-house-row {
     flex-direction: column;
     gap: 0.375rem;
     padding: 0.375rem 0.5rem;
-    border: 1px solid var(--line);
-    border-radius: 4px;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-sm);
 }
 
 .ra-concern.is-checked {
@@ -7003,7 +7032,7 @@ label.cp-house-row {
     min-height: 40px;
     padding: 0 0.75rem;
     border: 1px solid #b8c4d0;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background-color: #FFFFFF;
     color: #043960;
     font: inherit;
@@ -7124,11 +7153,11 @@ label.cp-house-row {
     align-items: flex-start;
     gap: 0.5rem;
     min-width: 0;
-    min-height: 44px;
+    min-height: var(--tap);
     margin: -0.25rem 0 -0.25rem -0.25rem;
     padding: 0.25rem;
     border: 0;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background: none;
     color: inherit;
     font: inherit;
@@ -7189,7 +7218,7 @@ label.cp-house-row {
     flex: none;
     align-items: center;
     gap: 0.25rem;
-    min-height: 44px;
+    min-height: var(--tap);
     color: var(--heading);
 }
 
@@ -7271,15 +7300,15 @@ label.cp-house-row {
 .ir-guide {
     margin-bottom: 1rem;
     padding: 0.75rem 1rem;
-    border: 1px solid var(--line);
+    border: 2px solid var(--line);
     border-left: 4px solid var(--danger);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background-color: var(--surface);
     color: var(--ink);
 }
 
 .ir-guide summary {
-    min-height: 44px;
+    min-height: var(--tap);
     display: flex;
     align-items: center;
     color: var(--heading);
@@ -7317,9 +7346,9 @@ label.cp-house-row {
 .ir-slot,
 .ir-group {
     padding: 0.75rem;
-    border: 1px solid var(--line);
+    border: 2px solid var(--line);
     border-left: 4px solid var(--sky-blue);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
 }
 
 .ir-slot[hidden],
@@ -7377,10 +7406,10 @@ label.cp-house-row {
 }
 
 .ir-scan-btn {
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.5rem 1rem;
     border: 1px solid var(--sky-blue);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background-color: var(--surface);
     color: var(--heading);
     font: inherit;
@@ -7445,8 +7474,8 @@ label.cp-house-row {
 
 .ir-photo {
     margin: 0;
-    border: 1px solid var(--line);
-    border-radius: 4px;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-sm);
     overflow: hidden;
     background-color: var(--surface);
 }
@@ -7473,7 +7502,7 @@ label.cp-house-row {
 }
 
 .emp-info .ir-photo .ir-photo-caption {
-    min-height: 44px;
+    min-height: var(--tap);
 }
 
 .ir-photo-remove {
@@ -7481,7 +7510,7 @@ label.cp-house-row {
     min-height: 40px;
     padding: 0.25rem 0.75rem;
     border: 1px solid var(--danger);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background-color: var(--surface);
     color: var(--danger);
     font: inherit;
@@ -7500,7 +7529,7 @@ label.cp-house-row {
     inset: 0;
     width: 100%;
     height: 100%;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
 }
 
 .ir-diagram-box .ir-diagram-pad {
@@ -7621,7 +7650,7 @@ label.cp-house-row {
     gap: 0.625rem;
     padding: 0.5rem 0.625rem;
     border: 1px solid rgba(var(--navy-rgb), 0.15);
-    border-radius: 6px;
+    border-radius: var(--radius);
 }
 
 .sk-key dt {
@@ -7680,9 +7709,9 @@ label.cp-house-row {
 .sk-evals .role-option {
     position: relative;
     justify-content: center;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.5rem;
-    border-radius: 6px;
+    border-radius: var(--radius);
     font-size: 0.9375rem;
     line-height: 1.2;
     text-align: center;
@@ -7744,7 +7773,7 @@ label.cp-house-row {
     margin-left: 0.375rem;
     padding: 0 0.3rem;
     border: 1.5px solid var(--danger);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     color: var(--danger);
     font-size: 0.75rem;
     font-weight: 700;
@@ -7765,7 +7794,7 @@ label.cp-house-row {
 }
 
 .sk-note-btn {
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.25rem;
     border: 0;
     background: none;
@@ -7858,8 +7887,8 @@ html[data-device="phone"].keyboard-up .tab-bar {
     flex-direction: column;
     gap: 0.5rem;
     padding: 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 6px;
+    border: 2px solid var(--line);
+    border-radius: var(--radius);
 }
 
 .dq-slot-title {
@@ -7874,7 +7903,7 @@ html[data-device="phone"].keyboard-up .tab-bar {
     justify-content: center;
     aspect-ratio: 1.586;
     overflow: hidden;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background-color: rgba(var(--navy-rgb), 0.08);
 }
 

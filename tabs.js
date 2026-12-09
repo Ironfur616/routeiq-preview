@@ -212,6 +212,7 @@
             tab.pinBtn.title = tab.pinned ? "Unpin tab" : "Pin tab";
             // A pinned tab can't be closed by accident: unpin it first
             tab.closeBtn.hidden = !!tab.pinned;
+            showPageTitle(tab);
         });
         // Tabs opened, closed, pinned or renamed: the home screen's Open Documents list follows
         window.dispatchEvent(new CustomEvent("routeiq-tabs"));
@@ -307,10 +308,32 @@
         });
     }
 
+    /* The document's title at the top of its page, above the first card (UI revamp, 2026-12-09;
+       it sat in the app header before). Same text as the tab label, so it follows the employee's
+       name as it's typed. A page with its own main heading (the KPI Dashboard) keeps just that. */
+    function showPageTitle(tab) {
+        var doc;
+        try { doc = tab.frame.contentDocument; } catch (e) { return; }
+        if (!doc || !doc.body) return;
+        var el = doc.getElementById("routeiq-doc-title");
+        if (!el) {
+            if (doc.querySelector("h1")) return;
+            var head = doc.createElement("div");
+            head.className = "doc-page-head";
+            el = doc.createElement("h1");
+            el.id = "routeiq-doc-title";
+            el.className = "doc-page-title";
+            head.appendChild(el);
+            doc.body.insertBefore(head, doc.body.firstChild);
+        }
+        el.textContent = tab.selectBtn.textContent;
+    }
+
     function onFrameLoad(tab) {
         var doc;
         try { doc = tab.frame.contentDocument; } catch (e) { return; }
         if (!doc) return;
+        showPageTitle(tab);
         // Pages that keep their own saved data (the missed collection log) are not drafts:
         // nothing to autosave, nothing lost on close
         if (doc.documentElement.hasAttribute("data-no-draft")) return;

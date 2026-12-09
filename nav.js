@@ -131,20 +131,7 @@
         home.setAttribute("aria-pressed", String(!!e.detail));
     });
     home.setAttribute("aria-pressed", "true");
-
-    // The form showing now, beside Home (the tab bar is hidden in the revamp, so this says where
-    // you are); empty on the home screen
-    var docTitle = document.createElement("span");
-    docTitle.className = "doc-title";
-    header.insertBefore(docTitle, home.nextSibling);
-    function showDocTitle() {
-        var t = window.RouteIQTabs && window.RouteIQTabs.current ? window.RouteIQTabs.current() : null;
-        docTitle.textContent = t || "";
-        docTitle.title = t || "";
-    }
-    window.addEventListener("routeiq-tabs", showDocTitle);
-    window.addEventListener("routeiq-home", showDocTitle);
-    window.addEventListener("load", showDocTitle);
+    // (The open form's name sat here beside Home for a day; it's at the top of the form now, tabs.js.)
 
     // Agenda: Tabler's hexagon-asterisk icon (tabler.io/icons, MIT license)
     var agenda = document.createElement("button");

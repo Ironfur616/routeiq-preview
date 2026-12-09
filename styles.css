@@ -8146,22 +8146,26 @@ html[data-device="phone"].keyboard-up .tab-bar {
     line-height: 12px;
 }
 
-/* The form showing now, beside Home (nav.js) */
-.app-header .doc-title {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    padding-left: 0.25rem;
-    color: #FFFFFF;
-    font-size: 1.25rem;
-    font-weight: 800;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+/* The document's title at the top of its page (tabs.js adds it), lined up with the cards below */
+.doc-page-head {
+    padding: 1rem 1rem 0.75rem;
 }
 
-/* The title takes the free space, so it does the pushing right */
-.app-header .doc-title ~ .agenda-open {
-    margin-left: 0;
+.doc-page-title {
+    margin: 0;
+    color: var(--heading);
+    font-size: 1.75rem;
+    font-weight: 800;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+@media (min-width: 48em) {
+    .doc-page-head {
+        max-width: 48rem;
+        margin: 0 auto;
+        padding: 1.5rem 1.5rem 1rem;
+    }
 }
 
 /* No tab bar (2026-12-09): the home screen's Open Documents list switches, pins and closes

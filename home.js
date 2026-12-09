@@ -1,0 +1,136 @@
+// Home screen (UI revamp, 2026-12-09, after RouteIQ Go): what shows in the shell while no form is
+// open. A greeting, the KPI Dashboard as a big green button, then big icon tiles for every other
+// link the menu shows on the current side (Training / Residential / Commercial), in menu order,
+// so the tiles never drift from the menu. Incident Report is the red button at the bottom.
+// Tapping a tile opens that form's tab, exactly like choosing it in the menu.
+(function () {
+    "use strict";
+
+    var empty = document.getElementById("tab-empty");
+    var nav = document.getElementById("site-nav");
+    if (!empty || !nav) return;
+
+    // Bold stroke icons on a 24 grid, matched to each menu link by page
+    var ICONS = {
+        "kpi-dashboard.html": '<path d="M3.5 17.5a8.5 8.5 0 1 1 17 0"/><path d="M12 17.5l3.6-5.9"/><circle cx="12" cy="17.5" r="1.4"/>',
+        "observation.html": '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 12.5l2.5 2.5 4.5-5"/>',
+        "rca.html": '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5M10.5 7.5v3.5M10.5 13.5v.01"/>',
+        "route-audit.html": '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/>',
+        "employee-writeup.html": '<path d="M5 3h10l4 4v14H5z"/><path d="M8 17l1-3 6-6 2 2-6 6z"/>',
+        "missed-tracker.html": '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+        "new-customers.html": '<circle cx="10" cy="8" r="4"/><path d="M3 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/>',
+        "bulk-pickup.html": '<path d="M4 18v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6M4 15h16M6 10V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3M5 18v2M19 18v2"/>',
+        "service-assist.html": '<path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M3 21h18"/><path d="M14.5 12.5v.01"/>',
+        "route-streets.html": '<path d="M4 5h16M4 10h16M4 15h10M4 20h7"/>',
+        "map-lens.html": '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>',
+        "safety-lane-ck.html": '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+        "incident-report.html": '<path d="M12 3L2 20h20L12 3z"/><path d="M12 10v4.5M12 17.5v.01"/>',
+        "trainees.html": '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5a5 5 0 0 1 4.5 5"/>',
+        "observation.html?trainee=1": '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><circle cx="12" cy="11" r="2.2"/><path d="M8.5 17.5a3.5 3.5 0 0 1 7 0"/>',
+        "road-test.html": '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M3.5 10.5h6M14.5 10.5h6M12 14.5V21"/>',
+        "ride-along.html": '<path d="M2 16V7a1 1 0 0 1 1-1h11v10M14 9h4l3 4v3h-7"/><circle cx="6.5" cy="17.5" r="2"/><circle cx="17.5" cy="17.5" r="2"/>',
+        "skills-checklist.html": '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8l1.5 1.5L12 7M8 14l1.5 1.5L12 13M14.5 8.5H17M14.5 14.5H17"/>',
+        "dq-docs.html": '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/><path d="M8 13h8M8 16h5"/>',
+        "post-accident.html": '<path d="M8 3h8l5 5v8l-5 5H8l-5-5V8z"/><path d="M12 8v5M12 16v.01"/>',
+        "accounts.html": '<path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M2 21h20"/><path d="M8 8h3M8 12h3M8 16h3"/>',
+        "crew-out.html": '<circle cx="10" cy="8" r="4"/><path d="M3 21a7 7 0 0 1 14 0M16 9l5 5M21 9l-5 5"/>',
+        "agenda.html": '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7.5 14h3M7.5 17.5h6"/>',
+        "notes.html": '<path d="M5 3h10l4 4v14H5z"/><path d="M8 11h8M8 15h8M8 7h5"/>'
+    };
+    var FALLBACK = '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8"/>';
+
+    function icon(href) {
+        return '<svg class="home-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+            (ICONS[href] || ICONS[href.split("?")[0]] || FALLBACK) + "</svg>";
+    }
+
+    function esc(s) {
+        return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; });
+    }
+
+    function greeting() {
+        var h = new Date().getHours();
+        return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+    }
+
+    function dueNotes() {
+        try {
+            var d = new Date();
+            var t = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+            var notes = JSON.parse(localStorage.getItem("fleetMgrNotes") || "[]");
+            return Array.isArray(notes) ? notes.filter(function (n) { return n && !n.done && n.due && n.due <= t; }).length : 0;
+        } catch (e) {
+            return 0;
+        }
+    }
+
+    // A menu node shows on this side unless it (or its section) is hidden for it
+    function shown(node, side) {
+        for (var n = node; n && n !== nav; n = n.parentElement) {
+            var s = n.getAttribute && n.getAttribute("data-sides");
+            if (s && s.split(" ").indexOf(side) === -1) return false;
+        }
+        return true;
+    }
+
+    function render() {
+        var sides = window.RouteIQSides;
+        var side = sides && sides.get ? sides.get() : "ops";
+        var sideName = sides ? (sides.list.filter(function (s) { return s[0] === side; })[0] || ["", ""])[1] : "";
+        var seen = {};
+        var incident = null;
+        var hero = null;
+        var links = [];
+
+        // Menu order, one grid. The Dashboard is the big green button on top (like Go's "next
+        // thing to do"); Incident Report is the red one at the bottom.
+        nav.querySelectorAll(".nav-section").forEach(function (sec) {
+            if (!shown(sec, side)) return;
+            sec.querySelectorAll(".nav-link-list a").forEach(function (a) {
+                var href = a.getAttribute("href");
+                if (!shown(a, side) || seen[href]) return;
+                seen[href] = true;
+                if (href === "incident-report.html") incident = a.textContent;
+                else if (href === "kpi-dashboard.html") hero = a.textContent;
+                else links.push({ href: href, label: a.textContent });
+            });
+        });
+
+        var due = dueNotes();
+        var d = new Date();
+        var html =
+            '<div class="home">' +
+                '<div class="home-hello">' +
+                    "<strong>" + greeting() + "</strong>" +
+                    "<span>" + esc(d.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })) +
+                        (sideName ? "  ·  " + esc(sideName) : "") + "</span>" +
+                "</div>" +
+                (hero ? '<button type="button" class="home-hero" data-href="kpi-dashboard.html">' +
+                    icon("kpi-dashboard.html") +
+                    "<span><strong>KPI " + esc(hero) + "</strong><small>See how " + esc(sideName || "the routes") + " is doing</small></span>" +
+                "</button>" : "") +
+                '<div class="home-tiles">' +
+                    links.map(function (l) {
+                        var badge = l.href === "notes.html" && due ? '<span class="home-badge" aria-label="' + due + ' due">' + due + "</span>" : "";
+                        return '<button type="button" class="home-tile" data-href="' + esc(l.href) + '">' +
+                            icon(l.href) + "<span>" + esc(l.label) + "</span>" + badge + "</button>";
+                    }).join("") +
+                "</div>" +
+                (incident ? '<button type="button" class="home-incident" data-href="incident-report.html">' +
+                    icon("incident-report.html") + "<span>" + esc(incident) + "</span></button>" : "") +
+            "</div>";
+        empty.innerHTML = html;
+    }
+
+    empty.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-href]");
+        if (b && window.RouteIQTabs) window.RouteIQTabs.open(b.getAttribute("data-href"));
+    });
+
+    empty.classList.add("has-home");
+    render();
+    window.addEventListener("routeiq-side", render);
+    window.addEventListener("storage", function (e) { if (e.key === "fleetMgrNotes" || e.key === null) render(); });
+    // The greeting and due notes follow the clock; redrawn when the app comes back into view
+    document.addEventListener("visibilitychange", function () { if (!document.hidden && !empty.hidden) render(); });
+})();

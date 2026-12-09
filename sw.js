@@ -1,7 +1,12 @@
 // Service worker for Route IQ.
 // Bump CACHE_NAME whenever a precached file changes so old caches get
 // cleaned up on the next activate.
-var CACHE_NAME = "fleet-mgr-v356";
+// Every app on the same github.io address shares one set of caches. The UI preview copy
+// (routeiq-preview/, 2026-12-09) keeps its app files under a "preview-" name, and each copy only
+// ever clears its own old versions (see activate), never another app's caches. The three caches
+// below are opened by name from the pages too, so they keep one name and are shared.
+var PREFIX = self.registration.scope.indexOf("/routeiq-preview/") !== -1 ? "preview-" : "";
+var CACHE_NAME = PREFIX + "fleet-mgr-v357";
 // Spreadsheets shared to the app wait here until Route Sheets imports them (never cleared on update)
 var SHARE_INBOX = "routeiq-share-inbox";
 // OpenStreetMap streets downloaded for live route maps (map-live.js): slow to fetch, so kept across updates
@@ -75,6 +80,7 @@ var PRECACHE_URLS = [
     "./styles.css",
     "./nav.js",
     "./tabs.js",
+    "./home.js",
     "./signature-pad.js",
     "./date-select.js",
     "./my-signature.js",
@@ -126,8 +132,9 @@ self.addEventListener("activate", function (event) {
             .then(function (keys) {
                 return Promise.all(
                     keys
+                        // Only this copy's own old versions: never another app's caches
                         .filter(function (key) {
-                            return key !== CACHE_NAME && key !== SHARE_INBOX && key !== STREETS && key !== READERS;
+                            return key.indexOf(PREFIX + "fleet-mgr-") === 0 && key !== CACHE_NAME;
                         })
                         .map(function (key) {
                             return caches.delete(key);

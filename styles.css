@@ -15,9 +15,11 @@
    --card-line are the shared shape settings. */
 :root {
     color-scheme: light;
-    --radius: 14px;
-    --radius-sm: 10px;
-    --tap: 48px;
+    --radius: 16px;
+    --radius-sm: 12px;
+    --tap: 56px;
+    --bar: #043960;
+    --bar-btn: rgba(255, 255, 255, 0.14);
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 2px 8px rgba(0, 0, 0, 0.05);
     --card-line: #D5DDE5;
     --page: #F2F5F8;
@@ -59,6 +61,7 @@
     --forest-green: #157a46;
     --shadow: none;
     --card-line: #2E4052;
+    --bar: #0D2A44;
     --page: #0B1219;
     --surface: #16212C;
     --open-tint: #3b1f26;
@@ -120,9 +123,9 @@ body {
     overscroll-behavior-y: none;
 }
 
-/* 17px base (was the browser's 16px), so text and rem-sized spacing come up a step together */
+/* 18px base (was the browser's 16px; RouteIQ Go's size), so text and rem-sized spacing come up together */
 html {
-    font-size: 106.25%;
+    font-size: 112.5%;
 }
 
 body {
@@ -8034,3 +8037,318 @@ html[data-device="phone"].keyboard-up .tab-bar {
     font-weight: 700;
 }
 
+
+
+/* ---------- UI revamp: RouteIQ Go look (2026-12-09) ----------
+   Kept together at the end so it reads as one layer over the rules above: a solid navy header
+   with white buttons, pill tabs, bolder section cards, and the home screen (home.js). */
+
+/* Header: solid navy bar, white title and buttons on soft white squares */
+.app-header {
+    gap: 0.5rem;
+    padding: calc(0.5rem + env(safe-area-inset-top)) 0.75rem 0.5rem;
+    background-color: var(--bar);
+    border-bottom: 0;
+    color: #FFFFFF;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+.app-header .hero-title {
+    color: #FFFFFF;
+    font-size: 1.375rem;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+}
+
+.app-header .nav-toggle,
+.app-header .kpi-open,
+.app-header .agenda-open,
+.app-header .mode-open,
+.app-header .settings-open,
+.app-header .rc-open {
+    width: 52px;
+    height: 52px;
+    border-radius: var(--radius-sm);
+    background-color: var(--bar-btn);
+    color: #FFFFFF;
+}
+
+.app-header .nav-toggle:hover,
+.app-header .kpi-open:hover,
+.app-header .agenda-open:hover,
+.app-header .mode-open:hover,
+.app-header .mode-open[aria-expanded="true"],
+.app-header .settings-open:hover,
+.app-header .rc-open:hover {
+    background-color: rgba(255, 255, 255, 0.24);
+}
+
+/* The recycle mark stays green, a lighter green that reads on navy */
+.app-header .rc-open {
+    color: #7EE2A8;
+}
+
+.app-header .nav-toggle-bars,
+.app-header .nav-toggle-bars::before,
+.app-header .nav-toggle-bars::after {
+    background-color: #FFFFFF;
+}
+
+.app-header .nav-toggle[aria-expanded="true"] .nav-toggle-bars {
+    background-color: transparent;
+}
+
+.app-header .nav-toggle.has-due[aria-expanded="false"]::after {
+    border-color: var(--bar);
+}
+
+.app-header .mode-badge {
+    border: 2px solid var(--bar);
+    line-height: 12px;
+}
+
+/* Tabs: rounded pills on the page color; the open one is filled navy */
+.tab-bar {
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--card-line);
+    background-color: var(--page);
+}
+
+.tab,
+.tab.is-active {
+    margin-bottom: 0;
+    border: 2px solid var(--card-line);
+    border-radius: 999px;
+    background-color: var(--surface);
+}
+
+.tab.is-active {
+    border-color: var(--bar);
+    background-color: var(--bar);
+}
+
+.tab.is-active .tab-select,
+.tab.is-active .tab-close,
+.tab.is-active .tab-pin {
+    color: #FFFFFF;
+}
+
+.tab-select {
+    min-height: 48px;
+    padding: 0 0.5rem 0 1rem;
+    font-weight: 700;
+}
+
+.tab-close {
+    width: 44px;
+    border-radius: 0 999px 999px 0;
+}
+
+/* Section cards: a bigger, bolder heading */
+.emp-info legend {
+    font-size: 1.25rem;
+    letter-spacing: 0.01em;
+}
+
+/* Main actions: taller and bolder, like Go's big buttons */
+.generate-pdf,
+.send-email,
+.send-cancel,
+.send-submit {
+    min-height: 60px;
+    border-radius: var(--radius);
+    font-size: 1.125rem;
+}
+
+/* Checkboxes and radios: bigger, easier to hit */
+input[type="checkbox"],
+input[type="radio"] {
+    width: 1.5rem;
+    height: 1.5rem;
+    accent-color: var(--forest-green);
+}
+
+/* ---------- Home screen (home.js) ---------- */
+.tab-empty.has-home {
+    max-width: none;
+    height: 100%;
+    padding: 0;
+    overflow-y: auto;
+    color: var(--ink);
+    font-size: 1rem;
+}
+
+.tab-empty.has-home::before {
+    display: none;
+}
+
+.home {
+    max-width: 60rem;
+    margin: 0 auto;
+    padding: 1rem 1rem calc(1.5rem + env(safe-area-inset-bottom));
+}
+
+.home-hello {
+    margin: 0.25rem 0 1rem;
+}
+
+.home-hello strong {
+    display: block;
+    color: var(--heading);
+    font-size: 1.75rem;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.home-hello span {
+    color: rgba(var(--ink-rgb), 0.7);
+    font-weight: 600;
+}
+
+/* The Dashboard: Go's big green "next thing to do" button */
+.home-hero {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    width: 100%;
+    min-height: 104px;
+    margin-bottom: 1rem;
+    padding: 1rem 1.25rem;
+    border: 0;
+    border-radius: 20px;
+    background-color: var(--forest-green);
+    box-shadow: var(--shadow);
+    color: #FFFFFF;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.home-hero .home-ic {
+    width: 48px;
+    height: 48px;
+}
+
+.home-hero strong {
+    display: block;
+    font-size: 1.375rem;
+    line-height: 1.2;
+}
+
+.home-hero small {
+    display: block;
+    font-size: 1rem;
+    opacity: 0.9;
+}
+
+.home-hero:active {
+    transform: scale(0.98);
+}
+
+.home-hero:focus-visible {
+    outline: 3px solid var(--sky-blue);
+    outline-offset: 2px;
+}
+
+.home-tiles {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
+}
+
+.home-tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 120px;
+    padding: 0.75rem;
+    border: 2px solid var(--card-line);
+    border-radius: 18px;
+    background-color: var(--surface);
+    box-shadow: var(--shadow);
+    color: var(--ink);
+    font: inherit;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.25;
+    text-align: center;
+    cursor: pointer;
+}
+
+.home-tile:hover {
+    border-color: var(--sky-blue);
+}
+
+.home-tile:active,
+.home-incident:active {
+    transform: scale(0.98);
+}
+
+.home-tile:focus-visible,
+.home-incident:focus-visible {
+    outline: 3px solid var(--sky-blue);
+    outline-offset: 2px;
+}
+
+.home-ic {
+    width: 40px;
+    height: 40px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.home-tile .home-ic {
+    color: var(--heading);
+}
+
+.home-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    min-width: 30px;
+    height: 30px;
+    padding: 0 8px;
+    border-radius: 15px;
+    background-color: var(--danger-fill);
+    color: #FFFFFF;
+    font-size: 0.9rem;
+    line-height: 30px;
+}
+
+.home-incident {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 76px;
+    margin-top: 1.25rem;
+    border: 2px solid var(--danger-fill);
+    border-radius: 18px;
+    background-color: var(--danger-bg);
+    color: var(--danger);
+    font: inherit;
+    font-size: 1.125rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+@media (min-width: 40em) {
+    .home-tiles {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@media (min-width: 64em) {
+    .home-tiles {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}

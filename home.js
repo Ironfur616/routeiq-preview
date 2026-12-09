@@ -1,6 +1,7 @@
 // Home screen (UI revamp, 2026-12-09, after RouteIQ Go): what shows in the shell while no form is
 // open (or the header's Home button is pressed). A greeting, Open Documents as the big green button
-// (lists the forms open in tabs, pick one to keep editing), then big icon tiles for every link the
+// (lists the forms open in tabs: pick one to keep editing, pin or close it; the tab bar itself is
+// hidden in the revamp), then big icon tiles for every link the
 // menu shows on the current side (Training / Residential / Commercial), in menu order, so the
 // tiles never drift from the menu. Incident Report is the red button at the bottom.
 // Tapping a tile opens that form's tab, exactly like choosing it in the menu.
@@ -110,13 +111,25 @@
                 "</small></span>" +
                 (open.length ? '<span class="home-hero-count" aria-hidden="true">' + open.length + "</span>" : "") +
             "</button>" +
+            // Each row: the form (tap to edit), then Pin and Close. These replace the tab bar's
+            // own buttons, which the revamp hides. A pinned form can't be closed: unpin it first.
             (listOpen ? '<ul class="home-docs">' + open.map(function (t) {
-                return '<li><button type="button" class="home-doc" data-tab="' + t.id + '">' +
-                    icon(t.href) +
-                    "<span><strong>" + esc(t.label) + "</strong>" +
-                        "<small>" + (t.edited ? "Has changes" : "Opened") + (t.pinned ? " · Pinned" : "") + "</small></span>" +
-                    '<span class="home-doc-chev" aria-hidden="true">›</span>' +
-                "</button></li>";
+                return '<li class="home-doc-row' + (t.pinned ? " is-pinned" : "") + '">' +
+                    '<button type="button" class="home-doc" data-tab="' + t.id + '">' +
+                        icon(t.href) +
+                        "<span><strong>" + esc(t.label) + "</strong>" +
+                            "<small>" + (t.edited ? "Has changes" : "Opened") + (t.pinned ? " · Pinned" : "") + "</small></span>" +
+                    "</button>" +
+                    '<button type="button" class="home-doc-act home-doc-pin" data-pin="' + t.id + '" aria-pressed="' + t.pinned + '"' +
+                        ' aria-label="' + (t.pinned ? "Unpin " : "Pin ") + esc(t.label) + '" title="' + (t.pinned ? "Unpin" : "Pin") + '">' +
+                        '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6z" fill="currentColor"/>' +
+                        '<path d="M12 14v7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' +
+                    "</button>" +
+                    (t.pinned ? "" :
+                    '<button type="button" class="home-doc-act home-doc-close" data-close="' + t.id + '" aria-label="Close ' + esc(t.label) + '" title="Close">' +
+                        '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>' +
+                    "</button>") +
+                "</li>";
             }).join("") + "</ul>" : "");
 
         var due = dueNotes();
@@ -150,6 +163,17 @@
             render();
             var first = empty.querySelector(".home-doc");
             if (listOpen && first) first.focus();
+            return;
+        }
+        var pin = e.target.closest("[data-pin]");
+        if (pin) {
+            window.RouteIQTabs.pin(Number(pin.getAttribute("data-pin")), pin.getAttribute("aria-pressed") !== "true");
+            return;
+        }
+        var close = e.target.closest("[data-close]");
+        if (close) {
+            // Asks first if the form has anything entered (tabs.js); the list redraws itself after
+            window.RouteIQTabs.close(Number(close.getAttribute("data-close")));
             return;
         }
         var doc = e.target.closest("[data-tab]");

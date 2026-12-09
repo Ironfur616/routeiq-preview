@@ -250,6 +250,7 @@
         try { tab.frame.contentWindow.dispatchEvent(new Event("resize")); } catch (e) { /* not loaded yet */ }
         if (focus) tab.selectBtn.focus();
         tab.el.scrollIntoView({ block: "nearest", inline: "nearest" });
+        window.dispatchEvent(new CustomEvent("routeiq-tabs"));
     }
 
     function closeTab(tab) {
@@ -525,10 +526,27 @@
             });
         },
         select: function (id) {
-            var tab = tabs.filter(function (t) { return t.id === id; })[0];
+            var tab = byId(id);
             if (tab) activate(tab, false);
+        },
+        // The tab bar is hidden in the revamp, so Open Documents closes and pins tabs too
+        close: function (id) {
+            var tab = byId(id);
+            if (tab) closeTab(tab);
+        },
+        pin: function (id, on) {
+            var tab = byId(id);
+            if (tab) setPinned(tab, !!on);
+        },
+        // The form showing now (its tab label), or null on the home screen: the header shows it
+        current: function () {
+            return !homeShown && active ? active.selectBtn.textContent : null;
         }
     };
+
+    function byId(id) {
+        return tabs.filter(function (t) { return t.id === id; })[0];
+    }
 
     // Opened by sharing spreadsheets to Route IQ: show Route Sheets, which imports them
     if (/[?&]import-shared=1/.test(location.search)) {

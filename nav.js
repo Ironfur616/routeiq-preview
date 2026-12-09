@@ -132,6 +132,20 @@
     });
     home.setAttribute("aria-pressed", "true");
 
+    // The form showing now, beside Home (the tab bar is hidden in the revamp, so this says where
+    // you are); empty on the home screen
+    var docTitle = document.createElement("span");
+    docTitle.className = "doc-title";
+    header.insertBefore(docTitle, home.nextSibling);
+    function showDocTitle() {
+        var t = window.RouteIQTabs && window.RouteIQTabs.current ? window.RouteIQTabs.current() : null;
+        docTitle.textContent = t || "";
+        docTitle.title = t || "";
+    }
+    window.addEventListener("routeiq-tabs", showDocTitle);
+    window.addEventListener("routeiq-home", showDocTitle);
+    window.addEventListener("load", showDocTitle);
+
     // Agenda: Tabler's hexagon-asterisk icon (tabler.io/icons, MIT license)
     var agenda = document.createElement("button");
     agenda.type = "button";

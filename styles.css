@@ -8146,7 +8146,31 @@ html[data-device="phone"].keyboard-up .tab-bar {
     line-height: 12px;
 }
 
-/* Tabs: rounded pills on the page color; the open one is filled navy */
+/* The form showing now, beside Home (nav.js) */
+.app-header .doc-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    padding-left: 0.25rem;
+    color: #FFFFFF;
+    font-size: 1.25rem;
+    font-weight: 800;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* The title takes the free space, so it does the pushing right */
+.app-header .doc-title ~ .agenda-open {
+    margin-left: 0;
+}
+
+/* No tab bar (2026-12-09): the home screen's Open Documents list switches, pins and closes
+   forms, and the header names the one showing. The bar stays in the page for tabs.js. */
+.tab-bar {
+    display: none !important;
+}
+
+/* Tabs (hidden now, kept styled in case the bar comes back): rounded pills, the open one navy */
 .tab-bar {
     gap: 0.5rem;
     padding: 0.5rem 0.75rem;
@@ -8206,6 +8230,7 @@ input[type="radio"] {
     width: 1.5rem;
     height: 1.5rem;
     accent-color: var(--forest-green);
+    vertical-align: middle;
 }
 
 /* ---------- Home screen (home.js) ---------- */
@@ -8327,21 +8352,68 @@ input[type="radio"] {
     list-style: none;
 }
 
-.home-doc {
+/* A row is one card: the form (tap to edit) takes the space, Pin and Close sit at the end */
+.home-doc-row {
     display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    width: 100%;
-    min-height: 72px;
-    padding: 0.75rem 1rem;
+    align-items: stretch;
     border: 2px solid var(--card-line);
     border-radius: var(--radius);
     background-color: var(--surface);
     box-shadow: var(--shadow);
+    overflow: hidden;
+}
+
+.home-doc {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+    min-height: 72px;
+    padding: 0.75rem 1rem;
+    border: 0;
+    background: none;
     color: var(--ink);
     font: inherit;
     text-align: left;
     cursor: pointer;
+}
+
+.home-doc-act {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    padding: 0;
+    border: 0;
+    border-left: 1px solid var(--card-line);
+    background: none;
+    color: rgba(var(--ink-rgb), 0.55);
+    cursor: pointer;
+}
+
+.home-doc-act svg {
+    width: 24px;
+    height: 24px;
+}
+
+.home-doc-pin[aria-pressed="true"] {
+    color: var(--green-ink);
+}
+
+.home-doc-close:hover {
+    background-color: var(--danger-bg);
+    color: var(--danger);
+}
+
+.home-doc-pin:hover {
+    background-color: rgba(var(--navy-rgb), 0.08);
+}
+
+.home-doc-act:focus-visible {
+    outline: 3px solid var(--sky-blue);
+    outline-offset: -3px;
 }
 
 .home-doc .home-ic {
@@ -8350,7 +8422,7 @@ input[type="radio"] {
     color: var(--heading);
 }
 
-.home-doc > span:not(.home-doc-chev) {
+.home-doc > span {
     flex: 1;
     min-width: 0;
 }
@@ -8369,24 +8441,13 @@ input[type="radio"] {
     font-size: 0.875rem;
 }
 
-.home-doc-chev {
-    flex: none;
-    color: rgba(var(--ink-rgb), 0.5);
-    font-size: 1.75rem;
-    line-height: 1;
-}
-
 .home-doc:hover {
-    border-color: var(--sky-blue);
-}
-
-.home-doc:active {
-    transform: scale(0.99);
+    background-color: rgba(86, 157, 214, 0.1);
 }
 
 .home-doc:focus-visible {
     outline: 3px solid var(--sky-blue);
-    outline-offset: 2px;
+    outline-offset: -3px;
 }
 
 .home-hero:focus-visible {

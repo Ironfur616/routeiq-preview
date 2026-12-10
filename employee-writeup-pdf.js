@@ -1,4 +1,4 @@
-/* Employee Write-Up's PDF (employee-writeup.html), in the same house format as the other reports:
+/* Employee Infraction's PDF (employee-writeup.html), in the same house format as the other reports:
    logo and title header with the green rule, a tinted information panel, navy section bars and
    the footer with page numbers. It follows the paper infraction / write-up: the warning type
    as three boxes with the chosen one checked, the route manager's drawn signature, and a blank
@@ -15,7 +15,7 @@
     var TINT = [244, 247, 250];
 
     var PAGE_W = 612, PAGE_H = 792, M = 32, CONTENT_W = PAGE_W - M * 2, BOTTOM = PAGE_H - 40;
-    var TITLE = "Employee Write-Up";
+    var TITLE = "Employee Infraction"; // "Employee Write-Up" until 2026-12-10
     var NONE = "—";
     var TYPES = [["verbal", "Verbal (documented)"], ["written", "Written"], ["final", "Final"]];
 
@@ -114,7 +114,7 @@
         if (logo) doc.addImage(logo, "PNG", M - 3, y - 3, 38, 38);
         var titleX = logo ? M + 42 : M;
         font("bold", 14, NAVY);
-        doc.text("Employee Infraction / Write-Up", titleX, y + 16);
+        doc.text("Employee Infraction", titleX, y + 16);
         if (brand.company) {
             font("normal", 7, GRAY);
             doc.text(brand.company, titleX, y + 27);
@@ -228,7 +228,7 @@
     window.EmployeeWriteupPdf = {
         build: build,
         logo: (window.RouteIQBrand || {}).logo,
-        // "Employee Write-Up - Jane Doe - 2026-11-01.pdf"
+        // "Employee Infraction - Jane Doe - 2026-11-01.pdf"
         fileName: function () {
             return [TITLE, text("emp-name"), byId("wu-date").value].filter(Boolean).join(" - ").replace(/[\\/:*?"<>|]/g, "") + ".pdf";
         },
@@ -242,7 +242,7 @@
             if (form.reportValidity && !form.reportValidity()) return false;
             var blank = window.RouteIQSignature && window.RouteIQSignature.leftBlank();
             if (!signature("wu-sig-manager") && !blank) {
-                return confirm("The route manager hasn't signed this write-up yet. Make the PDF anyway?");
+                return confirm("The route manager hasn't signed this infraction yet. Make the PDF anyway?");
             }
             return true;
         }

@@ -41,7 +41,7 @@
                     link("observation.html", "Observation") +
                     link("rca.html", "Root Cause Assessment (RCA)") +
                     link("route-audit.html", "Route Audit") +
-                    link("employee-writeup.html", "Employee Write-Up") +
+                    link("employee-writeup.html", "Employee Infraction") +
                 "</ul>") +
             section("Services",
                 '<ul class="nav-link-list">' +
@@ -71,7 +71,7 @@
                     link("skills-checklist.html", "Skills Checklist") +
                     link("dq-docs.html", "DQ Documents") +
                 "</ul>", "training") +
-            // Employee Write-Up is listed once, under Performance (it was in both until 2026-12-10)
+            // Employee Infraction (named Employee Write-Up until 2026-12-10) is listed once, under Performance
             section("Development",
                 '<ul class="nav-link-list">' +
                     link("post-accident.html", "Post Accident") +

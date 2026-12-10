@@ -285,9 +285,10 @@
     }
 
     /* The field naming who a form is about: the tab (and Open Documents) reads "Trainee
-       Observation: Anthony Butler". emp-name on Observation and the forms built like it; Driver
-       Road Test, Ride-Along Training and Skills Checklist name theirs differently (2026-12-10). */
-    var PERSON_FIELDS = ["emp-name", "rt-name", "ra-name", "sk-name"];
+       Observation: Anthony Butler". emp-name on Observation and the forms built like it (Employee
+       Infraction, Incident Report, Safety Lane); Driver Road Test, Ride-Along Training, Skills
+       Checklist, DQ Documents and Route Audit (its driver) name theirs differently (2026-12-10). */
+    var PERSON_FIELDS = ["emp-name", "rt-name", "ra-name", "sk-name", "dq-name", "ra-driver"];
     function personField(doc) {
         for (var i = 0; i < PERSON_FIELDS.length; i++) {
             var f = doc.getElementById(PERSON_FIELDS[i]);

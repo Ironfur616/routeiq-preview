@@ -6,7 +6,7 @@
 // ever clears its own old versions (see activate), never another app's caches. The three caches
 // below are opened by name from the pages too, so they keep one name and are shared.
 var PREFIX = self.registration.scope.indexOf("/routeiq-preview/") !== -1 ? "preview-" : "";
-var CACHE_NAME = PREFIX + "fleet-mgr-v369";
+var CACHE_NAME = PREFIX + "fleet-mgr-v370";
 // Spreadsheets shared to the app wait here until Route Sheets imports them (never cleared on update)
 var SHARE_INBOX = "routeiq-share-inbox";
 // OpenStreetMap streets downloaded for live route maps (map-live.js): slow to fetch, so kept across updates

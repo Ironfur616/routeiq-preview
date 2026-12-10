@@ -208,7 +208,7 @@
     function refreshLabels() {
         tabs.forEach(function (tab) {
             var label = baseLabel(tab);
-            if (tab.person) label += " – " + tab.person;
+            if (tab.person) label += ": " + tab.person;
             tab.selectBtn.textContent = label;
             tab.selectBtn.title = label;
             tab.closeBtn.setAttribute("aria-label", "Close " + label);
@@ -283,12 +283,24 @@
         }
     }
 
+    /* The field naming who a form is about: the tab (and Open Documents) reads "Trainee
+       Observation: Anthony Butler". emp-name on Observation and the forms built like it; Driver
+       Road Test, Ride-Along Training and Skills Checklist name theirs differently (2026-12-10). */
+    var PERSON_FIELDS = ["emp-name", "rt-name", "ra-name", "sk-name"];
+    function personField(doc) {
+        for (var i = 0; i < PERSON_FIELDS.length; i++) {
+            var f = doc.getElementById(PERSON_FIELDS[i]);
+            if (f) return f;
+        }
+        return null;
+    }
+
     /* Track edits inside the frame: keeps the tab label in step with the employee
        name and remembers whether closing would throw work away. */
     function watchFrame(tab, doc) {
         var onEdit = function (e) {
             tab.dirty = true;
-            var nameField = doc.getElementById("emp-name");
+            var nameField = personField(doc);
             if (nameField && (!e || e.target === nameField)) {
                 tab.person = nameField.value.trim();
                 refreshLabels();
@@ -354,7 +366,7 @@
                 el.dispatchEvent(new Event("change", { bubbles: true }));
             });
             tab.prefill = null;
-            var who = doc.getElementById("emp-name");
+            var who = personField(doc);
             tab.person = who ? who.value.trim() : "";
             refreshLabels();
         }
@@ -362,7 +374,7 @@
             restore(doc, tab.pending);
             tab.pending = null;
             tab.dirty = true;
-            var nameField = doc.getElementById("emp-name");
+            var nameField = personField(doc);
             tab.person = nameField ? nameField.value.trim() : "";
             refreshLabels();
         }

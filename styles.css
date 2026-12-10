@@ -8070,6 +8070,7 @@ html[data-device="phone"].keyboard-up .tab-bar {
 .app-header .kpi-open,
 .app-header .agenda-open,
 .app-header .mode-open,
+.app-header .pdfs-open,
 .app-header .settings-open,
 .app-header .rc-open {
     width: 52px;
@@ -8085,13 +8086,20 @@ html[data-device="phone"].keyboard-up .tab-bar {
 .app-header .agenda-open:hover,
 .app-header .mode-open:hover,
 .app-header .mode-open[aria-expanded="true"],
+.app-header .pdfs-open:hover,
 .app-header .settings-open:hover,
 .app-header .rc-open:hover {
     background-color: rgba(255, 255, 255, 0.24);
 }
 
-/* Home (nav.js), beside the menu button: filled white while the home screen is showing */
+/* Home (nav.js), first in the header: filled white while the home screen is showing. No
+   hamburger menu since 2026-12-10, so a note that's due puts its red dot here. */
+.site-nav[hidden] {
+    display: none !important;
+}
+
 .app-header .home-open {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -8106,6 +8114,30 @@ html[data-device="phone"].keyboard-up .tab-bar {
     color: var(--bar);
 }
 
+.app-header .home-open.has-due::after {
+    content: "";
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 13px;
+    height: 13px;
+    border: 2px solid var(--bar);
+    border-radius: 50%;
+    background-color: var(--danger-fill);
+}
+
+/* Saved PDFs (nav.js) and Settings' gear (settings.js) sit in the header since the menu went */
+.app-header .pdfs-open {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    padding: 0;
+    border: 0;
+    cursor: pointer;
+}
+
+.app-header .pdfs-open:focus-visible,
 .app-header .home-open:focus-visible {
     outline: 3px solid var(--sky-blue);
     outline-offset: 2px;
@@ -8118,6 +8150,8 @@ html[data-device="phone"].keyboard-up .tab-bar {
 }
 
 .app-header .agenda-open ~ .mode-open,
+.app-header .agenda-open ~ .pdfs-open,
+.app-header .agenda-open ~ .settings-open,
 .app-header .agenda-open ~ .rc-open {
     margin-left: 0;
 }

@@ -1,6 +1,10 @@
-// The app header and off-canvas menu live only in the shell (index.html); the forms open
-// inside its tabs. Built here so the menu is defined in one place. This must run before the
-// scripts below, which look the elements up, and before tabs.js, which reads the menu links.
+// The app header and the list of pages live only in the shell (index.html); the forms open
+// inside its tabs. Built here so the pages are defined in one place. This must run before the
+// scripts below, which look the elements up, and before tabs.js and home.js, which read the links.
+//
+// No hamburger menu since 2026-12-10: the home screen's cards (home.js) are how every page is
+// reached. The list below is still the one place pages are named: it's hidden, and home.js makes a
+// card for each link, so a new page only needs a link() line here to get its card.
 (function () {
     "use strict";
 
@@ -22,16 +26,9 @@
 
     var html =
         '<header class="app-header">' +
-            '<button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">' +
-                '<span class="nav-toggle-bars" aria-hidden="true"></span>' +
-            "</button>" +
             '<h1 class="hero-title">Route IQ</h1>' +
         "</header>" +
-        '<nav class="site-nav" id="site-nav" aria-label="Route IQ navigation" aria-hidden="true">' +
-            '<div class="site-nav-header">' +
-                '<span class="site-nav-heading">Menu</span>' +
-                '<button type="button" class="nav-close" id="nav-close" aria-label="Close menu">&times;</button>' +
-            "</div>" +
+        '<nav class="site-nav" id="site-nav" aria-label="Route IQ pages" hidden>' +
             /* ---- Residential (the route work) ---- */
             section("KPI",
                 '<ul class="nav-link-list">' + link("kpi-dashboard.html", "Dashboard") + "</ul>") +
@@ -88,8 +85,7 @@
                     link("agenda.html", "Agenda") +
                     link("notes.html", "Notes") +
                 "</ul>") +
-        "</nav>" +
-        '<div class="nav-scrim" id="nav-scrim"></div>';
+        "</nav>";
 
     document.body.insertAdjacentHTML("afterbegin", html);
 })();
@@ -104,7 +100,7 @@
         return;
     }
 
-    // Home (UI revamp, 2026-12-09), beside the menu button: back to the home screen's tiles with
+    // Home (UI revamp, 2026-12-09), first in the header: back to the home screen's tiles with
     // the open tabs left as they are (tabs.js). Lit while the home screen is showing.
     var home = document.createElement("button");
     home.type = "button";
@@ -119,8 +115,7 @@
     home.addEventListener("click", function () {
         if (window.RouteIQTabs) window.RouteIQTabs.home();
     });
-    var toggle = header.querySelector(".nav-toggle");
-    header.insertBefore(home, toggle ? toggle.nextSibling : header.firstChild);
+    header.insertBefore(home, header.firstChild);
     window.addEventListener("routeiq-home", function (e) {
         home.setAttribute("aria-pressed", String(!!e.detail));
     });
@@ -146,80 +141,19 @@
     header.appendChild(agenda);
 })();
 
-// Opens/closes the off-canvas hamburger nav drawer.
-(function () {
-    "use strict";
-
-    var toggle = document.getElementById("nav-toggle");
-    var nav = document.getElementById("site-nav");
-    var closeBtn = document.getElementById("nav-close");
-    var scrim = document.getElementById("nav-scrim");
-
-    if (!toggle || !nav) {
-        return;
-    }
-
-    function onKeydown(event) {
-        if (event.key === "Escape") {
-            closeNav();
-        }
-    }
-
-    function openNav() {
-        nav.classList.add("is-open");
-        nav.removeAttribute("aria-hidden");
-        if (scrim) {
-            scrim.classList.add("is-visible");
-        }
-        toggle.setAttribute("aria-expanded", "true");
-        document.body.classList.add("nav-open");
-        document.addEventListener("keydown", onKeydown);
-
-        var firstLink = nav.querySelector("a");
-        (closeBtn || firstLink || nav).focus();
-    }
-
-    function closeNav() {
-        nav.classList.remove("is-open");
-        nav.setAttribute("aria-hidden", "true");
-        if (scrim) {
-            scrim.classList.remove("is-visible");
-        }
-        toggle.setAttribute("aria-expanded", "false");
-        document.body.classList.remove("nav-open");
-        document.removeEventListener("keydown", onKeydown);
-        toggle.focus();
-    }
-
-    toggle.addEventListener("click", function () {
-        if (nav.classList.contains("is-open")) {
-            closeNav();
-        } else {
-            openNav();
-        }
-    });
-
-    if (closeBtn) {
-        closeBtn.addEventListener("click", closeNav);
-    }
-
-    if (scrim) {
-        scrim.addEventListener("click", closeNav);
-    }
-})();
+// (The hamburger's drawer opened and closed here until 2026-12-10.)
 
 // (The menu's modes and the header's mode switch were here until 2026-12-10: the menu shows
 // everything now, and the home screen's cards are picked in Edit Home Screen.)
 
-// A red dot on the Notes link, and on the hamburger while the menu is closed, when a note's
-// Remind on date is today or has passed (and it isn't done). Notes are written in another tab,
+// A red dot on the header's Home button (on the hamburger until 2026-12-10) when a note's
+// Remind on date is today or has passed (and it isn't done); the Notes card shows the count. Notes are written in another tab,
 // so this rechecks when they change, when the app comes back into view, and each minute (for midnight).
 (function () {
     "use strict";
 
-    var toggle = document.getElementById("nav-toggle");
-    var link = document.querySelector('#site-nav a[href="notes.html"]');
-    if (!toggle || !link) {
+    var home = document.querySelector(".app-header .home-open");
+    if (!home) {
         return;
     }
 
@@ -240,10 +174,8 @@
 
     function update() {
         var due = dueCount();
-        link.classList.toggle("has-due", due > 0);
-        link.title = due ? due + (due === 1 ? " note" : " notes") + " due" : "";
-        toggle.classList.toggle("has-due", due > 0);
-        toggle.setAttribute("aria-label", due ? "Open menu (" + due + (due === 1 ? " note" : " notes") + " due)" : "Open menu");
+        home.classList.toggle("has-due", due > 0);
+        home.setAttribute("aria-label", due ? "Home (" + due + (due === 1 ? " note" : " notes") + " due)" : "Home");
     }
 
     window.addEventListener("storage", function (e) { if (e.key === "fleetMgrNotes" || e.key === null) update(); });
@@ -252,20 +184,20 @@
     update();
 })();
 
-// Saved PDFs: an icon button pinned to the bottom right of the menu. What it opens (the
-// in-app list of PDFs the app has created) lives in saved-pdfs.js.
+// Saved PDFs: an icon button in the header (in the menu's footer until 2026-12-10), with Settings'
+// gear after it (settings.js). What it opens (the in-app list of PDFs the app has created) lives
+// in saved-pdfs.js.
 (function () {
     "use strict";
 
-    var nav = document.getElementById("site-nav");
-    if (!nav) {
+    var header = document.querySelector(".app-header");
+    if (!header) {
         return;
     }
 
-    var footer = document.createElement("div");
-    footer.className = "site-nav-footer";
-    footer.innerHTML =
-        '<button type="button" class="nav-icon-btn" id="open-saved-pdfs" ' +
+    var holder = document.createElement("div");
+    holder.innerHTML =
+        '<button type="button" class="pdfs-open" id="open-saved-pdfs" ' +
             'aria-label="Saved PDFs" title="Saved PDFs">' +
             '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false">' +
                 '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" ' +
@@ -273,5 +205,5 @@
                 '<path d="M8 13h8M8 16h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' +
             "</svg>" +
         "</button>";
-    nav.appendChild(footer);
+    header.appendChild(holder.firstChild);
 })();

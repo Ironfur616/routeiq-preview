@@ -246,7 +246,7 @@
             '<h2 class="home-edit-label">More cards</h2>' +
             (spare.length ? '<div class="home-tiles">' + spare.map(function (l) { return card(l, false); }).join("") + "</div>"
                 : '<p class="home-none">Every card is on your home screen.</p>') +
-            '<p class="home-edit-note">Everything stays in the menu either way. A grad cap marks a Training card, a briefcase a Commercial one.</p>' +
+            '<p class="home-edit-note">A card taken off waits here under More cards. A grad cap marks a Training card, a briefcase a Commercial one.</p>' +
         "</div>";
     }
 

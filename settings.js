@@ -3,8 +3,8 @@
    route manager's printed name and signature, put on the forms they sign (my-signature.js keeps
    it and fills the forms in; signature-pad.js draws it). (Menu Side, which picked
    Training, Residential or Commercial, went 2026-12-10: everything shows at once.) Loaded only by the shell (index.html), after nav.js has built the menu. The gear sits in
-   the menu's footer, left of Saved PDFs (in the header until 2026-11-02, when the mode button took
-   its place); tapping it closes the menu and opens Settings. Each section (these, and Backup from backup.js) opens with a
+   the header after Saved PDFs (in the menu's footer from 2026-11-02 until the menu went,
+   2026-12-10). Each section (these, and Backup from backup.js) opens with a
    tap on its title; all are closed whenever Settings opens or closes. */
 (function () {
     "use strict";
@@ -29,14 +29,11 @@
                 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>' +
             '<circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/>' +
         "</svg>";
-    // In the menu's footer, left of Saved PDFs; the header if there's no footer
+    // In the header, right after Saved PDFs (both were in the menu's footer until 2026-12-10,
+    // when the hamburger menu went)
     var savedBtn = document.getElementById("open-saved-pdfs");
-    if (savedBtn) {
-        openBtn.classList.add("nav-icon-btn");
-        savedBtn.parentNode.insertBefore(openBtn, savedBtn);
-    } else {
-        header.appendChild(openBtn);
-    }
+    if (savedBtn && savedBtn.parentNode === header) header.insertBefore(openBtn, savedBtn.nextSibling);
+    else header.appendChild(openBtn);
 
     var dialog = document.createElement("dialog");
     dialog.className = "send-dialog mt-dialog settings-dialog";
@@ -333,10 +330,6 @@
     dialog.addEventListener("close", closeSections);
 
     openBtn.addEventListener("click", function () {
-        // Settings opens over the app, with the menu put away
-        var nav = document.getElementById("site-nav");
-        var navClose = document.getElementById("nav-close");
-        if (nav && nav.classList.contains("is-open") && navClose) navClose.click();
         var pref = RouteIQTheme.preference();
         Array.prototype.forEach.call(optionsEl.querySelectorAll("input"), function (i) { i.checked = i.value === pref; });
         var device = window.RouteIQDevice ? window.RouteIQDevice.get() : "";

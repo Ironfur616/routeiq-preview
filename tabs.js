@@ -7,8 +7,10 @@
    or an accidental reload does not lose an unsaved observation. On the next start every saved
    draft reopens as a tab. A tab's draft is deleted when its PDF is generated or the tab is closed.
 
-   Any tab can be pinned. A pinned tab sits at the front of the bar, has no close button (unpin it
-   first), and reopens every time the app starts. Pins are remembered by page (one per form). */
+   An RCA tab can be pinned (any tab could until 2026-12-10, when Open Documents made pinning the
+   rest unnecessary). A pinned tab sits at the front of the bar, has no close button (unpin it
+   first), and reopens every time the app starts. Pins are remembered by page (one per form);
+   pins saved for other forms are dropped on the next start. */
 (function () {
     "use strict";
 
@@ -28,6 +30,9 @@
         '<path d="M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6z" fill="currentColor"/>' +
         '<path d="M12 14v7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
     var SAVE_DELAY = 400;
+    // The only forms that can be pinned (2026-12-10)
+    var PINNABLE = { "rca.html": true };
+    function canPin(href) { return !!PINNABLE[String(href).split("?")[0]]; }
     var warnedStorage = false;
 
     /* ---------- Draft autosave ---------- */
@@ -175,6 +180,7 @@
     }
 
     function setPinned(tab, on) {
+        if (on && !canPin(tab.href)) return;
         if (on) {
             // One pinned tab per page: pinning this one unpins any other copy of the same form
             tabs.forEach(function (t) { if (t !== tab && t.href === tab.href) t.pinned = false; });
@@ -482,6 +488,7 @@
         tab.pinBtn.className = "tab-pin";
         tab.pinBtn.innerHTML = PIN_ICON;
         tab.pinBtn.addEventListener("click", function () { setPinned(tab, !tab.pinned); });
+        tab.pinBtn.hidden = !canPin(href);
 
         tab.el.appendChild(tab.selectBtn);
         tab.el.appendChild(tab.pinBtn);
@@ -588,11 +595,13 @@
 
     // Reopen pinned tabs. A pinned form that came back with a draft is that same tab, not a second copy.
     // A tool page pinned before it became a window (2026-12-09) isn't reopened; the next save drops it
-    var pins = loadPins().filter(function (href) { return titles[href] && !isTool(href); });
+    // Only RCA can be pinned since 2026-12-10: other saved pins are dropped (their drafts still reopen)
+    var pins = loadPins().filter(function (href) { return titles[href] && !isTool(href) && canPin(href); });
     pins.forEach(function (href) {
         var tab = tabs.filter(function (t) { return t.href === href && !t.pinned; })[0] || openTab(href, titles[href]);
         tab.pinned = true;
     });
+    if (pins.length !== loadPins().length) savePins();
     if (pins.length) {
         // Keep the saved pin order, pinned tabs first
         var order = {};
@@ -637,7 +646,7 @@
         // The home screen's Open Documents list: every open tab, in bar order, and going to one
         list: function () {
             return tabs.map(function (t) {
-                return { id: t.id, href: t.href, label: t.selectBtn.textContent, pinned: !!t.pinned, edited: !!t.dirty };
+                return { id: t.id, href: t.href, label: t.selectBtn.textContent, pinned: !!t.pinned, edited: !!t.dirty, canPin: canPin(t.href) };
             });
         },
         select: function (id) {

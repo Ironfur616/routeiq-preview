@@ -191,11 +191,12 @@
                         "<span><strong>" + esc(t.label) + "</strong>" +
                             "<small>" + (t.edited ? "Has changes" : "Opened") + (t.pinned ? " · Pinned" : "") + "</small></span>" +
                     "</button>" +
-                    '<button type="button" class="home-doc-act home-doc-pin" data-pin="' + t.id + '" aria-pressed="' + t.pinned + '"' +
+                    // Only RCA can be pinned (2026-12-10): the rest stay listed here anyway
+                    (t.canPin ? '<button type="button" class="home-doc-act home-doc-pin" data-pin="' + t.id + '" aria-pressed="' + t.pinned + '"' +
                         ' aria-label="' + (t.pinned ? "Unpin " : "Pin ") + esc(t.label) + '" title="' + (t.pinned ? "Unpin" : "Pin") + '">' +
                         '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6z" fill="currentColor"/>' +
                         '<path d="M12 14v7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' +
-                    "</button>" +
+                    "</button>" : "") +
                     (t.pinned ? "" :
                     '<button type="button" class="home-doc-act home-doc-close" data-close="' + t.id + '" aria-label="Close ' + esc(t.label) + '" title="Close">' +
                         '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>' +

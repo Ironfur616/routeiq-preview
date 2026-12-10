@@ -8092,7 +8092,7 @@ html[data-device="phone"].keyboard-up .tab-bar {
     background-color: rgba(255, 255, 255, 0.24);
 }
 
-/* Home (nav.js), first in the header: filled white while the home screen is showing. No
+/* Home (nav.js), first in the header, styled like the other header buttons. No
    hamburger menu since 2026-12-10, so a note that's due puts its red dot here. */
 .site-nav[hidden] {
     display: none !important;
@@ -8109,10 +8109,8 @@ html[data-device="phone"].keyboard-up .tab-bar {
     cursor: pointer;
 }
 
-.app-header .home-open[aria-pressed="true"] {
-    background-color: #FFFFFF;
-    color: var(--bar);
-}
+/* (Filled white while the home screen showed until 2026-12-10: too stark on the navy bar. It
+   looks like the other header buttons all the time now; aria-pressed still says where you are.) */
 
 .app-header .home-open.has-due::after {
     content: "";

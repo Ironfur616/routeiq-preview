@@ -8728,6 +8728,21 @@ input[type="radio"] {
     left: 48px;
 }
 
+/* Recycle Days card: a green dot when today is a recycle day (home.js) */
+.home-badge.home-badge-recycle {
+    min-width: 0;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    top: 14px;
+    right: 14px;
+    border: 3px solid var(--surface);
+    border-radius: 50%;
+    background-color: var(--recycle-green);
+    box-sizing: content-box;
+}
+
+.home .visually-hidden,
 .home-mode .visually-hidden {
     position: absolute;
     width: 1px;

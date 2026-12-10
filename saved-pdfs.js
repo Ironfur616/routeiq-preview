@@ -1,4 +1,5 @@
-/* Saved PDFs list, opened from the folder icon at the bottom right of the menu.
+/* Saved PDFs list, opened from the Saved PDFs card on the home screen (home.js calls
+   RouteIQSavedPdfs.open(); a folder icon in the menu's footer, then the header, until 2026-12-10).
    Lists the copies the app keeps of every PDF it creates (pdf-store.js), newest first. A PDF
    opens in the in-app viewer (pdf-viewer.js); where the device can share files, Share hands it
    to the Android share sheet (email, Drive, etc.); Delete removes the app's copy only.
@@ -7,8 +8,7 @@
 (function () {
     "use strict";
 
-    var openBtn = document.getElementById("open-saved-pdfs");
-    if (!openBtn || !window.PdfStore) return;
+    if (!window.PdfStore) return;
 
     function el(tag, className, text) {
         var node = document.createElement(tag);
@@ -124,14 +124,12 @@
         });
     }
 
-    openBtn.addEventListener("click", function () {
-        // Close the menu first so the list isn't sitting on top of an open drawer
-        var nav = document.getElementById("site-nav");
-        var closeBtn = document.getElementById("nav-close");
-        if (closeBtn && nav && nav.classList.contains("is-open")) closeBtn.click();
-        statusEl.textContent = "Loading…";
-        listEl.textContent = "";
-        savedDialog.open();
-        render();
-    });
+    window.RouteIQSavedPdfs = {
+        open: function () {
+            statusEl.textContent = "Loading…";
+            listEl.textContent = "";
+            savedDialog.open();
+            render();
+        }
+    };
 })();

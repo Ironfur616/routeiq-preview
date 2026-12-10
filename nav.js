@@ -85,13 +85,19 @@
                     link("agenda.html", "Agenda") +
                     link("notes.html", "Notes") +
                 "</ul>") +
+            // Pop-ups rather than pages (2026-12-10, from the header): a link starting with "#"
+            // names a pop-up the home screen card opens (home.js ACTIONS), not a tab
+            section("Tools",
+                '<ul class="nav-link-list">' +
+                    link("#saved-pdfs", "Saved PDFs") +
+                    link("#recycle-days", "Recycle Days") +
+                "</ul>") +
         "</nav>";
 
     document.body.insertAdjacentHTML("afterbegin", html);
 })();
 
-// Agenda from anywhere: a button in the header (the KPI Dashboard's gauge sat left of it until the
-// UI revamp, 2026-12-09, when the Dashboard moved to the home screen's big green button).
+// The header's Home button. (Agenda had a button here too, until 2026-12-10.)
 (function () {
     "use strict";
 
@@ -122,23 +128,7 @@
     home.setAttribute("aria-pressed", "true");
     // (The open form's name sat here beside Home for a day; it's at the top of the form now, tabs.js.)
 
-    // Agenda: Tabler's hexagon-asterisk icon (tabler.io/icons, MIT license)
-    var agenda = document.createElement("button");
-    agenda.type = "button";
-    agenda.className = "agenda-open";
-    agenda.setAttribute("aria-label", "Agenda");
-    agenda.title = "Agenda";
-    agenda.innerHTML =
-        '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" ' +
-            'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-            '<path d="M19.875 6.27c.7 .398 1.13 1.143 1.125 1.948v7.284c0 .809 -.443 1.555 -1.158 1.948l-6.75 4.27a2.269 2.269 0 0 1 -2.184 0' +
-                'l-6.75 -4.27a2.225 2.225 0 0 1 -1.158 -1.948v-7.285c0 -.809 .443 -1.554 1.158 -1.947l6.75 -3.98a2.33 2.33 0 0 1 2.25 0l6.75 3.98h-.033z"/>' +
-            '<path d="M12 8.5v7"/><path d="M9 10l6 4"/><path d="M9 14l6 -4"/>' +
-        "</svg>";
-    agenda.addEventListener("click", function () {
-        if (window.RouteIQTabs) window.RouteIQTabs.open("agenda.html");
-    });
-    header.appendChild(agenda);
+    // (An Agenda button sat here until 2026-12-10; Agenda is a home screen card.)
 })();
 
 // (The hamburger's drawer opened and closed here until 2026-12-10.)
@@ -184,26 +174,4 @@
     update();
 })();
 
-// Saved PDFs: an icon button in the header (in the menu's footer until 2026-12-10), with Settings'
-// gear after it (settings.js). What it opens (the in-app list of PDFs the app has created) lives
-// in saved-pdfs.js.
-(function () {
-    "use strict";
-
-    var header = document.querySelector(".app-header");
-    if (!header) {
-        return;
-    }
-
-    var holder = document.createElement("div");
-    holder.innerHTML =
-        '<button type="button" class="pdfs-open" id="open-saved-pdfs" ' +
-            'aria-label="Saved PDFs" title="Saved PDFs">' +
-            '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false">' +
-                '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" ' +
-                    'fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>' +
-                '<path d="M8 13h8M8 16h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' +
-            "</svg>" +
-        "</button>";
-    header.appendChild(holder.firstChild);
-})();
+// (Saved PDFs had a header button here until 2026-12-10; it's a home screen card now.)

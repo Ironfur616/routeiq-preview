@@ -38,8 +38,26 @@
         "accounts.html": '<path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M2 21h20"/><path d="M8 8h3M8 12h3M8 16h3"/>',
         "crew-out.html": '<circle cx="10" cy="8" r="4"/><path d="M3 21a7 7 0 0 1 14 0M16 9l5 5M21 9l-5 5"/>',
         "agenda.html": '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7.5 14h3M7.5 17.5h6"/>',
-        "notes.html": '<path d="M5 3h10l4 4v14H5z"/><path d="M8 11h8M8 15h8M8 7h5"/>'
+        "notes.html": '<path d="M5 3h10l4 4v14H5z"/><path d="M8 11h8M8 15h8M8 7h5"/>',
+        "#saved-pdfs": '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/><path d="M8 13h8M8 16h5"/>',
+        // The recycle symbol from Material Design Icons (Apache License 2.0), filled
+        "#recycle-days": '<path fill="currentColor" stroke="none" d="M21.82,15.42L19.32,19.75C18.83,20.61 17.92,21.06 17,21H15V23L12.5,18.5L15,14V16H17.82L15.6,12.15' +
+            'L19.93,9.65L21.73,12.77C22.25,13.54 22.32,14.57 21.82,15.42M9.21,3.06H14.21C15.19,3.06 16.04,3.63 16.45,4.45L17.45,6.19' +
+            'L19.18,5.19L16.54,9.6L11.39,9.69L13.12,8.69L11.71,6.24L9.5,10.09L5.16,7.59L6.96,4.47C7.37,3.64 8.22,3.06 9.21,3.06' +
+            'M5.05,19.76L2.55,15.43C2.06,14.58 2.13,13.56 2.64,12.79L3.64,11.06L1.91,10.06L7.05,10.14L9.7,14.56L7.97,13.56L6.56,16' +
+            'H11V21H7.4C6.5,21.08 5.56,20.63 5.05,19.76Z"/>'
     };
+
+    // Cards that open a pop-up instead of a page (their menu link starts with "#"; 2026-12-10,
+    // when Saved PDFs and the Recycle calendar left the header)
+    var ACTIONS = {
+        "#saved-pdfs": function () { if (window.RouteIQSavedPdfs) window.RouteIQSavedPdfs.open(); },
+        "#recycle-days": function () { if (window.RouteIQRecycle) window.RouteIQRecycle.open(); }
+    };
+
+    function recycleToday() {
+        return window.RouteIQRecycle ? window.RouteIQRecycle.today() : { on: false };
+    }
     // Whether the Open Documents list is showing under its button
     var listOpen = false;
 
@@ -203,6 +221,10 @@
                 '<div class="home-tiles">' +
                     links.map(function (l) {
                         var badge = l.href === "notes.html" && due ? '<span class="home-badge" aria-label="' + due + ' due">' + due + "</span>" : "";
+                        // Today is a recycle day in the chosen area: a green dot (on the header button until 2026-12-10)
+                        var rc = l.href === "#recycle-days" ? recycleToday() : null;
+                        if (rc && rc.on) badge = '<span class="home-badge home-badge-recycle" title="Recycle day in ' + esc(rc.area) + '">' +
+                            '<span class="visually-hidden">Today is a recycle day in ' + esc(rc.area) + "</span></span>";
                         return '<button type="button" class="home-tile" data-href="' + esc(l.href) + '">' +
                             modeBadge(l.mode) + icon(l.href) + "<span>" + esc(l.label) + "</span>" + badge + "</button>";
                     }).join("") +
@@ -397,7 +419,10 @@
             return;
         }
         var b = e.target.closest("[data-href]");
-        if (b) window.RouteIQTabs.open(b.getAttribute("data-href"));
+        if (!b) return;
+        var href = b.getAttribute("data-href");
+        if (ACTIONS[href]) ACTIONS[href]();
+        else window.RouteIQTabs.open(href);
     });
 
     empty.classList.add("has-home");
@@ -406,6 +431,7 @@
     window.addEventListener("routeiq-home", function (e) { if (e.detail) render(); });
     window.addEventListener("routeiq-tabs", function () { if (!empty.hidden) render(); });
     window.addEventListener("storage", function (e) { if (e.key === "fleetMgrNotes" || e.key === CARDS_KEY || e.key === ORDER_KEY || e.key === null) render(); });
+    window.addEventListener("routeiq-recycle", function () { if (!empty.hidden && !editing) render(); });
     // Leaving the home screen ends editing
     window.addEventListener("routeiq-home", function (e) { if (!e.detail && editing) { editing = false; render(); } });
     // The greeting and due notes follow the clock; redrawn when the app comes back into view

@@ -1,5 +1,6 @@
-/* Recycle calendar, opened from the green recycle button at the right of the app header (a
-   calendar icon until 2026-11-02, when the Agenda's planner made that confusing).
+/* Recycle calendar, opened from the Recycle Days card on the home screen (home.js; the green
+   recycle button at the right of the app header until 2026-12-10, a calendar icon before
+   2026-11-02, when the Agenda's planner made that confusing).
    A quick reference for which days are recycle days in each service area. Days are marked by
    hand: Edit, tap the first day and then the last day, and everything from one to the other is
    marked (tap the same day twice for a single day). Starting on a day that's already marked
@@ -7,8 +8,8 @@
    of "YYYY-MM-DD" dates. The calendar opens view-only so a stray tap while checking it can't
    change anything.
 
-   The header button shows a small dot when today is a recycle day for the selected area, so the
-   answer is visible without opening the calendar.
+   The card shows a small dot when today is a recycle day for the selected area, so the answer
+   is visible without opening the calendar (RouteIQRecycle.today(), "routeiq-recycle" event).
 
    Loaded only by the shell (index.html), after nav.js has built the header. */
 (function () {
@@ -183,7 +184,9 @@
         return b;
     }
 
-    /* ---------- Header button ---------- */
+    /* ---------- The opener ----------
+       Not in the header any more: the home screen's Recycle Days card calls RouteIQRecycle.open(),
+       which clicks this button (kept, off the page, so the opening code stays as it was). */
 
     var openBtn = el("button", "rc-open");
     openBtn.type = "button";
@@ -198,12 +201,16 @@
             'H11V21H7.4C6.5,21.08 5.56,20.63 5.05,19.76Z"/>' +
         "</svg>" +
         '<span class="rc-badge" aria-hidden="true" hidden></span>';
-    header.appendChild(openBtn);
+    var todayInfo = { on: false, area: "" };
 
     function updateBadge() {
         var data = load();
         var area = selectedArea(data);
         var on = isRecycleDay(data, area.id, dateString(new Date()));
+        if (on !== todayInfo.on || area.name !== todayInfo.area) {
+            todayInfo = { on: on, area: area.name };
+            window.dispatchEvent(new CustomEvent("routeiq-recycle", { detail: todayInfo }));
+        }
         openBtn.querySelector(".rc-badge").hidden = !on;
         openBtn.setAttribute("aria-label", "Recycle calendar" +
             (on ? " (today is a recycle day in " + area.name + ")" : ""));
@@ -496,5 +503,9 @@
         if (document.visibilityState === "visible") updateBadge();
     });
 
+    window.RouteIQRecycle = {
+        open: function () { openBtn.click(); },
+        today: function () { return todayInfo; }
+    };
     updateBadge();
 })();

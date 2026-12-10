@@ -8291,21 +8291,50 @@ input[type="radio"] {
     padding: 1rem 1rem calc(1.5rem + env(safe-area-inset-bottom));
 }
 
-.home-hello {
-    margin: 0.25rem 0 1rem;
-}
-
-.home-hello strong {
-    display: block;
-    color: var(--heading);
-    font-size: 1.75rem;
-    font-weight: 800;
+/* Greeting and date in the header (nav.js, 2026-12-10; on the home screen before), white on the
+   navy bar beside Home. A long name trims with an ellipsis rather than pushing Settings off. */
+.app-greeting {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    padding-left: 0.25rem;
+    color: #FFFFFF;
     line-height: 1.2;
 }
 
-.home-hello span {
-    color: rgba(var(--ink-rgb), 0.7);
+.app-greeting-text,
+.app-greeting-date {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.app-greeting-text {
+    font-size: 1.25rem;
+    font-weight: 800;
+}
+
+.app-greeting-date {
+    font-size: 0.875rem;
     font-weight: 600;
+    opacity: 0.8;
+}
+
+@media (min-width: 40em) {
+    .app-greeting-text {
+        font-size: 1.5rem;
+    }
+
+    .app-greeting-date {
+        font-size: 0.95rem;
+    }
+}
+
+/* The home screen starts with Open Documents now that the greeting is in the header */
+.home {
+    padding-top: 1.25rem;
 }
 
 /* The Dashboard: Go's big green "next thing to do" button */

@@ -126,6 +126,37 @@
         home.setAttribute("aria-pressed", String(!!e.detail));
     });
     home.setAttribute("aria-pressed", "true");
+
+    // Greeting and date beside Home (on the home screen until 2026-12-10), white on the navy bar:
+    // "Good afternoon, Shawn", the first word of Settings → My Signature → Printed Name
+    // (fleetMgrMySignature). No name saved: just "Good afternoon".
+    var hello = document.createElement("div");
+    hello.className = "app-greeting";
+    hello.innerHTML = '<strong class="app-greeting-text"></strong><span class="app-greeting-date"></span>';
+    home.parentNode.insertBefore(hello, home.nextSibling);
+
+    function firstName() {
+        try {
+            var m = JSON.parse(localStorage.getItem("fleetMgrMySignature") || "null");
+            return m && m.name ? String(m.name).trim().split(/\s+/)[0] : "";
+        } catch (e) {
+            return "";
+        }
+    }
+
+    function greet() {
+        var d = new Date(), h = d.getHours();
+        var name = firstName();
+        hello.querySelector(".app-greeting-text").textContent =
+            (h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening") + (name ? ", " + name : "");
+        hello.querySelector(".app-greeting-date").textContent =
+            d.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+    }
+    greet();
+    window.addEventListener("routeiq-signature", greet);
+    window.addEventListener("storage", function (e) { if (e.key === "fleetMgrMySignature" || e.key === null) greet(); });
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) greet(); });
+    setInterval(greet, 60000);
     // (The open form's name sat here beside Home for a day; it's at the top of the form now, tabs.js.)
 
     // (An Agenda button sat here until 2026-12-10; Agenda is a home screen card.)

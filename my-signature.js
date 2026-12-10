@@ -31,6 +31,8 @@
                 localStorage.setItem(KEY, JSON.stringify({ name: m.name || "", sig: m.sig || "", title: m.title || "", org: m.org || "", updated: Date.now() }));
             }
             else localStorage.removeItem(KEY);
+            // The header's greeting uses the printed name (nav.js); other pages hear it as a storage event
+            window.dispatchEvent(new CustomEvent("routeiq-signature"));
             return true;
         } catch (e) {
             return false;

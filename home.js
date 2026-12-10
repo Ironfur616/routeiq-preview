@@ -118,11 +118,6 @@
         return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; });
     }
 
-    function greeting() {
-        var h = new Date().getHours();
-        return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-    }
-
     function dueNotes() {
         try {
             var d = new Date();
@@ -209,14 +204,9 @@
             }).join("") + "</ul>" : "");
 
         var due = dueNotes();
-        var d = new Date();
         var html =
             '<div class="home">' +
-                '<div class="home-hello">' +
-                    "<strong>" + greeting() + "</strong>" +
-                    "<span>" + esc(d.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })) +
-                        "</span>" +
-                "</div>" +
+                // (The greeting and date moved to the header, nav.js, 2026-12-10)
                 docs +
                 '<div class="home-tiles">' +
                     links.map(function (l) {

@@ -67,6 +67,26 @@
         } catch (e) { /* just this visit */ }
     }
 
+    // The cards' order per side (2026-12-10), set by dragging them in Edit Home Screen
+    var ORDER_KEY = "fleetMgrHomeOrder";
+
+    function loadOrder(side) {
+        try {
+            var all = JSON.parse(localStorage.getItem(ORDER_KEY) || "{}");
+            if (all && Array.isArray(all[side])) return all[side];
+        } catch (e) { /* menu order */ }
+        return [];
+    }
+
+    function saveOrder(side, list) {
+        try {
+            var all = JSON.parse(localStorage.getItem(ORDER_KEY) || "{}");
+            if (!all || typeof all !== "object") all = {};
+            all[side] = list;
+            localStorage.setItem(ORDER_KEY, JSON.stringify(all));
+        } catch (e) { /* just this visit */ }
+    }
+
     function currentSide() {
         var sides = window.RouteIQSides;
         return sides && sides.get ? sides.get() : "ops";
@@ -131,6 +151,17 @@
                 else links.push(card);
             });
         });
+
+        // The user's own order (dragged in Edit Home Screen); cards never placed keep menu order
+        // after the placed ones
+        var order = loadOrder(side);
+        if (order.length) {
+            links.forEach(function (l, i) {
+                var at = order.indexOf(l.href);
+                l.rank = at === -1 ? 10000 + i : at;
+            });
+            links.sort(function (a, b) { return a.rank - b.rank; });
+        }
 
         if (editing) {
             empty.innerHTML = editHtml(sideName, links, incident, spare);
@@ -199,8 +230,12 @@
         empty.innerHTML = html;
     }
 
-    // Edit Home Screen: the cards showing (tap one to take it off) and the ones that aren't
-    // (tap to put it back), for the side showing now
+    // Edit Home Screen: the cards showing (tap one to take it off, drag its grip to move it) and
+    // the ones that aren't (tap to put it back), for the side showing now. Incident Report keeps
+    // its place as the red button at the bottom, so it's on or off but not dragged.
+    var GRIP = '<span class="home-card-grip" data-grip aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">' +
+        '<circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/>' +
+        '<circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg></span>';
     function editHtml(sideName, links, incident, spare) {
         var MINUS = '<span class="home-card-act" aria-hidden="true">−</span>';
         var PLUS = '<span class="home-card-act" aria-hidden="true">+</span>';
@@ -208,19 +243,19 @@
             return '<button type="button" class="home-tile is-editing' + (on ? "" : " is-spare") +
                 (l.href === "incident-report.html" ? " is-incident" : "") + '" data-' + (on ? "remove" : "add") + '="' + esc(l.href) + '"' +
                 ' aria-label="' + (on ? "Remove " : "Add ") + esc(l.label) + '">' +
-                icon(l.href) + "<span>" + esc(l.label) + "</span>" + (on ? MINUS : PLUS) + "</button>";
+                (on ? GRIP : "") + icon(l.href) + "<span>" + esc(l.label) + "</span>" + (on ? MINUS : PLUS) + "</button>";
         }
-        var showing = links.slice();
-        if (incident) showing.push({ href: "incident-report.html", label: incident });
         return '<div class="home is-editing">' +
             '<div class="home-edit-head">' +
                 "<div><strong>Edit Home Screen</strong>" +
-                    "<span>" + (sideName ? esc(sideName) + " · " : "") + "tap a card to remove or add it</span></div>" +
+                    "<span>" + (sideName ? esc(sideName) + " · " : "") + "drag the dots to move a card, tap a card to remove or add it</span></div>" +
                 '<button type="button" class="home-edit-done" data-done>Done</button>' +
             "</div>" +
             '<h2 class="home-edit-label">On your home screen</h2>' +
-            (showing.length ? '<div class="home-tiles">' + showing.map(function (l) { return card(l, true); }).join("") + "</div>"
-                : '<p class="home-none">Nothing yet. Add cards from below.</p>') +
+            (links.length ? '<div class="home-tiles" data-sortable>' + links.map(function (l) { return card(l, true); }).join("") + "</div>" : "") +
+            (incident ? '<button type="button" class="home-incident is-editing" data-remove="incident-report.html" aria-label="Remove ' + esc(incident) + '">' +
+                icon("incident-report.html") + "<span>" + esc(incident) + "</span>" + MINUS + "</button>" : "") +
+            (!links.length && !incident ? '<p class="home-none">Nothing yet. Add cards from below.</p>' : "") +
             '<h2 class="home-edit-label">More cards</h2>' +
             (spare.length ? '<div class="home-tiles">' + spare.map(function (l) { return card(l, false); }).join("") + "</div>"
                 : '<p class="home-none">Every card is on your home screen.</p>') +
@@ -239,8 +274,94 @@
         if (again) again.focus();
     }
 
+    /* Dragging a card by its grip (edit mode). The card follows the finger and the others make
+       room as it passes over them; near the top or bottom of the screen the page scrolls along.
+       Letting go saves the order for this side. The grip takes the touch (touch-action: none),
+       so swiping anywhere else on the page still scrolls it. */
+    var drag = null;
+    var swallowClick = false;
+
+    function scroller() {
+        return empty.scrollHeight > empty.clientHeight + 1 ? empty : (document.scrollingElement || document.documentElement);
+    }
+
+    function placeDragged() {
+        var el = drag.el;
+        el.style.transform = "none";
+        var r = el.getBoundingClientRect();
+        el.style.transform = "translate(" + (drag.x - drag.offX - r.left) + "px," + (drag.y - drag.offY - r.top) + "px)";
+    }
+
+    function moveOver() {
+        // Look past the card being carried, which sits under the finger
+        drag.el.style.pointerEvents = "none";
+        var under = document.elementFromPoint(drag.x, drag.y);
+        drag.el.style.pointerEvents = "";
+        var target = under && under.closest("[data-sortable] > .home-tile");
+        if (!target || target === drag.el || target.parentNode !== drag.grid) return;
+        var tiles = Array.prototype.slice.call(drag.grid.children);
+        if (tiles.indexOf(drag.el) < tiles.indexOf(target)) drag.grid.insertBefore(drag.el, target.nextSibling);
+        else drag.grid.insertBefore(drag.el, target);
+    }
+
+    function autoScroll() {
+        if (!drag) return;
+        var edge = 90, step = 0;
+        if (drag.y < edge) step = -Math.ceil((edge - drag.y) / 6);
+        else if (drag.y > window.innerHeight - edge) step = Math.ceil((drag.y - (window.innerHeight - edge)) / 6);
+        if (step) {
+            scroller().scrollTop += step;
+            moveOver();
+            placeDragged();
+        }
+        drag.raf = requestAnimationFrame(autoScroll);
+    }
+
+    empty.addEventListener("pointerdown", function (e) {
+        var grip = e.target.closest("[data-grip]");
+        if (!grip || drag) return;
+        var el = grip.closest(".home-tile");
+        var r = el.getBoundingClientRect();
+        e.preventDefault();
+        drag = { el: el, grid: el.parentNode, id: e.pointerId, x: e.clientX, y: e.clientY, offX: e.clientX - r.left, offY: e.clientY - r.top };
+        try { grip.setPointerCapture(e.pointerId); } catch (err) { /* still works without */ }
+        el.classList.add("is-dragging");
+        drag.grid.classList.add("is-sorting");
+        drag.raf = requestAnimationFrame(autoScroll);
+    });
+
+    empty.addEventListener("pointermove", function (e) {
+        if (!drag || e.pointerId !== drag.id) return;
+        drag.x = e.clientX;
+        drag.y = e.clientY;
+        // Make room first, then draw the card under the finger from its new spot
+        moveOver();
+        placeDragged();
+    });
+
+    function endDrag(e) {
+        if (!drag || e.pointerId !== drag.id) return;
+        cancelAnimationFrame(drag.raf);
+        drag.el.classList.remove("is-dragging");
+        drag.el.style.transform = "";
+        drag.grid.classList.remove("is-sorting");
+        var list = Array.prototype.map.call(drag.grid.children, function (t) { return t.getAttribute("data-remove"); });
+        drag = null;
+        saveOrder(currentSide(), list);
+        // The click that follows letting go isn't a tap on the card
+        swallowClick = true;
+        setTimeout(function () { swallowClick = false; }, 400);
+    }
+    empty.addEventListener("pointerup", endDrag);
+    empty.addEventListener("pointercancel", endDrag);
+
     empty.addEventListener("click", function (e) {
         var t;
+        if (swallowClick || e.target.closest("[data-grip]")) {
+            swallowClick = false;
+            e.preventDefault();
+            return;
+        }
         if (e.target.closest("[data-edit]")) {
             editing = true;
             listOpen = false;

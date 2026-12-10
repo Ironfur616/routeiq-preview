@@ -41,6 +41,36 @@
     };
     // Whether the Open Documents list is showing under its button
     var listOpen = false;
+
+    // Which cards show (2026-12-10): the user picks them with Edit Home Screen. Kept per side as
+    // the cards taken off, so a page added to the menu later shows up on its own. A side never
+    // edited starts with every card but the Dashboard (menu only, 2026-12-09). Saved under a
+    // fleetMgr key, so Backup carries it.
+    var CARDS_KEY = "fleetMgrHomeCards";
+    var DEFAULT_HIDDEN = ["kpi-dashboard.html"];
+    var editing = false;
+
+    function loadHidden(side) {
+        try {
+            var all = JSON.parse(localStorage.getItem(CARDS_KEY) || "{}");
+            if (all && Array.isArray(all[side])) return all[side];
+        } catch (e) { /* fall back to the default */ }
+        return DEFAULT_HIDDEN.slice();
+    }
+
+    function saveHidden(side, list) {
+        try {
+            var all = JSON.parse(localStorage.getItem(CARDS_KEY) || "{}");
+            if (!all || typeof all !== "object") all = {};
+            all[side] = list;
+            localStorage.setItem(CARDS_KEY, JSON.stringify(all));
+        } catch (e) { /* just this visit */ }
+    }
+
+    function currentSide() {
+        var sides = window.RouteIQSides;
+        return sides && sides.get ? sides.get() : "ops";
+    }
     var FALLBACK ='<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8"/>';
 
     function icon(href) {
@@ -79,24 +109,33 @@
 
     function render() {
         var sides = window.RouteIQSides;
-        var side = sides && sides.get ? sides.get() : "ops";
+        var side = currentSide();
         var sideName = sides ? (sides.list.filter(function (s) { return s[0] === side; })[0] || ["", ""])[1] : "";
         var seen = {};
+        var hidden = loadHidden(side);
         var incident = null;
         var links = [];
+        var spare = [];
 
-        // Menu order, one grid; Incident Report is the red button at the bottom
+        // Menu order, one grid; Incident Report is the red button at the bottom. Cards the user
+        // took off go to "spare", offered back while editing.
         nav.querySelectorAll(".nav-section").forEach(function (sec) {
             if (!shown(sec, side)) return;
             sec.querySelectorAll(".nav-link-list a").forEach(function (a) {
                 var href = a.getAttribute("href");
                 if (!shown(a, side) || seen[href]) return;
                 seen[href] = true;
-                if (href === "incident-report.html") incident = a.textContent;
-                // The Dashboard stays in the menu only (2026-12-09)
-                else if (href !== "kpi-dashboard.html") links.push({ href: href, label: a.textContent });
+                var card = { href: href, label: a.textContent };
+                if (hidden.indexOf(href) !== -1) spare.push(card);
+                else if (href === "incident-report.html") incident = a.textContent;
+                else links.push(card);
             });
         });
+
+        if (editing) {
+            empty.innerHTML = editHtml(sideName, links, incident, spare);
+            return;
+        }
 
         // Open Documents: the big green button on top (like Go's "next thing to do"). It lists
         // the forms open in tabs; picking one goes back to it to keep editing.
@@ -152,11 +191,71 @@
                 "</div>" +
                 (incident ? '<button type="button" class="home-incident" data-href="incident-report.html">' +
                     icon("incident-report.html") + "<span>" + esc(incident) + "</span></button>" : "") +
+                (!links.length && !incident ? '<p class="home-none">No cards on your home screen. Tap Edit Home Screen to add some.</p>' : "") +
+                '<button type="button" class="home-edit" data-edit>' +
+                    '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16z M13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>' +
+                    "Edit Home Screen</button>" +
             "</div>";
         empty.innerHTML = html;
     }
 
+    // Edit Home Screen: the cards showing (tap one to take it off) and the ones that aren't
+    // (tap to put it back), for the side showing now
+    function editHtml(sideName, links, incident, spare) {
+        var MINUS = '<span class="home-card-act" aria-hidden="true">−</span>';
+        var PLUS = '<span class="home-card-act" aria-hidden="true">+</span>';
+        function card(l, on) {
+            return '<button type="button" class="home-tile is-editing' + (on ? "" : " is-spare") +
+                (l.href === "incident-report.html" ? " is-incident" : "") + '" data-' + (on ? "remove" : "add") + '="' + esc(l.href) + '"' +
+                ' aria-label="' + (on ? "Remove " : "Add ") + esc(l.label) + '">' +
+                icon(l.href) + "<span>" + esc(l.label) + "</span>" + (on ? MINUS : PLUS) + "</button>";
+        }
+        var showing = links.slice();
+        if (incident) showing.push({ href: "incident-report.html", label: incident });
+        return '<div class="home is-editing">' +
+            '<div class="home-edit-head">' +
+                "<div><strong>Edit Home Screen</strong>" +
+                    "<span>" + (sideName ? esc(sideName) + " · " : "") + "tap a card to remove or add it</span></div>" +
+                '<button type="button" class="home-edit-done" data-done>Done</button>' +
+            "</div>" +
+            '<h2 class="home-edit-label">On your home screen</h2>' +
+            (showing.length ? '<div class="home-tiles">' + showing.map(function (l) { return card(l, true); }).join("") + "</div>"
+                : '<p class="home-none">Nothing yet. Add cards from below.</p>') +
+            '<h2 class="home-edit-label">More cards</h2>' +
+            (spare.length ? '<div class="home-tiles">' + spare.map(function (l) { return card(l, false); }).join("") + "</div>"
+                : '<p class="home-none">Every card is on your home screen.</p>') +
+            '<p class="home-edit-note">Everything stays in the menu either way. Each mode (Training, Residential, Commercial) keeps its own cards.</p>' +
+        "</div>";
+    }
+
+    function toggleCard(href, on) {
+        var side = currentSide();
+        var hidden = loadHidden(side).filter(function (h) { return h !== href; });
+        if (!on) hidden.push(href);
+        saveHidden(side, hidden);
+        render();
+        // Keep the place: focus the same card in its new spot
+        var again = empty.querySelector('[data-' + (on ? "remove" : "add") + '="' + href.replace(/"/g, "") + '"]');
+        if (again) again.focus();
+    }
+
     empty.addEventListener("click", function (e) {
+        var t;
+        if (e.target.closest("[data-edit]")) {
+            editing = true;
+            listOpen = false;
+            render();
+            empty.scrollTop = 0;
+            window.scrollTo(0, 0);
+            return;
+        }
+        if (e.target.closest("[data-done]")) {
+            editing = false;
+            render();
+            return;
+        }
+        if ((t = e.target.closest("[data-remove]"))) { toggleCard(t.getAttribute("data-remove"), false); return; }
+        if ((t = e.target.closest("[data-add]"))) { toggleCard(t.getAttribute("data-add"), true); return; }
         if (!window.RouteIQTabs) return;
         var docsBtn = e.target.closest("[data-docs]");
         if (docsBtn) {
@@ -193,7 +292,9 @@
     // Shown again by the header's Home button: fresh greeting and due notes
     window.addEventListener("routeiq-home", function (e) { if (e.detail) render(); });
     window.addEventListener("routeiq-tabs", function () { if (!empty.hidden) render(); });
-    window.addEventListener("storage", function (e) { if (e.key === "fleetMgrNotes" || e.key === null) render(); });
+    window.addEventListener("storage", function (e) { if (e.key === "fleetMgrNotes" || e.key === CARDS_KEY || e.key === null) render(); });
+    // Leaving the home screen ends editing
+    window.addEventListener("routeiq-home", function (e) { if (!e.detail && editing) { editing = false; render(); } });
     // The greeting and due notes follow the clock; redrawn when the app comes back into view
     document.addEventListener("visibilitychange", function () { if (!document.hidden && !empty.hidden) render(); });
 })();

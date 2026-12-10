@@ -8561,6 +8561,115 @@ input[type="radio"] {
     }
 }
 
+/* Edit Home Screen (home.js, 2026-12-10): the user picks which cards show. A quiet button under
+   the cards; in edit mode, showing cards wear a red minus and the rest sit dashed with a green plus. */
+.home-edit {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
+    min-height: var(--tap);
+    margin-top: 1.25rem;
+    border: 2px dashed var(--card-line);
+    border-radius: 18px;
+    background: transparent;
+    color: var(--heading);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.home-edit svg {
+    width: 22px;
+    height: 22px;
+}
+
+.home-edit-head {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.5rem;
+}
+
+.home-edit-head > div {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.125rem;
+}
+
+.home-edit-head strong {
+    color: var(--heading);
+    font-size: 1.5rem;
+    font-weight: 800;
+}
+
+.home-edit-head span {
+    color: rgba(var(--ink-rgb), 0.66);
+}
+
+.home-edit-done {
+    min-width: 6.5rem;
+    min-height: var(--tap);
+    padding: 0 1.25rem;
+    border: 0;
+    border-radius: 999px;
+    background-color: var(--forest-green);
+    color: #FFFFFF;
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.home-edit-label {
+    margin: 1.25rem 0 0.625rem;
+    color: rgba(var(--ink-rgb), 0.66);
+    font-size: 0.9rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.home-tile.is-spare {
+    border-style: dashed;
+    background-color: transparent;
+    box-shadow: none;
+    color: rgba(var(--ink-rgb), 0.66);
+}
+
+.home-tile.is-incident .home-ic {
+    color: var(--danger);
+}
+
+.home-card-act {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background-color: var(--danger-fill);
+    color: #FFFFFF;
+    font-size: 1.375rem;
+    font-weight: 800;
+    line-height: 32px;
+}
+
+.home-tile.is-spare .home-card-act {
+    background-color: var(--forest-green);
+}
+
+.home-none,
+.home-edit-note {
+    margin: 0.5rem 0 0;
+    color: rgba(var(--ink-rgb), 0.66);
+}
+
+.home-edit-note {
+    margin-top: 1.5rem;
+}
+
 /* ---------- Tool windows (tabs.js, 2026-12-09) ----------
    Service Requests, Bulk Pickup, Backdoor Service, Playbook and Agenda open over the main screen
    instead of in a tab. Phone: the whole screen. Tablet and up: a large rounded window on a dimmed

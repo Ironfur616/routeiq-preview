@@ -209,6 +209,7 @@
         tabs.forEach(function (tab) {
             var label = baseLabel(tab);
             if (tab.person) label += ": " + tab.person;
+            if (tab.detail) label += " · " + tab.detail;
             tab.selectBtn.textContent = label;
             tab.selectBtn.title = label;
             tab.closeBtn.setAttribute("aria-label", "Close " + label);
@@ -295,16 +296,52 @@
         return null;
     }
 
+    /* What kind of work the form is about, after the name (2026-12-10): "Driver Road Test: Pat
+       Lee · Rear Load". Road Test shows its Type of Power Unit; Observation (and Trainee
+       Observation), Ride-Along Training and Skills Checklist show the line of business:
+       Residential, CFL (commercial front load) or Roll-Off. Empty when the form doesn't say yet. */
+    function val(doc, id) {
+        var f = doc.getElementById(id);
+        return f ? String(f.value || "").trim() : "";
+    }
+    var BY_TRUCK = { rear: "Residential", side: "Residential", front: "CFL", rolloff: "Roll-Off" };
+    function detailFor(doc) {
+        if (doc.getElementById("rt-power")) return val(doc, "rt-power");
+        if (doc.getElementById("obs-lob")) {
+            var lob = val(doc, "obs-lob");
+            if (lob === "residential") return "Residential";
+            if (lob !== "commercial") return "";
+            var eq = val(doc, "equipment-type");
+            return eq === "front-load" ? "CFL" : eq === "roll-off" ? "Roll-Off" : "Commercial";
+        }
+        if (doc.getElementById("ra-role")) {
+            var role = val(doc, "ra-role");
+            if (role === "res-rear-driver") return "Residential";
+            if (role === "com-fel-driver") return "CFL";
+            if (role === "com-roll-off-driver") return "Roll-Off";
+            return BY_TRUCK[val(doc, "ra-truck")] || "";
+        }
+        if (doc.getElementById("sk-truck")) return BY_TRUCK[val(doc, "sk-truck")] || "";
+        return "";
+    }
+
+    // The name and the kind of work, read from the form; true when either changed
+    function readInfo(tab, doc) {
+        var nameField = personField(doc);
+        var person = nameField ? nameField.value.trim() : "";
+        var detail = detailFor(doc);
+        if (person === tab.person && detail === (tab.detail || "")) return false;
+        tab.person = person;
+        tab.detail = detail;
+        return true;
+    }
+
     /* Track edits inside the frame: keeps the tab label in step with the employee
        name and remembers whether closing would throw work away. */
     function watchFrame(tab, doc) {
-        var onEdit = function (e) {
+        var onEdit = function () {
             tab.dirty = true;
-            var nameField = personField(doc);
-            if (nameField && (!e || e.target === nameField)) {
-                tab.person = nameField.value.trim();
-                refreshLabels();
-            }
+            if (readInfo(tab, doc)) refreshLabels();
             scheduleSave(tab);
         };
         doc.addEventListener("input", onEdit);
@@ -366,18 +403,18 @@
                 el.dispatchEvent(new Event("change", { bubbles: true }));
             });
             tab.prefill = null;
-            var who = personField(doc);
-            tab.person = who ? who.value.trim() : "";
+            readInfo(tab, doc);
             refreshLabels();
         }
         if (tab.pending) {
             restore(doc, tab.pending);
             tab.pending = null;
             tab.dirty = true;
-            var nameField = personField(doc);
-            tab.person = nameField ? nameField.value.trim() : "";
+            readInfo(tab, doc);
             refreshLabels();
         }
+        // A new form's own starting choices count too (Observation starts on Residential)
+        if (readInfo(tab, doc)) refreshLabels();
         watchFrame(tab, doc);
     }
 

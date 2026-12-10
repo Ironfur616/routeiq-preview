@@ -4,9 +4,9 @@
    from Customize (remembered per device). It re-renders when another tab changes the data, so
    it stays current while you work.
 
-   The cards follow the menu's mode (Training / Residential / Commercial, fleetMgrNavSide, set by
-   the header's mode button or Settings): Residential shows the route work's cards, Training the
-   Trainee Roster's, Commercial the Commercial Accounts' (2026-11-02). Customize lists that mode's.
+   Every card shows, whatever it's about: the route work, Training (Trainee Roster) or Commercial
+   (Commercial Accounts), and Customize picks which (2026-12-10). From 2026-11-02 they followed
+   the menu's mode, which is gone; the cards still say their mode (side) for their order.
 
    Charts follow the app's data-viz rules: one series per chart in a single validated blue,
    thin marks with rounded data-ends, hairline gridlines, values on tap/hover/focus, and a
@@ -26,8 +26,6 @@
         obsLog: "fleetMgrObservationLog",
         accounts: "fleetMgrAccounts"
     };
-    var SIDE_KEY = "fleetMgrNavSide";
-    var SIDE_NAMES = { training: "Training", ops: "Residential", commercial: "Commercial" };
     var RANGES = [
         { value: "7", label: "7 days", days: 7 },
         { value: "30", label: "30 days", days: 30 },
@@ -58,16 +56,9 @@
         { id: "ac-service", side: "commercial", label: "Accounts by service", build: buildAccountServices }
     ];
 
-    function currentSide() {
-        var s = "ops";
-        try { s = localStorage.getItem(SIDE_KEY) || "ops"; } catch (e) { /* Residential */ }
-        return SIDE_NAMES[s] ? s : "ops";
-    }
-
-    // Cards without a side are the Residential (route work) ones
+    // Every card: route work first, then Training, then Commercial
     function sideCards() {
-        var side = currentSide();
-        return CARDS.filter(function (cd) { return (cd.side || "ops") === side; });
+        return CARDS.slice();
     }
 
     var cardsEl = document.getElementById("kpi-cards");
@@ -862,8 +853,6 @@
         hideTip();
         var range = currentRange();
         cardsEl.textContent = "";
-        var side = currentSide();
-        document.getElementById("kpi-side").textContent = SIDE_NAMES[side] + " KPIs";
         var shown = sideCards().filter(function (cd) { return !prefs.hidden[cd.id]; });
         shown.forEach(function (cd) {
             var built;
@@ -908,8 +897,8 @@
     window.addEventListener("storage", function (ev) {
         var watched = Object.keys(KEYS).map(function (k) { return KEYS[k]; });
         if (watched.indexOf(ev.key) !== -1) renderCards();
-        // The mode changed (header button or Settings): that mode's cards
-        if (ev.key === SIDE_KEY || ev.key === null) {
+        // Everything changed at once (a restore): rebuild Customize too
+        if (ev.key === null) {
             renderCustomize();
             renderCards();
         }

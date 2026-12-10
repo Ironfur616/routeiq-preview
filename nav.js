@@ -4,22 +4,18 @@
 (function () {
     "use strict";
 
-    /* The menu has three sides (2026-11-02): Training (trainees and development), Residential (the
-       route work; called Operations until the same day) and Commercial (commercial accounts), in
-       that order. The menu shows one side's sections at a time, picked in Settings → Menu Side
-       (settings.js; in the menu itself until it moved there the same day) and remembered. A section
-       or link names the sides it shows on (data-sides); without one it's Residential only (its key
-       is still "ops", so a saved choice keeps working). Notes shows on every side. */
-    var SIDES = [["training", "Training"], ["ops", "Residential"], ["commercial", "Commercial"]];
-    var SIDE_LETTERS = { training: "T", ops: "R", commercial: "C" };
-
-    function link(href, label, sides) {
-        return "<li" + (sides ? ' data-sides="' + sides + '"' : "") + '><a href="' + href + '">' + label + "</a></li>";
+    /* One menu (2026-12-10). From 2026-11-02 it had three modes (Training, Residential, Commercial),
+       one showing at a time, picked by the header's mode button or Settings → Menu Side. Now every
+       section shows, each page listed once, and the home screen's cards (home.js) are how the user
+       narrows it down. A Training or Commercial section says so (data-mode), so its home screen
+       cards wear that mode's badge; the rest are the route work (Residential). */
+    function link(href, label) {
+        return '<li><a href="' + href + '">' + label + "</a></li>";
     }
 
     // A heading and its links; sections are always open
-    function section(title, content, sides) {
-        return '<div class="nav-section" data-sides="' + (sides || "ops") + '">' +
+    function section(title, content, mode) {
+        return '<div class="nav-section"' + (mode ? ' data-mode="' + mode + '"' : "") + ">" +
             '<h2 class="nav-section-plain">' + title + "</h2>" +
             content + "</div>";
     }
@@ -33,10 +29,10 @@
         "</header>" +
         '<nav class="site-nav" id="site-nav" aria-label="Route IQ navigation" aria-hidden="true">' +
             '<div class="site-nav-header">' +
-                '<span class="site-nav-heading">Menu<span class="site-nav-side" id="site-nav-side"></span></span>' +
+                '<span class="site-nav-heading">Menu</span>' +
                 '<button type="button" class="nav-close" id="nav-close" aria-label="Close menu">&times;</button>' +
             "</div>" +
-            /* ---- Residential (key "ops") ---- */
+            /* ---- Residential (the route work) ---- */
             section("KPI",
                 '<ul class="nav-link-list">' + link("kpi-dashboard.html", "Dashboard") + "</ul>") +
             section("Performance",
@@ -75,9 +71,9 @@
                     link("skills-checklist.html", "Skills Checklist") +
                     link("dq-docs.html", "DQ Documents") +
                 "</ul>", "training") +
+            // Employee Write-Up is listed once, under Performance (it was in both until 2026-12-10)
             section("Development",
                 '<ul class="nav-link-list">' +
-                    link("employee-writeup.html", "Employee Write-Up") +
                     link("post-accident.html", "Post Accident") +
                 "</ul>", "training") +
             /* ---- Commercial ---- */
@@ -85,19 +81,17 @@
                 '<ul class="nav-link-list">' +
                     link("accounts.html", "Commercial Accounts") +
                 "</ul>", "commercial") +
-            /* ---- Every side ---- */
-            // The route manager's own notes from the field (2026-11-01); Notes on every side (2026-11-02)
+            // The route manager's own notes from the field (2026-11-01)
             section("Field Notes",
                 '<ul class="nav-link-list">' +
-                    link("crew-out.html", "Crew Out", "ops") +
-                    link("agenda.html", "Agenda", "ops training commercial") +
-                    link("notes.html", "Notes", "ops training commercial") +
-                "</ul>", "ops training commercial") +
+                    link("crew-out.html", "Crew Out") +
+                    link("agenda.html", "Agenda") +
+                    link("notes.html", "Notes") +
+                "</ul>") +
         "</nav>" +
         '<div class="nav-scrim" id="nav-scrim"></div>';
 
     document.body.insertAdjacentHTML("afterbegin", html);
-    window.RouteIQSides = { list: SIDES, letters: SIDE_LETTERS };
 })();
 
 // Agenda from anywhere: a button in the header (the KPI Dashboard's gauge sat left of it until the
@@ -214,145 +208,8 @@
     }
 })();
 
-// The menu's sides: shows the chosen side's sections and links, remembered for next time.
-// Settings → Menu Side changes it (RouteIQSides.set); the menu's heading names the side.
-(function () {
-    "use strict";
-
-    var KEY = "fleetMgrNavSide";
-    var nav = document.getElementById("site-nav");
-    var sides = window.RouteIQSides;
-    if (!nav || !sides) {
-        return;
-    }
-    var labelEl = document.getElementById("site-nav-side");
-
-    function known(side) {
-        return sides.list.some(function (s) { return s[0] === side; });
-    }
-
-    function show(side) {
-        nav.setAttribute("data-side", side);
-        nav.querySelectorAll("[data-sides]").forEach(function (node) {
-            node.hidden = node.getAttribute("data-sides").split(" ").indexOf(side) === -1;
-        });
-        var name = sides.list.filter(function (s) { return s[0] === side; })[0][1];
-        if (labelEl) labelEl.textContent = " \u00B7 " + name;
-        window.dispatchEvent(new CustomEvent("routeiq-side", { detail: side }));
-    }
-
-    var side = "ops";
-    try { side = localStorage.getItem(KEY) || "ops"; } catch (e) { /* Residential */ }
-    if (!known(side)) side = "ops";
-    show(side);
-
-    sides.get = function () { return nav.getAttribute("data-side") || "ops"; };
-    sides.set = function (s) {
-        if (!known(s)) return;
-        show(s);
-        try { localStorage.setItem(KEY, s); } catch (e) { /* this time only */ }
-    };
-})();
-
-// Mode switch (2026-11-02): a button in the header, just right of the Dashboard gauge, showing
-// the mode's letter (T, R, C). It opens a short list of the modes; picking one changes the menu
-// straight away (same as Settings → Menu Side). Settings' gear moved to the menu's footer to
-// make room for it.
-(function () {
-    "use strict";
-
-    var header = document.querySelector(".app-header");
-    var sides = window.RouteIQSides;
-    if (!header || !sides || !sides.set) {
-        return;
-    }
-
-    var btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "mode-open";
-    btn.setAttribute("aria-haspopup", "true");
-    btn.setAttribute("aria-expanded", "false");
-    btn.innerHTML =
-        '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false">' +
-            '<path d="M4 8h13M14 4.5 17.5 8 14 11.5M20 16H7M10 12.5 6.5 16l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" ' +
-                'stroke-linecap="round" stroke-linejoin="round"/>' +
-        "</svg>" +
-        '<span class="mode-badge" aria-hidden="true"></span>';
-    var gauge = header.querySelector(".agenda-open") || header.querySelector(".kpi-open");
-    if (gauge && gauge.nextSibling) header.insertBefore(btn, gauge.nextSibling);
-    else header.appendChild(btn);
-    var badge = btn.querySelector(".mode-badge");
-
-    var menu = document.createElement("div");
-    menu.className = "mode-menu";
-    menu.id = "mode-menu";
-    menu.hidden = true;
-    menu.setAttribute("role", "group");
-    menu.setAttribute("aria-label", "Mode");
-    menu.innerHTML = '<p class="mode-menu-title">Mode</p>' + sides.list.map(function (s) {
-        return '<button type="button" class="mode-option" data-side="' + s[0] + '" aria-pressed="false">' +
-            '<span class="mode-option-letter" aria-hidden="true">' + sides.letters[s[0]] + "</span>" + s[1] + "</button>";
-    }).join("");
-    document.body.appendChild(menu);
-    btn.setAttribute("aria-controls", "mode-menu");
-
-    function sync(side) {
-        var name = sides.list.filter(function (s) { return s[0] === side; })[0][1];
-        badge.textContent = sides.letters[side] || "";
-        btn.setAttribute("aria-label", "Mode: " + name + ". Change mode");
-        btn.title = "Mode: " + name;
-        menu.querySelectorAll(".mode-option").forEach(function (o) {
-            o.setAttribute("aria-pressed", String(o.getAttribute("data-side") === side));
-        });
-    }
-
-    function place() {
-        var r = btn.getBoundingClientRect();
-        menu.style.top = Math.round(r.bottom + 4) + "px";
-        menu.style.right = Math.max(8, Math.round(window.innerWidth - r.right)) + "px";
-    }
-
-    function onDoc(e) {
-        if (!menu.contains(e.target) && !btn.contains(e.target)) close(false);
-    }
-
-    function onKey(e) {
-        if (e.key === "Escape") close(true);
-    }
-
-    function open() {
-        place();
-        menu.hidden = false;
-        btn.setAttribute("aria-expanded", "true");
-        document.addEventListener("pointerdown", onDoc, true);
-        document.addEventListener("keydown", onKey);
-        var current = menu.querySelector('.mode-option[aria-pressed="true"]');
-        (current || menu.querySelector(".mode-option")).focus();
-    }
-
-    function close(focusBtn) {
-        if (menu.hidden) return;
-        menu.hidden = true;
-        btn.setAttribute("aria-expanded", "false");
-        document.removeEventListener("pointerdown", onDoc, true);
-        document.removeEventListener("keydown", onKey);
-        if (focusBtn) btn.focus();
-    }
-
-    btn.addEventListener("click", function () {
-        if (menu.hidden) open();
-        else close(true);
-    });
-    menu.querySelectorAll(".mode-option").forEach(function (o) {
-        o.addEventListener("click", function () {
-            sides.set(o.getAttribute("data-side"));
-            close(true);
-        });
-    });
-    window.addEventListener("resize", function () { if (!menu.hidden) place(); });
-    window.addEventListener("routeiq-side", function (e) { sync(e.detail); });
-    sync(sides.get());
-})();
+// (The menu's modes and the header's mode switch were here until 2026-12-10: the menu shows
+// everything now, and the home screen's cards are picked in Edit Home Screen.)
 
 // A red dot on the Notes link, and on the hamburger while the menu is closed, when a note's
 // Remind on date is today or has passed (and it isn't done). Notes are written in another tab,

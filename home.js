@@ -1,9 +1,10 @@
 // Home screen (UI revamp, 2026-12-09, after RouteIQ Go): what shows in the shell while no form is
 // open (or the header's Home button is pressed). A greeting, Open Documents as the big green button
 // (lists the forms open in tabs: pick one to keep editing, pin or close it; the tab bar itself is
-// hidden in the revamp), then big icon tiles for every link the
-// menu shows on the current side (Training / Residential / Commercial), in menu order, so the
-// tiles never drift from the menu. Incident Report is the red button at the bottom.
+// hidden in the revamp), then big icon tiles for the menu's pages, picked and ordered by the user
+// (Edit Home Screen), so the tiles never drift from the menu. Incident Report is the red button
+// at the bottom. One home screen for every mode (2026-12-10): Training and Commercial cards wear
+// a small badge in the top-left corner (a grad cap, a briefcase).
 // Tapping a tile opens that form's tab, exactly like choosing it in the menu.
 (function () {
     "use strict";
@@ -42,54 +43,51 @@
     // Whether the Open Documents list is showing under its button
     var listOpen = false;
 
-    // Which cards show (2026-12-10): the user picks them with Edit Home Screen. Kept per side as
-    // the cards taken off, so a page added to the menu later shows up on its own. A side never
-    // edited starts with every card but the Dashboard (menu only, 2026-12-09). Saved under a
-    // fleetMgr key, so Backup carries it.
+    // Which cards show and in what order (2026-12-10), picked in Edit Home Screen. Kept as the
+    // cards taken off, so a page added to the menu later shows up on its own, and the order the
+    // user dragged them into. Saved under fleetMgr keys, so Backup carries them. Each mode had its
+    // own set for a day; they're one set now ("all"), starting from what Residential ("ops") had,
+    // and a home screen never edited shows every card but the Dashboard (menu only, 2026-12-09).
     var CARDS_KEY = "fleetMgrHomeCards";
+    var ORDER_KEY = "fleetMgrHomeOrder";
+    var SCOPE = "all";
     var DEFAULT_HIDDEN = ["kpi-dashboard.html"];
     var editing = false;
 
-    function loadHidden(side) {
+    function loadList(key, fallback) {
         try {
-            var all = JSON.parse(localStorage.getItem(CARDS_KEY) || "{}");
-            if (all && Array.isArray(all[side])) return all[side];
-        } catch (e) { /* fall back to the default */ }
-        return DEFAULT_HIDDEN.slice();
+            var all = JSON.parse(localStorage.getItem(key) || "{}");
+            if (all && Array.isArray(all[SCOPE])) return all[SCOPE];
+            if (all && Array.isArray(all.ops)) return all.ops;
+        } catch (e) { /* the default */ }
+        return fallback.slice();
     }
 
-    function saveHidden(side, list) {
+    function saveList(key, list) {
         try {
-            var all = JSON.parse(localStorage.getItem(CARDS_KEY) || "{}");
+            var all = JSON.parse(localStorage.getItem(key) || "{}");
             if (!all || typeof all !== "object") all = {};
-            all[side] = list;
-            localStorage.setItem(CARDS_KEY, JSON.stringify(all));
+            all[SCOPE] = list;
+            localStorage.setItem(key, JSON.stringify(all));
         } catch (e) { /* just this visit */ }
     }
 
-    // The cards' order per side (2026-12-10), set by dragging them in Edit Home Screen
-    var ORDER_KEY = "fleetMgrHomeOrder";
+    function loadHidden() { return loadList(CARDS_KEY, DEFAULT_HIDDEN); }
+    function saveHidden(list) { saveList(CARDS_KEY, list); }
+    function loadOrder() { return loadList(ORDER_KEY, []); }
+    function saveOrder(list) { saveList(ORDER_KEY, list); }
 
-    function loadOrder(side) {
-        try {
-            var all = JSON.parse(localStorage.getItem(ORDER_KEY) || "{}");
-            if (all && Array.isArray(all[side])) return all[side];
-        } catch (e) { /* menu order */ }
-        return [];
-    }
+    // Training and Commercial cards say so with a small badge (from the menu section's data-mode)
+    var MODES = {
+        training: { name: "Training", svg: '<path d="M2 9.5L12 5l10 4.5-10 4.5z"/><path d="M6 11.5v4.5c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.5"/><path d="M22 9.5v5"/>' },
+        commercial: { name: "Commercial", svg: '<rect x="3" y="7.5" width="18" height="12.5" rx="2"/><path d="M9 7.5V5.5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5.5v2M3 13h18"/>' }
+    };
 
-    function saveOrder(side, list) {
-        try {
-            var all = JSON.parse(localStorage.getItem(ORDER_KEY) || "{}");
-            if (!all || typeof all !== "object") all = {};
-            all[side] = list;
-            localStorage.setItem(ORDER_KEY, JSON.stringify(all));
-        } catch (e) { /* just this visit */ }
-    }
-
-    function currentSide() {
-        var sides = window.RouteIQSides;
-        return sides && sides.get ? sides.get() : "ops";
+    function modeBadge(mode) {
+        var m = MODES[mode];
+        return m ? '<span class="home-mode home-mode-' + mode + '" title="' + m.name + '">' +
+            '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + m.svg + "</svg>" +
+            '<span class="visually-hidden">' + m.name + "</span></span>" : "";
     }
     var FALLBACK ='<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8"/>';
 
@@ -118,34 +116,23 @@
         }
     }
 
-    // A menu node shows on this side unless it (or its section) is hidden for it
-    function shown(node, side) {
-        for (var n = node; n && n !== nav; n = n.parentElement) {
-            var s = n.getAttribute && n.getAttribute("data-sides");
-            if (s && s.split(" ").indexOf(side) === -1) return false;
-        }
-        return true;
-    }
-
     function render() {
-        var sides = window.RouteIQSides;
-        var side = currentSide();
-        var sideName = sides ? (sides.list.filter(function (s) { return s[0] === side; })[0] || ["", ""])[1] : "";
         var seen = {};
-        var hidden = loadHidden(side);
+        var hidden = loadHidden();
         var incident = null;
         var links = [];
         var spare = [];
 
         // Menu order, one grid; Incident Report is the red button at the bottom. Cards the user
         // took off go to "spare", offered back while editing.
+        // Each page once, even if the menu ever lists it twice
         nav.querySelectorAll(".nav-section").forEach(function (sec) {
-            if (!shown(sec, side)) return;
+            var mode = sec.getAttribute("data-mode") || "";
             sec.querySelectorAll(".nav-link-list a").forEach(function (a) {
                 var href = a.getAttribute("href");
-                if (!shown(a, side) || seen[href]) return;
+                if (seen[href]) return;
                 seen[href] = true;
-                var card = { href: href, label: a.textContent };
+                var card = { href: href, label: a.textContent, mode: mode };
                 if (hidden.indexOf(href) !== -1) spare.push(card);
                 else if (href === "incident-report.html") incident = a.textContent;
                 else links.push(card);
@@ -154,7 +141,7 @@
 
         // The user's own order (dragged in Edit Home Screen); cards never placed keep menu order
         // after the placed ones
-        var order = loadOrder(side);
+        var order = loadOrder();
         if (order.length) {
             links.forEach(function (l, i) {
                 var at = order.indexOf(l.href);
@@ -164,7 +151,7 @@
         }
 
         if (editing) {
-            empty.innerHTML = editHtml(sideName, links, incident, spare);
+            empty.innerHTML = editHtml(links, incident, spare);
             return;
         }
 
@@ -210,14 +197,14 @@
                 '<div class="home-hello">' +
                     "<strong>" + greeting() + "</strong>" +
                     "<span>" + esc(d.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })) +
-                        (sideName ? "  ·  " + esc(sideName) : "") + "</span>" +
+                        "</span>" +
                 "</div>" +
                 docs +
                 '<div class="home-tiles">' +
                     links.map(function (l) {
                         var badge = l.href === "notes.html" && due ? '<span class="home-badge" aria-label="' + due + ' due">' + due + "</span>" : "";
                         return '<button type="button" class="home-tile" data-href="' + esc(l.href) + '">' +
-                            icon(l.href) + "<span>" + esc(l.label) + "</span>" + badge + "</button>";
+                            modeBadge(l.mode) + icon(l.href) + "<span>" + esc(l.label) + "</span>" + badge + "</button>";
                     }).join("") +
                 "</div>" +
                 (incident ? '<button type="button" class="home-incident" data-href="incident-report.html">' +
@@ -231,24 +218,24 @@
     }
 
     // Edit Home Screen: the cards showing (tap one to take it off, drag its grip to move it) and
-    // the ones that aren't (tap to put it back), for the side showing now. Incident Report keeps
+    // the ones that aren't (tap to put it back). Incident Report keeps
     // its place as the red button at the bottom, so it's on or off but not dragged.
     var GRIP = '<span class="home-card-grip" data-grip aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">' +
         '<circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/>' +
         '<circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg></span>';
-    function editHtml(sideName, links, incident, spare) {
+    function editHtml(links, incident, spare) {
         var MINUS = '<span class="home-card-act" aria-hidden="true">−</span>';
         var PLUS = '<span class="home-card-act" aria-hidden="true">+</span>';
         function card(l, on) {
             return '<button type="button" class="home-tile is-editing' + (on ? "" : " is-spare") +
                 (l.href === "incident-report.html" ? " is-incident" : "") + '" data-' + (on ? "remove" : "add") + '="' + esc(l.href) + '"' +
-                ' aria-label="' + (on ? "Remove " : "Add ") + esc(l.label) + '">' +
-                (on ? GRIP : "") + icon(l.href) + "<span>" + esc(l.label) + "</span>" + (on ? MINUS : PLUS) + "</button>";
+                ' aria-label="' + (on ? "Remove " : "Add ") + esc(l.label) + (MODES[l.mode] ? " (" + MODES[l.mode].name + ")" : "") + '">' +
+                (on ? GRIP : "") + modeBadge(l.mode) + icon(l.href) + "<span>" + esc(l.label) + "</span>" + (on ? MINUS : PLUS) + "</button>";
         }
         return '<div class="home is-editing">' +
             '<div class="home-edit-head">' +
                 "<div><strong>Edit Home Screen</strong>" +
-                    "<span>" + (sideName ? esc(sideName) + " · " : "") + "drag the dots to move a card, tap a card to remove or add it</span></div>" +
+                    "<span>Drag the dots to move a card, tap a card to remove or add it</span></div>" +
                 '<button type="button" class="home-edit-done" data-done>Done</button>' +
             "</div>" +
             '<h2 class="home-edit-label">On your home screen</h2>' +
@@ -259,15 +246,14 @@
             '<h2 class="home-edit-label">More cards</h2>' +
             (spare.length ? '<div class="home-tiles">' + spare.map(function (l) { return card(l, false); }).join("") + "</div>"
                 : '<p class="home-none">Every card is on your home screen.</p>') +
-            '<p class="home-edit-note">Everything stays in the menu either way. Each mode (Training, Residential, Commercial) keeps its own cards.</p>' +
+            '<p class="home-edit-note">Everything stays in the menu either way. A grad cap marks a Training card, a briefcase a Commercial one.</p>' +
         "</div>";
     }
 
     function toggleCard(href, on) {
-        var side = currentSide();
-        var hidden = loadHidden(side).filter(function (h) { return h !== href; });
+        var hidden = loadHidden().filter(function (h) { return h !== href; });
         if (!on) hidden.push(href);
-        saveHidden(side, hidden);
+        saveHidden(hidden);
         // Redraw without the screen moving: keep the scroll where it was, and focus the card in
         // its new spot (for keyboards) without scrolling to it
         var page = document.scrollingElement || document.documentElement;
@@ -283,7 +269,7 @@
 
     /* Dragging a card by its grip (edit mode). The card follows the finger and the others make
        room as it passes over them; near the top or bottom of the screen the page scrolls along.
-       Letting go saves the order for this side. The grip takes the touch (touch-action: none),
+       Letting go saves the order. The grip takes the touch (touch-action: none),
        so swiping anywhere else on the page still scrolls it. */
     var drag = null;
     var swallowClick = false;
@@ -354,7 +340,7 @@
         drag.grid.classList.remove("is-sorting");
         var list = Array.prototype.map.call(drag.grid.children, function (t) { return t.getAttribute("data-remove"); });
         drag = null;
-        saveOrder(currentSide(), list);
+        saveOrder(list);
         // The click that follows letting go isn't a tap on the card
         swallowClick = true;
         setTimeout(function () { swallowClick = false; }, 400);
@@ -416,11 +402,10 @@
 
     empty.classList.add("has-home");
     render();
-    window.addEventListener("routeiq-side", render);
     // Shown again by the header's Home button: fresh greeting and due notes
     window.addEventListener("routeiq-home", function (e) { if (e.detail) render(); });
     window.addEventListener("routeiq-tabs", function () { if (!empty.hidden) render(); });
-    window.addEventListener("storage", function (e) { if (e.key === "fleetMgrNotes" || e.key === CARDS_KEY || e.key === null) render(); });
+    window.addEventListener("storage", function (e) { if (e.key === "fleetMgrNotes" || e.key === CARDS_KEY || e.key === ORDER_KEY || e.key === null) render(); });
     // Leaving the home screen ends editing
     window.addEventListener("routeiq-home", function (e) { if (!e.detail && editing) { editing = false; render(); } });
     // The greeting and due notes follow the clock; redrawn when the app comes back into view

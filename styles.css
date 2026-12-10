@@ -8656,6 +8656,53 @@ input[type="radio"] {
     line-height: 32px;
 }
 
+/* Mode badge (2026-12-10): one home screen for every mode, so a Training card wears a grad cap and
+   a Commercial card a briefcase, top-left. In Edit Home Screen it sits just right of the grip. */
+.home-mode {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    background-color: var(--surface);
+}
+
+.home-mode svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.home-mode-training {
+    color: var(--purple-ink);
+}
+
+.home-mode-commercial {
+    color: var(--warn-ink);
+}
+
+.home-tile.is-editing:not(.is-spare) .home-mode {
+    left: 48px;
+}
+
+.home-mode .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
 /* The grip a card is dragged by: top-left, big enough for a thumb. It takes the touch, so the
    page doesn't scroll while a card is moving. */
 .home-card-grip {

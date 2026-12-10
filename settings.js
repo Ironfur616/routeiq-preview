@@ -1,9 +1,8 @@
 /* Settings, opened from the gear in the app header. Appearance: automatic light/dark by time of
    day (the default), or always light, or always dark (theme.js does the work). My Signature: the
    route manager's printed name and signature, put on the forms they sign (my-signature.js keeps
-   it and fills the forms in; signature-pad.js draws it). Menu Side: which side of the menu shows,
-   Training, Residential or Commercial (nav.js does the work; the header's mode button does the
-   same). Loaded only by the shell (index.html), after nav.js has built the menu. The gear sits in
+   it and fills the forms in; signature-pad.js draws it). (Menu Side, which picked
+   Training, Residential or Commercial, went 2026-12-10: everything shows at once.) Loaded only by the shell (index.html), after nav.js has built the menu. The gear sits in
    the menu's footer, left of Saved PDFs (in the header until 2026-11-02, when the mode button took
    its place); tapping it closes the menu and opens Settings. Each section (these, and Backup from backup.js) opens with a
    tap on its title; all are closed whenever Settings opens or closes. */
@@ -56,10 +55,6 @@
             '<fieldset class="settings-group">' +
                 "<legend>Device Type</legend>" +
                 '<div class="settings-options settings-devices"></div>' +
-            "</fieldset>" +
-            '<fieldset class="settings-group">' +
-                "<legend>Menu Side</legend>" +
-                '<div class="settings-options settings-sides"></div>' +
             "</fieldset>" +
             '<fieldset class="settings-group settings-signature">' +
                 "<legend>My Signature</legend>" +
@@ -193,41 +188,7 @@
         unlockWatch.observe(root, { attributes: true, attributeFilter: ["class"] });
     }
 
-    /* ---------- Menu Side ---------- */
-
-    var SIDE_HINTS = {
-        ops: "Route work: KPI, Performance, Services, Routing, Safety and Field Notes.",
-        training: "Trainee Roster, Trainee Observation and Development (Employee Write-Up).",
-        commercial: "Commercial Accounts."
-    };
-    var sidesEl = dialog.querySelector(".settings-sides");
-    var sideList = window.RouteIQSides ? window.RouteIQSides.list : [];
-
-    sideList.forEach(function (s) {
-        var label = document.createElement("label");
-        label.className = "settings-option";
-        var input = document.createElement("input");
-        input.type = "radio";
-        input.name = "menu-side";
-        input.value = s[0];
-        // Picking one changes the menu straight away
-        input.addEventListener("change", function () {
-            if (input.checked) window.RouteIQSides.set(s[0]);
-        });
-        var text = document.createElement("span");
-        text.className = "settings-option-text";
-        var title = document.createElement("span");
-        title.className = "settings-option-title";
-        title.textContent = s[1];
-        var hint = document.createElement("span");
-        hint.className = "settings-option-hint";
-        hint.textContent = (SIDE_HINTS[s[0]] || "") + " Notes is on every side.";
-        text.appendChild(title);
-        text.appendChild(hint);
-        label.appendChild(input);
-        label.appendChild(text);
-        sidesEl.appendChild(label);
-    });
+    /* (Menu Side was here until 2026-12-10: the menu and home screen show every mode now.) */
 
     function describe() {
         var pref = RouteIQTheme.preference();
@@ -380,8 +341,6 @@
         Array.prototype.forEach.call(optionsEl.querySelectorAll("input"), function (i) { i.checked = i.value === pref; });
         var device = window.RouteIQDevice ? window.RouteIQDevice.get() : "";
         Array.prototype.forEach.call(devicesEl.querySelectorAll("input"), function (i) { i.checked = i.value === (device || "tablet"); });
-        var side = window.RouteIQSides && window.RouteIQSides.get ? window.RouteIQSides.get() : "ops";
-        Array.prototype.forEach.call(sidesEl.querySelectorAll("input"), function (i) { i.checked = i.value === side; });
         describe();
         closeSections();
         settingsDialog.open();

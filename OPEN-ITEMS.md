@@ -54,6 +54,14 @@ the detour. Re-importing a normal day (Replace GPS Trail) helps; these give cont
        to the nearest street (hold to place freely), Undo; order and arrows recalculate. 
        Later: "Snap a Section" (box a run of drifted points, tap the street they belong on, all
        move onto it in order; one Undo), once navigation is reliable and stable.
+3. [ ] **Print to the office Canon printer** *(shelved 2026-12-10, maybe a later build)*. The
+       app can't send to a printer's IP itself: Chrome blocks web pages from reaching local network
+       devices, and the https app can't call an http printer. Options when we come back to it:
+       (a) one-time tablet setup, Android's Default Print Service (Mopria) or Canon Print Service
+       with the printer added by IP, then print from the PDF viewer's Print / Share; (b) a
+       one-tap Print button that goes straight to Android's print screen (small; first check the
+       print screen can't strand the installed app, the reason Print / Share uses the share sheet);
+       (c) true print-by-IP needs a small relay on the office network (bigger, office-only).
 
 ## Incident Report (Safety → Incident Report)
 

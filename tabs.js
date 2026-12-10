@@ -627,7 +627,7 @@
             }
             var tab = tabs.filter(function (t) { return t.href.split("?")[0] === page; })[0];
             if (!tab) {
-                openTab(href, titles[page] || page);
+                openTab(href, titles[href] || titles[page] || page);
                 return;
             }
             activate(tab, false);
@@ -639,6 +639,21 @@
         // prefill ({ "element id": value }): the Trainee Roster's Observe button
         openNew: function (href, prefill) {
             openTab(href, titles[href] || href, null, prefill);
+        },
+        // A home screen card (2026-12-10): a new document each tap, as the menu did, so a second
+        // driver's form or a Trainee Observation beside an Observation opens its own tab. A copy of
+        // the same page (query included) that's open and untouched is gone back to instead, so
+        // tapping a card twice doesn't stack blank copies. Pop-up pages open their window.
+        openCard: function (href) {
+            var page = href.split("?")[0];
+            var title = titles[href] || titles[page] || page;
+            if (isTool(page)) {
+                openTool(href, title);
+                return;
+            }
+            var blank = tabs.filter(function (t) { return t.href === href && !t.dirty && !t.person; })[0];
+            if (blank) activate(blank, false);
+            else openTab(href, title);
         },
         // The header's Home button
         home: showHome,

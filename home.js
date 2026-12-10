@@ -413,6 +413,8 @@
         if (!b) return;
         var href = b.getAttribute("data-href");
         if (ACTIONS[href]) ACTIONS[href]();
+        // A new document each tap (an untouched copy already open is reused), like the menu was
+        else if (window.RouteIQTabs.openCard) window.RouteIQTabs.openCard(href);
         else window.RouteIQTabs.open(href);
     });
 

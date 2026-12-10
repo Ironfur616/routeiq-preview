@@ -268,10 +268,17 @@
         var hidden = loadHidden(side).filter(function (h) { return h !== href; });
         if (!on) hidden.push(href);
         saveHidden(side, hidden);
+        // Redraw without the screen moving: keep the scroll where it was, and focus the card in
+        // its new spot (for keyboards) without scrolling to it
+        var page = document.scrollingElement || document.documentElement;
+        var top = empty.scrollTop, pageTop = page.scrollTop;
         render();
-        // Keep the place: focus the same card in its new spot
+        empty.scrollTop = top;
+        page.scrollTop = pageTop;
         var again = empty.querySelector('[data-' + (on ? "remove" : "add") + '="' + href.replace(/"/g, "") + '"]');
-        if (again) again.focus();
+        if (again) {
+            try { again.focus({ preventScroll: true }); } catch (e) { /* older browsers: skip the focus */ }
+        }
     }
 
     /* Dragging a card by its grip (edit mode). The card follows the finger and the others make

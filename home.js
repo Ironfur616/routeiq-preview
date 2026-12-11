@@ -2,8 +2,8 @@
 // open (or the header's Home button is pressed). A greeting, Open Documents as the big green button
 // (lists the forms open in tabs: pick one to keep editing, pin or close it; the tab bar itself is
 // hidden in the revamp), then big icon tiles for the menu's pages, picked and ordered by the user
-// (Edit Home Screen), so the tiles never drift from the menu. Incident Report is the red button
-// at the bottom. One home screen for every mode (2026-12-10): Training and Commercial cards wear
+// (Edit Home Screen), so the tiles never drift from the menu. Incident Report is a card like the
+// rest, with a red icon (a red bar at the bottom until 2026-12-10). One home screen for every mode (2026-12-10): Training and Commercial cards wear
 // a small badge in the top-left corner (a grad cap, a briefcase).
 // Tapping a tile opens that form's tab, exactly like choosing it in the menu.
 (function () {
@@ -132,11 +132,10 @@
     function render() {
         var seen = {};
         var hidden = loadHidden();
-        var incident = null;
         var links = [];
         var spare = [];
 
-        // Menu order, one grid; Incident Report is the red button at the bottom. Cards the user
+        // Menu order, one grid (Incident Report too, with its red icon). Cards the user
         // took off go to "spare", offered back while editing.
         // Each page once, even if the menu ever lists it twice
         nav.querySelectorAll(".nav-section").forEach(function (sec) {
@@ -147,7 +146,6 @@
                 seen[href] = true;
                 var card = { href: href, label: a.textContent, mode: mode };
                 if (hidden.indexOf(href) !== -1) spare.push(card);
-                else if (href === "incident-report.html") incident = a.textContent;
                 else links.push(card);
             });
         });
@@ -164,7 +162,7 @@
         }
 
         if (editing) {
-            empty.innerHTML = editHtml(links, incident, spare);
+            empty.innerHTML = editHtml(links, spare);
             return;
         }
 
@@ -216,13 +214,11 @@
                         var rc = l.href === "#recycle-days" ? recycleToday() : null;
                         if (rc && rc.on) badge = '<span class="home-badge home-badge-recycle" title="Recycle day in ' + esc(rc.area) + '">' +
                             '<span class="visually-hidden">Today is a recycle day in ' + esc(rc.area) + "</span></span>";
-                        return '<button type="button" class="home-tile" data-href="' + esc(l.href) + '">' +
+                        return '<button type="button" class="home-tile' + (l.href === "incident-report.html" ? " is-incident" : "") + '" data-href="' + esc(l.href) + '">' +
                             modeBadge(l.mode) + icon(l.href) + "<span>" + esc(l.label) + "</span>" + badge + "</button>";
                     }).join("") +
                 "</div>" +
-                (incident ? '<button type="button" class="home-incident" data-href="incident-report.html">' +
-                    icon("incident-report.html") + "<span>" + esc(incident) + "</span></button>" : "") +
-                (!links.length && !incident ? '<p class="home-none">No cards on your home screen. Tap Edit Home Screen to add some.</p>' : "") +
+                (!links.length ? '<p class="home-none">No cards on your home screen. Tap Edit Home Screen to add some.</p>' : "") +
                 '<button type="button" class="home-edit" data-edit>' +
                     '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16z M13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>' +
                     "Edit Home Screen</button>" +
@@ -231,12 +227,11 @@
     }
 
     // Edit Home Screen: the cards showing (tap one to take it off, drag its grip to move it) and
-    // the ones that aren't (tap to put it back). Incident Report keeps
-    // its place as the red button at the bottom, so it's on or off but not dragged.
+    // the ones that aren't (tap to put it back). Incident Report is moved like any other card.
     var GRIP = '<span class="home-card-grip" data-grip aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">' +
         '<circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/>' +
         '<circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg></span>';
-    function editHtml(links, incident, spare) {
+    function editHtml(links, spare) {
         var MINUS = '<span class="home-card-act" aria-hidden="true">−</span>';
         var PLUS = '<span class="home-card-act" aria-hidden="true">+</span>';
         function card(l, on) {
@@ -253,9 +248,7 @@
             "</div>" +
             '<h2 class="home-edit-label">On your home screen</h2>' +
             (links.length ? '<div class="home-tiles" data-sortable>' + links.map(function (l) { return card(l, true); }).join("") + "</div>" : "") +
-            (incident ? '<button type="button" class="home-incident is-editing" data-remove="incident-report.html" aria-label="Remove ' + esc(incident) + '">' +
-                icon("incident-report.html") + "<span>" + esc(incident) + "</span>" + MINUS + "</button>" : "") +
-            (!links.length && !incident ? '<p class="home-none">Nothing yet. Add cards from below.</p>' : "") +
+            (!links.length ?'<p class="home-none">Nothing yet. Add cards from below.</p>' : "") +
             '<h2 class="home-edit-label">More cards</h2>' +
             (spare.length ? '<div class="home-tiles">' + spare.map(function (l) { return card(l, false); }).join("") + "</div>"
                 : '<p class="home-none">Every card is on your home screen.</p>') +

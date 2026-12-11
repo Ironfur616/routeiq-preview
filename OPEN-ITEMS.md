@@ -3,6 +3,27 @@
 Things that still need deciding, testing in the field, or building. Newest notes at the end of
 each section. When an item is done, move it to **Done** at the bottom with the date.
 
+## Next version: user logins, an external dashboard and a driver app (planned 2026-12-10)
+
+Nothing built yet. All of these depend on moving data off each device (today it lives in the
+device's own storage, with Drive backups) into a shared online database that has its own logins.
+
+1. [ ] **Pick the backend:** a hosted service with logins and a database that works with a
+       GitHub Pages app (Supabase or Firebase), or the company's Microsoft 365 sign-in if IT
+       allows it. Check with the company first: driver records (DQ file data) would be stored
+       online, which changes the DQ Documents privacy rules (roster keeps only DL #, class, expiry, endorsements and
+       medical dates; photos purged after 30 days; PDFs not stored).
+2. [ ] **Roles:** e.g. admin, manager or trainer, driver. Each sees only what their role allows;
+       drivers see only their own records.
+3. [ ] **Keep working offline:** forms are filled in the truck, so save locally first and sync
+       when there's signal.
+4. [ ] **External dashboard:** a separate desktop web page reading the shared data (KPIs,
+       observations, training progress, across all managers).
+5. [ ] **Driver app:** a separate small app on the same logins. Decide what drivers do in it (see
+       their training and road test status, sign documents, acknowledge infractions, read notes?).
+6. [ ] **Moving existing data:** a one-time upload of each device's saved data into the new
+       database.
+
 ## Up next: navigation test 8 (2026-11-02)
 
 Test 7 (2026-11-02) went very well; two quality-of-life additions since, to try on the next drive:

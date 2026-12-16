@@ -144,6 +144,11 @@ sheet. Still on the list (source in brackets):
 - [ ] **Test on the tablet (2026-12-16):** the ⋯ menu reaches every item (Start/End Pins at the top), Set
       Print Area (drag a box, Print This Area, Clear Print Area), and Lytx files that failed to import
       before. If one still fails, note the red message it shows.
+- [ ] **Import did nothing on the tablet (2026-12-16):** after naming the route and tapping Import, the box
+      closed and no map opened. The likely cause is full app storage (localStorage, about 5 MB): that
+      error was shown only inside the map window, which never opened. Errors now show on the page,
+      with how much storage Route IQ and the maps use. Waiting on that message from the tablet. If
+      storage is the cause and it isn't the maps, move the big data (or the map drafts) to IndexedDB.
 - [ ] **Edit a map while driving** (next update), so a correction (a back-up, a missed street, a
   note) can be made on the route without stopping. Record My Drive (2026-10-27) is the first piece.
 - [ ] **Road-test Record My Drive** on the tablet: screen stays on, the red line follows the truck,

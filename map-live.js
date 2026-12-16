@@ -163,9 +163,36 @@
             localStorage.setItem(DRAFTS_KEY, JSON.stringify(all));
             return true;
         } catch (e) {
-            say("This device's storage is full, so the map couldn't be saved. Publish it or free some space.");
+            showProblem(storageFullText());
             return false;
         }
+    }
+
+    // What's using this device's app storage (localStorage, about 5 MB in all), for the "full" message
+    function storageFullText() {
+        var total = 0, maps = 0, count = 0;
+        try {
+            for (var i = 0; i < localStorage.length; i++) {
+                var k = localStorage.key(i), n = (k.length + (localStorage.getItem(k) || "").length) * 2;
+                total += n;
+                if (k === DRAFTS_KEY || k === PUBLISHED_KEY) maps += n;
+            }
+            count = Object.keys(loadDrafts()).length + Object.keys(loadLocalPublished()).length;
+        } catch (e) { /* sizes unknown */ }
+        function mb(n) { return (n / 1048576).toFixed(1) + " MB"; }
+        return "This device's storage is full, so the map couldn't be saved." +
+            (total ? " Route IQ is using " + mb(total) + ", and " + count + " route map" + (count === 1 ? "" : "s") +
+                " on this tablet (drafts and published copies) take " + mb(maps) + " of it." : "") +
+            (!total || maps > total / 3 ? " Delete maps you no longer need (the trash icon on a map's card), then try again."
+                : " Most of that isn't maps, so deleting maps won't free enough. Report this message.");
+    }
+
+    // A problem shown where it can be seen: the map's status line when the map is open, and the
+    // message under Import / Record on the page (the map window may never have opened)
+    function showProblem(text) {
+        if (dialog.open) say(text);
+        messageEl.textContent = text;
+        if (!dialog.open && messageEl.scrollIntoView) messageEl.scrollIntoView({ block: "center" });
     }
 
     // Maps published on this tablet (Publish): the same shape as a library file, plus the GPS trail,
@@ -2631,6 +2658,9 @@
                     renderList();
                 }
                 open(state.draft ? state.draft.route : state.lib ? state.lib.route : route, { edit: true, record: true });
+            }).catch(function (err) {
+                console.error(err);
+                showProblem("Route " + route + " couldn't be started: " + (err && err.message ? err.message : err) + ".");
             });
             return;
         }
@@ -2655,11 +2685,17 @@
             base.updated = Date.now();
             delete base.published;
             if (!saveDraft(base.route, base)) return;
+            messageEl.textContent = "";
             // Streets already downloaded for this route are kept (the download is the slow part);
             // Load Streets Here fills in anywhere the new trail goes that they don't cover
             renderList();
             open(base.route, { edit: true });
+        }).catch(function (err) {
+            // Never a silent nothing: say what went wrong, so it can be reported
+            console.error(err);
+            showProblem("Route " + route + " couldn't be imported: " + (err && err.message ? err.message : err) + ". Try again, and report this message if it repeats.");
         });
+        messageEl.textContent = "Importing Route " + route + "\u2026";
     });
 
     /* ---------- Delete ---------- */

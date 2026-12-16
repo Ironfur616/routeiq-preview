@@ -113,23 +113,52 @@
                     <button type="button" class="ml-tool" id="mlv-rec-back">Keep recording</button>
                 </span>
             </div>
-            <div class="mlv-more" id="mlv-more" hidden>
-                <button type="button" class="ml-tool" data-more="fit">Fit to Route</button>
-                <button type="button" class="ml-tool" data-more="navigate">Navigate</button>
-                <button type="button" class="ml-tool" data-more="markers">Start/End Pins: On</button>
-                <button type="button" class="ml-tool" data-more="ends">Reset Start/End</button>
-                <button type="button" class="ml-tool" data-more="arrows">Direction Arrows: Off</button>
-                <button type="button" class="ml-tool" data-more="rename">Rename / Label</button>
-                <button type="button" class="ml-tool" data-more="name">Name a Street</button>
-                <button type="button" class="ml-tool" data-more="note">Street Note</button>
-                <button type="button" class="ml-tool" data-more="trace">Trace a Section</button>
-                <button type="button" class="ml-tool ml-tool-accent" data-more="route">Draw Route</button>
-                <button type="button" class="ml-tool" data-more="record">Record My Drive</button>
-                <button type="button" class="ml-tool mlv-more-danger" data-more="delete">Delete Map</button>
-                <button type="button" class="ml-tool" data-more="streets">Load Streets Here</button>
-                <button type="button" class="ml-tool" data-more="reimport">Replace GPS Trail</button>
-                <button type="button" class="ml-tool" data-more="print">Print Map</button>
-                <button type="button" class="ml-tool ml-tool-accent" data-more="publish">Publish</button>
+            <div class="mlv-route-bar mlv-area-bar" id="mlv-area-bar" role="status" aria-live="polite" hidden>
+                <span class="mlv-route-bar-text" id="mlv-area-text"></span>
+                <span class="mlv-route-bar-tools">
+                    <button type="button" class="ml-tool ml-tool-accent" id="mlv-area-print" hidden>Print This Area</button>
+                    <button type="button" class="ml-tool" id="mlv-area-redo" hidden>Draw Again</button>
+                    <button type="button" class="ml-tool" id="mlv-area-done">Cancel</button>
+                </span>
+            </div>
+            <!-- The ⋯ menu: grouped, and scrolls inside itself so nothing hides under the title bar -->
+            <div class="mlv-more" id="mlv-more" role="dialog" aria-label="Map menu" hidden>
+                <div class="mlv-more-head">
+                    <span>Map menu</span>
+                    <button type="button" class="mlv-more-close" id="mlv-more-close" aria-label="Close menu">&times;</button>
+                </div>
+                <div class="mlv-more-body">
+                    <p class="mlv-more-group">View</p>
+                    <div class="mlv-more-grid">
+                        <button type="button" class="ml-tool" data-more="fit">Fit to Route</button>
+                        <button type="button" class="ml-tool" data-more="navigate">Navigate</button>
+                        <button type="button" class="ml-tool" data-more="markers">Start/End Pins: On</button>
+                        <button type="button" class="ml-tool" data-more="ends">Reset Start/End</button>
+                        <button type="button" class="ml-tool" data-more="arrows">Direction Arrows: Off</button>
+                    </div>
+                    <p class="mlv-more-group">Print</p>
+                    <div class="mlv-more-grid">
+                        <button type="button" class="ml-tool" data-more="print">Print Map</button>
+                        <button type="button" class="ml-tool" data-more="area">Set Print Area</button>
+                        <button type="button" class="ml-tool" data-more="area-clear">Clear Print Area</button>
+                    </div>
+                    <p class="mlv-more-group">Edit</p>
+                    <div class="mlv-more-grid">
+                        <button type="button" class="ml-tool" data-more="rename">Rename / Label</button>
+                        <button type="button" class="ml-tool" data-more="name">Name a Street</button>
+                        <button type="button" class="ml-tool" data-more="note">Street Note</button>
+                        <button type="button" class="ml-tool" data-more="trace">Trace a Section</button>
+                        <button type="button" class="ml-tool ml-tool-accent" data-more="route">Draw Route</button>
+                        <button type="button" class="ml-tool" data-more="record">Record My Drive</button>
+                    </div>
+                    <p class="mlv-more-group">Map</p>
+                    <div class="mlv-more-grid">
+                        <button type="button" class="ml-tool" data-more="streets">Load Streets Here</button>
+                        <button type="button" class="ml-tool" data-more="reimport">Replace GPS Trail</button>
+                        <button type="button" class="ml-tool ml-tool-accent" data-more="publish">Publish</button>
+                        <button type="button" class="ml-tool mlv-more-danger" data-more="delete">Delete Map</button>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -166,6 +195,7 @@
             <button type="button" class="ml-tool ml-tool-accent" data-more="navigate">Navigate</button>
             <button type="button" class="ml-tool" data-more="fit">Fit to Route</button>
             <button type="button" class="ml-tool" data-more="print">Print Map</button>
+            <button type="button" class="ml-tool" data-more="area">Set Print Area</button>
             <button type="button" class="ml-tool" id="mlv-edit">Edit Map</button>
         </div>
 
@@ -278,9 +308,10 @@
             <button type="button" class="mt-dialog-close" aria-label="Close" data-dialog-close>&times;</button>
         </div>
         <div class="ml-publish-body">
-            <p>This route doesn't fit on one 11x17 sheet up close. Street names print the same size either way; zoomed out shows more of the area around the route. Sheets with none of the route on them are left out.</p>
+            <p id="mlv-print-text">This route doesn't fit on one 11x17 sheet up close. Street names print the same size either way; zoomed out shows more of the area around the route. Sheets with none of the route on them are left out.</p>
         </div>
         <div class="form-actions mt-dialog-actions mlv-print-choices">
+            <button type="button" class="generate-pdf" id="mlv-print-area" hidden>Just the print area</button>
             <button type="button" class="send-email" id="mlv-print-whole" hidden>1 sheet, whole route</button>
             <button type="button" class="send-email" id="mlv-print-far">1 sheet, zoomed out</button>
             <button type="button" class="generate-pdf" id="mlv-print-near">2 sheets, closer in</button>

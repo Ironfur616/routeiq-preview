@@ -65,29 +65,112 @@
         return (b[0] === 0x50 && b[1] === 0x4b) || (b[0] === 0xd0 && b[1] === 0xcf && b[2] === 0x11 && b[3] === 0xe0);
     }
 
-    // Whether a spreadsheet is a GPS (Lytx location history) export rather than a route sheet:
-    // its first row has latitude and longitude columns. Reads .xlsx with the page's XLSX reader.
-    function isGpsFile(file) {
-        function hasLatLng(row) {
-            var head = (row || []).map(function (h) { return String(h).trim().toLowerCase(); });
-            return (head.indexOf("latitude") !== -1 || head.indexOf("lat") !== -1) &&
-                (head.indexOf("longitude") !== -1 || head.indexOf("lng") !== -1 || head.indexOf("lon") !== -1);
+    /* ---------- Reading a GPS export (Lytx location history, .csv or .xlsx) ----------
+       Lytx's own CSV is plain: one header row (date, time, ..., latitude, longitude, ...). The same
+       export opened and saved again in Excel or Google Sheets can come back different: a title line
+       above the headers, "Latitude" as "GPS Latitude", tabs or semicolons for commas, UTF-16 text,
+       or the data on a later sheet. All of those are read here. */
+
+    function columnName(h) {
+        return String(h == null ? "" : h).replace(/^﻿/, "").trim().toLowerCase();
+    }
+    function isLatName(h) {
+        h = columnName(h);
+        return h === "lat" || /\blatitude\b/.test(h) || /^lat\b/.test(h);
+    }
+    function isLngName(h) {
+        h = columnName(h);
+        return h === "lng" || h === "lon" || h === "long" || /\blongitude\b/.test(h) || /^(lng|lon|long)\b/.test(h);
+    }
+
+    // Which row (among the first 30) holds the column names: the first with latitude and longitude
+    function gpsHeaderRow(rows) {
+        for (var i = 0; i < Math.min(rows.length, 30); i++) {
+            var row = rows[i] || [];
+            if (row.some(isLatName) && row.some(isLngName)) return i;
         }
-        return file.arrayBuffer().then(function (buf) {
-            var b = new Uint8Array(buf);
-            if (!isExcelBytes(b)) {
-                var first = new TextDecoder().decode(b.subarray(0, 4096)).split(/\r?\n/)[0];
-                return hasLatLng(first.split(",").map(function (h) { return h.replace(/^"|"$/g, ""); }));
+        return -1;
+    }
+
+    // Text from a file's bytes, whatever Unicode form it was saved in
+    function decodeText(b) {
+        if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder("utf-16le").decode(b.subarray(2));
+        if (b[0] === 0xfe && b[1] === 0xff) return new TextDecoder("utf-16be").decode(b.subarray(2));
+        var text = new TextDecoder("utf-8").decode(b);
+        // No marker but every other byte zero: UTF-16 all the same
+        if (b.length > 3 && b[1] === 0 && b[3] === 0) text = new TextDecoder("utf-16le").decode(b);
+        return text.replace(/^﻿/, "");
+    }
+
+    // The separator: whichever of comma, tab or semicolon is used most on the first lines
+    function guessDelimiter(text) {
+        var sample = text.slice(0, 8192).split(/\r\n|\n|\r/).slice(0, 10).join("\n");
+        var best = ",", most = -1;
+        [",", "\t", ";"].forEach(function (d) {
+            var n = sample.split(d).length - 1;
+            if (n > most) { most = n; best = d; }
+        });
+        return best;
+    }
+
+    function parseDelimited(text, d) {
+        var rows = [], row = [], field = "", quoted = false;
+        for (var i = 0; i < text.length; i++) {
+            var ch = text[i];
+            if (quoted) {
+                if (ch === '"' && text[i + 1] === '"') { field += '"'; i++; }
+                else if (ch === '"') quoted = false;
+                else field += ch;
+            } else if (ch === '"' && field === "") {
+                quoted = true;
+            } else if (ch === d) {
+                row.push(field); field = "";
+            } else if (ch === "\n" || ch === "\r") {
+                if (ch === "\r" && text[i + 1] === "\n") i++;
+                row.push(field); rows.push(row); row = []; field = "";
+            } else {
+                field += ch;
             }
-            if (!window.XLSX) return false;
-            var wb = XLSX.read(new Uint8Array(buf), { type: "array", sheetRows: 1 });
-            var rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: "" });
-            return hasLatLng(rows[0]);
+        }
+        if (field || row.length) { row.push(field); rows.push(row); }
+        // Blank lines (a trailing newline, an empty line under a title) are dropped
+        return rows.filter(function (r) { return r.some(function (c) { return String(c).trim() !== ""; }); });
+    }
+
+    // The rows of a GPS export, starting with its header row. Excel: the first sheet that has
+    // latitude and longitude columns. Resolves null when no header row is found.
+    function gpsRows(buf) {
+        var b = new Uint8Array(buf);
+        var rows;
+        if (isExcelBytes(b)) {
+            if (!window.XLSX) throw new Error("The spreadsheet reader didn't load. Reload the page and try again.");
+            var wb = XLSX.read(b, { type: "array" });
+            for (var s = 0; s < wb.SheetNames.length; s++) {
+                rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[s]], { header: 1, raw: true, defval: "" });
+                var hs = gpsHeaderRow(rows);
+                if (hs >= 0) return rows.slice(hs);
+            }
+            return null;
+        }
+        var text = decodeText(b);
+        rows = parseDelimited(text, guessDelimiter(text));
+        var h = gpsHeaderRow(rows);
+        return h >= 0 ? rows.slice(h) : null;
+    }
+
+    // Whether a spreadsheet is a GPS (Lytx location history) export rather than a route sheet:
+    // it has a row of column names with latitude and longitude in it
+    function isGpsFile(file) {
+        return file.arrayBuffer().then(function (buf) {
+            return !!gpsRows(buf);
         }).catch(function () { return false; });
     }
 
     window.MapLibrary = {
         isGpsFile: isGpsFile,
+        gpsRows: gpsRows,
+        isLatName: isLatName,
+        isLngName: isLngName,
         isExcelBytes: isExcelBytes,
         live: LIVE,
         findLive: findLive,

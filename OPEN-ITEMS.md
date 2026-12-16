@@ -70,7 +70,8 @@ the detour. Re-importing a normal day (Replace GPS Trail) helps; these give cont
 1. [ ] **Print areas:** drag one or more boxes (e.g. one per town); each prints as its own 11x17
        sheet, with an optional overview inset. Suggests boxes around clusters of highlighted
        streets to adjust. The "200+ pages" was the print screen offering 200+ sheets for a spread-out route: fixed
-       2026-10-25 (empty sheets left out, plus "1 sheet, whole route"). Boxes are still to build.
+       2026-10-25 (empty sheets left out, plus "1 sheet, whole route"). One box per route was built
+       2026-12-16 (⋯ → Set Print Area); more than one box, the overview inset and suggested boxes are still to build.
 2. [ ] **Move GPS points by hand:** a Move GPS Points mode; dots show when zoomed in, drop snaps
        to the nearest street (hold to place freely), Undo; order and arrows recalculate. 
        Later: "Snap a Section" (box a run of drifted points, tap the street they belong on, all
@@ -138,7 +139,11 @@ sheet. Still on the list (source in brackets):
   it in the app (a button that replays a saved drive and shows the differences) or as a scheduled
   check outside it, and which drives make up the set.
 - [ ] **Simplify the Edit Map tools** (next update). The ⋯ menu and toolbar have grown cluttered;
-  regroup them so the everyday tools are up front and the rarely used ones are tucked away.
+  regroup them so the everyday tools are up front and the rarely used ones are tucked away. The ⋯ menu
+  was grouped (View / Print / Edit / Map) and made scrollable on 2026-12-16; the toolbar is still to do.
+- [ ] **Test on the tablet (2026-12-16):** the ⋯ menu reaches every item (Start/End Pins at the top), Set
+      Print Area (drag a box, Print This Area, Clear Print Area), and Lytx files that failed to import
+      before. If one still fails, note the red message it shows.
 - [ ] **Edit a map while driving** (next update), so a correction (a back-up, a missed street, a
   note) can be made on the route without stopping. Record My Drive (2026-10-27) is the first piece.
 - [ ] **Road-test Record My Drive** on the tablet: screen stays on, the red line follows the truck,
@@ -233,6 +238,12 @@ sheet. Still on the list (source in brackets):
       (inputmode="numeric"), and consider adding the ID to the Trainee Roster.
 
 ## Done
+- 2026-12-16: Playbook: the ⋯ menu is a grouped panel (View / Print / Edit / Map) that scrolls inside the
+  map, with a close button; before, its top items (Start/End Pins, Fit, Navigate) sat under the title bar.
+  Set Print Area: drag a box, the map zooms to it, Print Map offers "Just the print area" (one 11x17 sheet,
+  as close in as it fits); kept per route on the device (fleetMgrPrintAreas), not in the map file. Lytx import
+  reads exports that were re-saved: header row below a title, tab or semicolon separated, UTF-16, renamed
+  latitude/longitude columns, data on a later Excel sheet; the share-to-app check uses the same reader.
 - 2026-11-16: Skills Checklist (skills-checklist.html / skills-checklist.js, Training menu): the program's A-F skills
   word for word (plus "Uses the ELD/DVIR app correctly" under B and "Uses the onboard tablet/routing system" under E),
   (C) critical items, rated 1-4 for Phase 2, 4 or 5. Each PDF saves that phase (fleetMgrSkillsChecklist), so later

@@ -293,73 +293,76 @@
 
     /* ---------- Reading a Lytx export ---------- */
 
-    function parseCsv(text) {
-        var rows = [], row = [], field = "", quoted = false;
-        for (var i = 0; i < text.length; i++) {
-            var ch = text[i];
-            if (quoted) {
-                if (ch === '"' && text[i + 1] === '"') { field += '"'; i++; }
-                else if (ch === '"') quoted = false;
-                else field += ch;
-            } else if (ch === '"') {
-                quoted = true;
-            } else if (ch === ",") {
-                row.push(field); field = "";
-            } else if (ch === "\n" || ch === "\r") {
-                if (ch === "\r" && text[i + 1] === "\n") i++;
-                row.push(field); rows.push(row); row = []; field = "";
-            } else {
-                field += ch;
-            }
-        }
-        if (field || row.length) { row.push(field); rows.push(row); }
-        return rows;
-    }
-
-    // An Excel workbook or CSV text, told apart by what's inside rather than the file's name
+    // An Excel workbook or CSV text, told apart by what's inside rather than the file's name; the
+    // rows start at the header row, wherever it is (map-library.js gpsRows)
     function readRows(file) {
         return file.arrayBuffer().then(function (buf) {
-            var b = new Uint8Array(buf);
-            if (!lib.isExcelBytes(b)) return parseCsv(new TextDecoder().decode(b));
-            if (!window.XLSX) throw new Error("The spreadsheet reader didn't load.");
-            var wb = XLSX.read(b, { type: "array" });
-            return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: "" });
+            if (!buf.byteLength) throw new Error("That file is empty. If it came from Google Drive or email, download it to the tablet first, then import it.");
+            var rows = lib.gpsRows(buf);
+            if (!rows) throw new Error("This file has no latitude and longitude columns. In Lytx, export the vehicle's Location History (Detailed History) as CSV or Excel, and import that file without changing it.");
+            return rows;
         });
+    }
+
+    // A time of day as a fraction of a day: an Excel time, or text like "2:18:47 PM" / "14:18:47"
+    function dayFraction(time) {
+        if (typeof time === "number") return time % 1;
+        var m = /(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([ap]\.?m\.?)?/i.exec(String(time || ""));
+        if (!m) return 0;
+        var h = Number(m[1]) % 24;
+        if (m[4] && /^p/i.test(m[4]) && h < 12) h += 12;
+        if (m[4] && /^a/i.test(m[4]) && h === 12) h = 0;
+        return (h * 3600 + Number(m[2]) * 60 + Number(m[3] || 0)) / 86400;
     }
 
     // Seconds since 1970 from Excel serial days or text dates and times. Lytx gives local clock
     // times, so a serial's day and time are read as this device's local time.
     function timeOf(date, time) {
         if (typeof date === "number") {
-            var days = date + (typeof time === "number" ? time : 0);
+            var days = (time === "" || time == null ? date : Math.floor(date) + dayFraction(time));
             var utc = new Date(Math.round((days - 25569) * 86400) * 1000);
             return Math.round(new Date(utc.getUTCFullYear(), utc.getUTCMonth(), utc.getUTCDate(),
                 utc.getUTCHours(), utc.getUTCMinutes(), utc.getUTCSeconds()).getTime() / 1000);
         }
-        var t = Date.parse(String(date || "") + " " + String(time || ""));
+        if (typeof time === "number") {
+            var s = Math.round((time % 1) * 86400);
+            time = Math.floor(s / 3600) + ":" + ("0" + Math.floor(s / 60) % 60).slice(-2) + ":" + ("0" + s % 60).slice(-2);
+        }
+        var t = Date.parse((String(date || "") + " " + String(time || "")).trim());
         return isNaN(t) ? NaN : Math.round(t / 1000);
     }
 
+    // A coordinate from a cell: a number, or text that may use a decimal comma
+    function coord(v) {
+        if (typeof v === "number") return v;
+        return parseFloat(String(v == null ? "" : v).trim().replace(",", "."));
+    }
+
     function lytxTrail(rows) {
-        var head = (rows[0] || []).map(function (h) { return String(h).trim().toLowerCase(); });
+        var head = (rows[0] || []).map(function (h) { return String(h).replace(/^﻿/, "").trim().toLowerCase(); });
         function col(test) {
             for (var i = 0; i < head.length; i++) if (test(head[i])) return i;
             return -1;
         }
-        var cLat = col(function (h) { return h === "latitude" || h === "lat"; });
-        var cLng = col(function (h) { return h === "longitude" || h === "lng" || h === "lon"; });
+        var cLat = col(lib.isLatName);
+        var cLng = col(lib.isLngName);
         if (cLat < 0 || cLng < 0) throw new Error("This file has no latitude and longitude columns. Export Location History from Lytx.");
-        var cType = col(function (h) { return h === "type"; });
-        var cDate = col(function (h) { return h === "date"; });
-        var cTime = col(function (h) { return h === "time"; });
+        var cType = col(function (h) { return h === "type" || h === "event type" || h === "event_type"; });
+        var cDate = col(function (h) { return h === "date" || (/^date\b/.test(h) && h.indexOf("time") < 0); });
+        var cTime = col(function (h) { return h === "time" || (/^time\b/.test(h) && h.indexOf("zone") < 0); });
+        // One column with both, when there's no separate date
+        if (cDate < 0) {
+            cDate = col(function (h) { return /date.?time|timestamp/.test(h); });
+            cTime = -1;
+        }
         var cSpeed = col(function (h) { return /^speed\b/.test(h) && h.indexOf("limit") < 0 && h.indexOf("max") < 0; });
-        var cVehicle = col(function (h) { return h === "vehicle_name" || h === "vehicle"; });
+        var cVehicle = col(function (h) { return h === "vehicle_name" || h === "vehicle" || h === "vehicle name"; });
         var cHeading = col(function (h) { return h === "heading"; });
 
         var recs = rows.slice(1).map(function (r) {
             return {
                 type: cType >= 0 ? String(r[cType]).trim() : "GPS Trail",
-                lat: parseFloat(r[cLat]), lng: parseFloat(r[cLng]),
+                lat: coord(r[cLat]), lng: coord(r[cLng]),
                 mph: cSpeed >= 0 ? parseFloat(r[cSpeed]) || 0 : 0,
                 t: cDate >= 0 ? timeOf(r[cDate], cTime >= 0 ? r[cTime] : 0) : NaN,
                 vehicle: cVehicle >= 0 ? String(r[cVehicle]).trim() : "",
@@ -377,9 +380,15 @@
         });
         if (left >= 0) from = left;
         if (back > left) to = back;
-        var trailRows = recs.slice(from, to + 1).filter(function (r) { return /gps trail/i.test(r.type); });
-        if (!trailRows.length) trailRows = recs.slice(from, to + 1);
-        if (trailRows.length < 2) throw new Error("This file doesn't have a GPS trail in it.");
+        function trailIn(list) {
+            var gps = list.filter(function (r) { return /gps trail/i.test(r.type); });
+            return gps.length >= 2 ? gps : list;
+        }
+        var trailRows = trailIn(recs.slice(from, to + 1));
+        // The yard's geofence didn't frame the day (a different geofence, or the export started
+        // mid-route): the whole file, rather than nothing
+        if (trailRows.length < 2) { trailRows = trailIn(recs); left = -1; }
+        if (trailRows.length < 2) throw new Error("This file doesn't have a GPS trail in it (" + recs.length + " rows with a location). Check the date range in Lytx and export again.");
 
         var t0 = isFinite(trailRows[0].t) ? trailRows[0].t : 0;
         return {
@@ -1489,7 +1498,9 @@
         }
         map.invalidateSize();
         if (ed) clearLayers();
+        stopAreaPick();
         ed = null;
+        drawArea(null);
         titleEl.textContent = title(route, "");
         say("Loading…");
         editTools.hidden = viewTools.hidden = true;
@@ -1528,6 +1539,7 @@
             syncStrokes();
             syncExtras();
             drawTrail();
+            syncPrintArea();
             if ((state.draft && !state.draft.published) || options.edit) startEditing();
             else setView();
             var saved = loadRecording(ed.route);
@@ -1567,6 +1579,7 @@
     }
 
     function startEditing() {
+        stopAreaPick();
         ed.editing = true;
         viewTools.hidden = true;
         editTools.hidden = false;
@@ -2165,7 +2178,7 @@
 
         mapEl.addEventListener("pointerdown", function (e) {
             pointers[e.pointerId] = true;
-            if (!ed || !ed.editing || ed.mode === "move") return;
+            if (!ed || !ed.editing || ed.mode === "move" || areaPicking) return;
             if (e.target.closest && e.target.closest(".leaflet-control, .leaflet-marker-icon.leaflet-interactive, .leaflet-popup")) return;
             if (count() > 1) { cancel(); return; }
             if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -2242,10 +2255,18 @@
     });
 
     function toggleMore(show) {
+        if (show && ed) syncAreaButtons();
         moreEl.hidden = !show;
         moreBtn.setAttribute("aria-expanded", String(show));
+        if (show) moreEl.querySelector(".mlv-more-body").scrollTop = 0;
     }
     moreBtn.addEventListener("click", function () { toggleMore(moreEl.hidden); });
+    document.getElementById("mlv-more-close").addEventListener("click", function () { toggleMore(false); });
+    // A tap anywhere else (the map, the toolbar) closes the menu
+    dialog.addEventListener("pointerdown", function (e) {
+        if (moreEl.hidden || moreEl.contains(e.target) || moreBtn.contains(e.target)) return;
+        toggleMore(false);
+    }, true);
 
     dialog.querySelectorAll("[data-more]").forEach(function (b) {
         b.addEventListener("click", function () {
@@ -2257,6 +2278,8 @@
             else if (what === "reimport") { importFor = ed.route; fileInput.click(); }
             else if (what === "publish") openPublish();
             else if (what === "print") printRoute(ed.route, b);
+            else if (what === "area") startAreaPick();
+            else if (what === "area-clear") clearPrintArea();
             else if (what === "navigate") startNav();
             else if (what === "rename") openRename();
             else if (what === "name") { if (ed.editing) setMode("name"); }
@@ -2289,6 +2312,145 @@
         e.preventDefault();
     });
 
+    /* ---------- Print area ---------- */
+    /* Set Print Area: drag a box over the part of the map to print; the map zooms to it. The box is
+       kept for the route on this device ([south, west, north, east]) and shown dashed on the map.
+       Print Map then offers "Just the print area": one sheet of that box, as close in as it fits.
+       It's a printing choice, not part of the map, so it never makes a draft or goes in the file. */
+
+    var AREA_KEY = "fleetMgrPrintAreas";
+    var areaBar = document.getElementById("mlv-area-bar");
+    var areaText = document.getElementById("mlv-area-text");
+    var areaPrintBtn = document.getElementById("mlv-area-print");
+    var areaRedoBtn = document.getElementById("mlv-area-redo");
+    var areaDoneBtn = document.getElementById("mlv-area-done");
+    var areaPicking = false, areaDrag = null, areaLayer = null;
+
+    function loadAreas() {
+        try { return JSON.parse(localStorage.getItem(AREA_KEY)) || {}; } catch (e) { return {}; }
+    }
+
+    function printArea(route) {
+        var box = loadAreas()[routeKey(route)];
+        return Array.isArray(box) && box.length === 4 && box.every(isFinite) ? box : null;
+    }
+
+    function savePrintArea(route, box) {
+        var all = loadAreas();
+        if (box) all[routeKey(route)] = box;
+        else delete all[routeKey(route)];
+        try { localStorage.setItem(AREA_KEY, JSON.stringify(all)); } catch (e) { /* just this visit */ }
+    }
+
+    function areaBounds(box) {
+        return L.latLngBounds([box[0], box[1]], [box[2], box[3]]);
+    }
+
+    function drawArea(bounds) {
+        if (!map) return;
+        if (areaLayer) { map.removeLayer(areaLayer); areaLayer = null; }
+        if (!bounds) return;
+        areaLayer = L.rectangle(bounds, {
+            color: "#043960", weight: 3, dashArray: "8 6", fillColor: "#043960", fillOpacity: 0.08, interactive: false
+        }).addTo(map);
+    }
+
+    // The saved box on the map, and the menu's wording to match
+    function syncPrintArea() {
+        var box = ed ? printArea(ed.route) : null;
+        drawArea(box ? areaBounds(box) : null);
+        if (ed) syncAreaButtons();
+    }
+
+    function syncAreaButtons() {
+        var has = !!printArea(ed.route);
+        dialog.querySelectorAll('[data-more="area"]').forEach(function (b) { b.textContent = has ? "Change Print Area" : "Set Print Area"; });
+        dialog.querySelectorAll('[data-more="area-clear"]').forEach(function (b) { b.hidden = !has; });
+    }
+
+    function setAreaPicking(on) {
+        areaPicking = on;
+        areaDrag = null;
+        // Panning off while dragging the box; afterwards, as the current tool wants it
+        if (on || (ed && ed.editing && ed.mode !== "move")) map.dragging.disable();
+        else map.dragging.enable();
+        mapEl.classList.toggle("is-drawing", on || !!(ed && ed.editing && ed.mode !== "move"));
+        var has = !!(ed && printArea(ed.route));
+        areaText.textContent = on ? "Drag a box around the part of the map to print. Pinch to zoom first if you need to."
+            : "Print area set. It's the dashed box, and Print Map will offer it.";
+        areaPrintBtn.hidden = on || !has;
+        areaRedoBtn.hidden = on;
+        areaDoneBtn.textContent = on ? "Cancel" : "Done";
+    }
+
+    function startAreaPick() {
+        if (!ed || !map || nav || rec) return;
+        // Tools with their own bar or half-drawn work are put away first
+        if (ed.editing && ed.mode !== "blocks" && ed.mode !== "move") setMode("blocks");
+        areaBar.hidden = false;
+        setAreaPicking(true);
+    }
+
+    function stopAreaPick() {
+        if (areaBar.hidden && !areaPicking) return;
+        areaBar.hidden = true;
+        areaPicking = false;
+        areaDrag = null;
+        if (map && ed) {
+            if (ed.editing && ed.mode !== "move") map.dragging.disable();
+            else map.dragging.enable();
+            mapEl.classList.toggle("is-drawing", !!(ed.editing && ed.mode !== "move"));
+        }
+        syncPrintArea();
+    }
+
+    function clearPrintArea() {
+        if (!ed) return;
+        savePrintArea(ed.route, null);
+        stopAreaPick();
+        syncPrintArea();
+        say("Print area cleared. Print Map prints the whole route.");
+    }
+
+    // Registered before the editing tools' handlers (setupMap), and they stand aside while picking
+    mapEl.addEventListener("pointerdown", function (e) {
+        if (!areaPicking) return;
+        e.stopPropagation();
+        if (e.target.closest && e.target.closest(".leaflet-control")) return;
+        // A second finger: that's a pinch, not a box
+        if (areaDrag) { areaDrag = null; syncPrintArea(); return; }
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        areaDrag = { id: e.pointerId, start: map.mouseEventToLatLng(e), sx: e.clientX, sy: e.clientY };
+        try { mapEl.setPointerCapture(e.pointerId); } catch (err) { /* moves still arrive */ }
+    }, true);
+
+    mapEl.addEventListener("pointermove", function (e) {
+        if (!areaPicking || !areaDrag || e.pointerId !== areaDrag.id) return;
+        drawArea(L.latLngBounds(areaDrag.start, map.mouseEventToLatLng(e)));
+    }, true);
+
+    function areaUp(e) {
+        if (!areaPicking || !areaDrag || e.pointerId !== areaDrag.id) return;
+        var a = areaDrag;
+        areaDrag = null;
+        // A tap or a cancelled touch isn't a box
+        if (e.type === "pointercancel" || Math.hypot(e.clientX - a.sx, e.clientY - a.sy) < 24) {
+            syncPrintArea();
+            return;
+        }
+        var b = L.latLngBounds(a.start, map.mouseEventToLatLng(e));
+        savePrintArea(ed.route, [round5(b.getSouth()), round5(b.getWest()), round5(b.getNorth()), round5(b.getEast())]);
+        syncPrintArea();
+        setAreaPicking(false);
+        map.fitBounds(b, { padding: [16, 16] });
+    }
+    mapEl.addEventListener("pointerup", areaUp, true);
+    mapEl.addEventListener("pointercancel", areaUp, true);
+
+    areaDoneBtn.addEventListener("click", stopAreaPick);
+    areaRedoBtn.addEventListener("click", function () { setAreaPicking(true); });
+    areaPrintBtn.addEventListener("click", function () { if (ed) printRoute(ed.route, areaPrintBtn, "area"); });
+
     /* ---------- Close ---------- */
 
     document.getElementById("mlv-close").addEventListener("click", function () { if (dialog.open) dialog.close(); });
@@ -2299,7 +2461,9 @@
         openToken++;
         flushSave();
         if (ed && map) clearLayers();
+        stopAreaPick();
         ed = null;
+        drawArea(null);
         toggleMore(false);
         if (pushedHistory) {
             pushedHistory = false;
@@ -4466,6 +4630,7 @@
 
     function startNav() {
         if (!ed || nav || rec) return;
+        stopAreaPick();
         if (!navigator.geolocation) {
             say("This device can't share its location.");
             return;
@@ -4626,6 +4791,22 @@
             }
         }
         return plan;
+    }
+
+    // The print area on one sheet, as close in as it fits (zoom 18 out to 10), centered on the box
+    var AREA_PAD = 24;
+    function planArea(box) {
+        var crs = L.CRS.EPSG3857, z, a, b;
+        for (z = 18; z >= 10; z--) {
+            a = crs.latLngToPoint(L.latLng(box[2], box[1]), z);
+            b = crs.latLngToPoint(L.latLng(box[0], box[3]), z);
+            if (b.x - a.x + 2 * AREA_PAD <= SHEET_W && b.y - a.y + 2 * AREA_PAD <= SHEET_H) break;
+        }
+        z = Math.max(z, 10);
+        a = crs.latLngToPoint(L.latLng(box[2], box[1]), z);
+        b = crs.latLngToPoint(L.latLng(box[0], box[3]), z);
+        var cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+        return { z: z, cols: 1, rows: 1, area: true, sheets: [{ x: Math.round(cx - SHEET_W / 2), y: Math.round(cy - SHEET_H / 2) }] };
     }
 
     // The zoom (16 down to 10) that fits everything on one sheet
@@ -4965,15 +5146,27 @@
         return n + " sheet" + (n === 1 ? "" : "s") + ", " + how;
     }
 
-    function askSheets(whole, far, near) {
+    var printTextEl = document.getElementById("mlv-print-text");
+    var PRINT_TEXT = printTextEl.textContent;
+
+    // area: the print area's plan, when one is set. With no far / near, the whole route fits on
+    // one sheet close up (whole is then that sheet).
+    function askSheets(whole, far, near, area) {
         return new Promise(function (resolve, reject) {
+            var areaBtn = document.getElementById("mlv-print-area");
             var wholeBtn = document.getElementById("mlv-print-whole");
+            var farBtn = document.getElementById("mlv-print-far");
+            var nearBtn = document.getElementById("mlv-print-near");
+            areaBtn.hidden = !area;
+            areaBtn.textContent = "Just the print area (1 sheet)" + (area && area.z < 15 ? ", smaller streets may lose their names" : "");
+            printTextEl.textContent = area ? "Print just the print area you set (the dashed box), or the whole route." : PRINT_TEXT;
             wholeBtn.hidden = !whole;
             wholeBtn.textContent = "1 sheet, whole route" + (whole && whole.z < 15 ? " (smaller streets may lose their names)" : "");
-            document.getElementById("mlv-print-far").textContent = sheetsText(far.sheets.length, "zoomed out");
-            document.getElementById("mlv-print-near").textContent = sheetsText(near.sheets.length, "closer in");
-            document.getElementById("mlv-print-near").hidden = near.sheets.length === far.sheets.length;
-            printChoice = { whole: whole, far: far, near: near, resolve: resolve, reject: reject };
+            farBtn.hidden = !far;
+            if (far) farBtn.textContent = sheetsText(far.sheets.length, "zoomed out");
+            nearBtn.hidden = !near || !far || near.sheets.length === far.sheets.length;
+            if (near) nearBtn.textContent = sheetsText(near.sheets.length, "closer in");
+            printChoice = { area: area, whole: whole, far: far, near: near, resolve: resolve, reject: reject };
             if (printDialog) printDialog.open();
             else printDialogEl.showModal();
         });
@@ -4989,13 +5182,15 @@
         else c.reject({ cancelled: true });
     }
 
+    document.getElementById("mlv-print-area").addEventListener("click", function () { choosePrint("area"); });
     document.getElementById("mlv-print-whole").addEventListener("click", function () { choosePrint("whole"); });
     document.getElementById("mlv-print-far").addEventListener("click", function () { choosePrint("far"); });
     document.getElementById("mlv-print-near").addEventListener("click", function () { choosePrint("near"); });
     // Closed any other way (X, Escape): nothing prints
     printDialogEl.addEventListener("close", function () { if (printChoice) choosePrint(null); });
 
-    function printRoute(route, button) {
+    // only "area": straight to the print area, without asking
+    function printRoute(route, button, only) {
         if (!window.jspdf) {
             alert("The PDF library did not load. Reload the page and try again.");
             return;
@@ -5011,13 +5206,21 @@
             src.strokes = src.strokes || [];
             src.show = src.show || {};
             if (src.show.markers && !src.start) autoEnds(src);
+            var box = printArea(route), area = box ? planArea(box) : null;
+            if (area && only === "area") return [src, area];
             var near = planSheets(src, 17);
-            if (!near) throw { message: "Nothing is highlighted on this map yet." };
+            if (!near) {
+                if (area) return [src, area];
+                throw { message: "Nothing is highlighted on this map yet." };
+            }
+            // Fits close up: no need to ask, unless there's a print area to choose
+            if (near.sheets.length === 1) {
+                if (!area) return [src, near];
+                return askSheets(near, null, null, area).then(function (plan) { return [src, plan]; });
+            }
             var far = planSheets(src, 16);
-            // Fits close up: no need to ask
-            if (near.sheets.length === 1) return [src, near];
             var whole = far.sheets.length > 1 ? planSheets(src, fitZoom(src)) : null;
-            return askSheets(whole, far, near).then(function (plan) { return [src, plan]; });
+            return askSheets(whole, far, near, area).then(function (plan) { return [src, plan]; });
         }).then(function (picked) {
             var src = picked[0], plan = picked[1];
             var images = [];

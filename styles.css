@@ -6333,16 +6333,17 @@ label.cp-house-row {
     display: none;
 }
 
-/* The ⋯ menu opens above the toolbar's right end */
+/* The ⋯ menu: a grouped panel above the toolbar, never taller than the map. Its header stays put
+   and the buttons scroll inside it, so a short screen can still reach every item. */
 .mlv-more {
     position: absolute;
-    right: 0.75rem;
-    bottom: 0.75rem;
-    z-index: 1000;
+    right: 0.5rem;
+    bottom: 0.5rem;
+    left: 0.5rem;
+    z-index: 1100;
     display: flex;
     flex-direction: column;
-    gap: 0.375rem;
-    padding: 0.5rem;
+    max-height: calc(100% - 1rem);
     border: 1px solid rgba(var(--navy-rgb), 0.3);
     border-radius: var(--radius);
     background-color: var(--surface);
@@ -6353,8 +6354,74 @@ label.cp-house-row {
     display: none;
 }
 
+.mlv-more-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.25rem 0.25rem 0.25rem 0.75rem;
+    border-bottom: 1px solid rgba(var(--navy-rgb), 0.15);
+    font-weight: 700;
+}
+
+.mlv-more-close {
+    min-width: var(--tap);
+    min-height: var(--tap);
+    border: none;
+    background: none;
+    color: inherit;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.mlv-more-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 0 0.5rem 0.5rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+.mlv-more-group {
+    margin: 0.625rem 0 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    opacity: 0.7;
+}
+
+.mlv-more-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.375rem;
+}
+
 .mlv-more .ml-tool {
     text-align: left;
+}
+
+.mlv-more-grid .ml-tool[hidden] {
+    display: none;
+}
+
+/* Wider screens: a panel at the right rather than across the map, three buttons to a row */
+@media (min-width: 40rem) {
+    .mlv-more {
+        left: auto;
+        width: 30rem;
+    }
+
+    .mlv-more-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+/* Set Print Area: navy bar, and the box drawn on the map */
+.mlv-area-bar {
+    background-color: #043960;
 }
 
 .mlv-import-summary {

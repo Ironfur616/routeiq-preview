@@ -165,6 +165,9 @@ sheet. Still on the list (source in brackets):
       direction from the GPS; the rest need Arrows mode or stay without arrows.
 - [ ] **Print a print-area page on real 11x17 paper** (2026-12-17): check street names are big enough
       to read from the cab, and whether the readable limit (tile zoom 16) is too strict or too loose.
+- [ ] **Crowded streets on a one-sheet print** (2026-12-17): where many short highlighted streets bunch
+      together, some names find no free spot and are left off. If that happens on real routes, add numbered
+      callouts with a street list in the margin.
 - [ ] **Print a handout on real 11x17 paper**, both "1 sheet, zoomed out" and "2 sheets, closer
       in", and pick which reads better for drivers.
 - [ ] **Rebuild the routes whose screenshot maps were retired** (needs a Lytx Location History
@@ -245,6 +248,10 @@ sheet. Still on the list (source in brackets):
       (inputmode="numeric"), and consider adding the ID to the Trainee Roster.
 
 ## Done
+- 2026-12-17: Playbook one-sheet prints zoomed out past tile zoom 16 (print area "1 sheet", whole route
+  "1 sheet") letter every named highlighted street themselves: bold 14 px with a white edge along the
+  street, repeated on long stretches, never overlapping or under the Start/End pins; crowded names retry
+  at 12 px. One-sheet prints are drawn at 192 dpi.
 - 2026-12-17: Playbook print area fills an 11x17 page: landscape or portrait by the box's shape, zoomed
   to fit (fractional zoom), drawn at 192 dpi; the dashed box on the map is exactly what prints. A box too
   big for readable street names (tiles below zoom 16) gets an alert when drawn, an amber bar, and at print

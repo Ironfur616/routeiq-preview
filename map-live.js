@@ -2437,7 +2437,7 @@
     // The bar's words for a set print area
     function areaFitText(plan) {
         return plan.fits ? "Print area set: one 11x17 sheet, " + plan.orient + ", street names readable. The dashed box is exactly what prints."
-            : "Too big for one 11x17 sheet with street names readable (it needs " + plan.many.sheets.length + " sheets). Draw a smaller box, or print it on several sheets.";
+            : "Bigger than one 11x17 sheet shows all street names (" + plan.many.sheets.length + " sheets would). On 1 sheet, the print labels the highlighted streets itself. Or draw a smaller box.";
     }
 
     function syncAreaButtons() {
@@ -2526,10 +2526,10 @@
         var plan = planArea(box);
         map.fitBounds(plan.bounds, { padding: [16, 16] });
         if (!plan.fits) {
-            notice("Print area too big for one page",
-                "At 11x17, this box only fits with the map zoomed out so far that smaller street names don't show. " +
-                "Draw a smaller box to keep it to one readable sheet, or keep this box and print it on " +
-                plan.many.sheets.length + " sheets (Print This Area gives the choice).",
+            notice("Print area too big for one full-detail page",
+                "At 11x17, this box only fits with the map zoomed out so far that the map itself stops naming smaller streets. " +
+                "You can still print it on one sheet: the print labels every highlighted street itself. Or print it on " +
+                plan.many.sheets.length + " sheets with all streets named (Print This Area gives the choice), or draw a smaller box.",
                 ["Draw a Smaller Box", function () { setAreaPicking(true); }]);
         }
     }
@@ -5097,6 +5097,141 @@
         ctx.restore();
     }
 
+    /* Street names for a zoomed-out print, where OpenStreetMap's tiles leave the smaller streets
+       unnamed: every named highlighted street is lettered along itself, bold with a white edge
+       (14 px, about 10.5 pt on paper). Pieces of a street are joined end to end first. Every
+       street gets one label (the middle of its longest stretch, or the nearest spot that's free)
+       before long streets get repeats; labels never overlap each other or run off the sheet. */
+    var ROUTE_NAME_PX = 14, ROUTE_NAME_SMALL_PX = 12;
+    function routeNameFont(px) { return "bold " + px + "px Helvetica, Arial, sans-serif"; }
+
+    function drawRouteNames(ctx, src, at, W, H) {
+        // Each name's lines, in sheet pixels
+        var byName = {};
+        function add(name, g) {
+            name = String(name || "").trim();
+            if (!name || g.length < 2) return;
+            (byName[name] = byName[name] || []).push(g.map(at));
+        }
+        Object.keys(src.blocks).forEach(function (id) { add(src.blocks[id].n, src.blocks[id].g); });
+        (src.strokes || []).forEach(function (st) { add(st.n, st.g); });
+
+        function near(a, b) { return Math.abs(a[0] - b[0]) < 3 && Math.abs(a[1] - b[1]) < 3; }
+        // Joins pieces that meet end to end into longer runs
+        function chains(lines) {
+            lines = lines.map(function (g) { return g.slice(); });
+            var joined = true;
+            while (joined) {
+                joined = false;
+                for (var i = 0; i < lines.length && !joined; i++) {
+                    for (var j = 0; j < lines.length && !joined; j++) {
+                        if (i === j) continue;
+                        var a = lines[i], b = lines[j];
+                        var m = near(a[a.length - 1], b[0]) ? b
+                            : near(a[a.length - 1], b[b.length - 1]) ? b.slice().reverse() : null;
+                        if (!m) continue;
+                        lines[i] = a.concat(m.slice(1));
+                        lines.splice(j, 1);
+                        joined = true;
+                    }
+                }
+            }
+            return lines.map(function (g) {
+                var cum = [0];
+                for (var k = 1; k < g.length; k++) cum.push(cum[k - 1] + Math.hypot(g[k][0] - g[k - 1][0], g[k][1] - g[k - 1][1]));
+                return { g: g, cum: cum, len: cum[cum.length - 1] };
+            }).sort(function (x, y) { return y.len - x.len; });
+        }
+        // The point d pixels along a run
+        function pointAt(c, d) {
+            d = Math.max(0, Math.min(c.len, d));
+            for (var k = 1; k < c.g.length; k++) {
+                if (c.cum[k] >= d) {
+                    var t = (d - c.cum[k - 1]) / ((c.cum[k] - c.cum[k - 1]) || 1);
+                    return [c.g[k - 1][0] + (c.g[k][0] - c.g[k - 1][0]) * t, c.g[k - 1][1] + (c.g[k][1] - c.g[k - 1][1]) * t];
+                }
+            }
+            return c.g[c.g.length - 1];
+        }
+
+        ctx.save();
+        var placed = [];
+        // The Start / End pins are drawn over everything: labels keep clear of them
+        var show = src.show || {};
+        if (show.markers) [src.start, src.end].forEach(function (p) {
+            if (!p) return;
+            var q = at(p);
+            placed.push({ pin: true, box: [q[0] - 36, q[1] - 16, q[0] + 36, q[1] + 16] });
+        });
+        // A label centered d along run c, if it fits on the sheet and clear of the others
+        function tryPlace(name, c, d, tw, px) {
+            var p = pointAt(c, d), a = pointAt(c, d - tw / 2), b = pointAt(c, d + tw / 2);
+            var deg = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
+            if (deg > 90) deg -= 180;
+            if (deg < -90) deg += 180;
+            var r = deg * Math.PI / 180, hw = tw / 2 + 3, hh = px / 2 + 3;
+            var ex = Math.abs(Math.cos(r)) * hw + Math.abs(Math.sin(r)) * hh;
+            var ey = Math.abs(Math.sin(r)) * hw + Math.abs(Math.cos(r)) * hh;
+            var box = [p[0] - ex, p[1] - ey, p[0] + ex, p[1] + ey];
+            if (box[0] < 4 || box[1] < 4 || box[2] > W - 4 || box[3] > H - 4) return false;
+            for (var k = 0; k < placed.length; k++) {
+                var o = placed[k].box;
+                if (box[0] < o[2] && box[2] > o[0] && box[1] < o[3] && box[3] > o[1]) return false;
+            }
+            placed.push({ text: name, x: p[0], y: p[1], r: r, px: px, box: box });
+            return true;
+        }
+
+        // Longest streets first, so the main ones get the clearest spots
+        var streets = Object.keys(byName).map(function (name) {
+            var cs = chains(byName[name]);
+            ctx.font = routeNameFont(ROUTE_NAME_PX);
+            var tw = ctx.measureText(name).width;
+            ctx.font = routeNameFont(ROUTE_NAME_SMALL_PX);
+            return { name: name, chains: cs, tw: tw, twSmall: ctx.measureText(name).width, total: cs.reduce(function (t, c) { return t + c.len; }, 0) };
+        }).filter(function (st) {
+            // Not on this sheet at all: nothing to label
+            return st.chains.some(function (c) { return c.g.some(function (q) { return q[0] >= 0 && q[1] >= 0 && q[0] <= W && q[1] <= H; }); });
+        }).sort(function (x, y) { return y.total - x.total; });
+
+        // One label each: the middle of a run, else the nearest free spot along it; where streets
+        // crowd together, a second try in smaller lettering
+        var TRY = [0.5, 0.35, 0.65, 0.2, 0.8, 0.1, 0.9];
+        function placeOne(st, tw, px) {
+            return st.chains.some(function (c) {
+                return TRY.some(function (t) { return tryPlace(st.name, c, c.len * t, tw, px); });
+            });
+        }
+        var missed = streets.filter(function (st) { return !placeOne(st, st.tw, ROUTE_NAME_PX); });
+        missed.forEach(function (st) { placeOne(st, st.twSmall, ROUTE_NAME_SMALL_PX); });
+        // Repeats along long runs, about every 450 px (4.7 in on paper)
+        streets.forEach(function (st) {
+            var gap = Math.max(450, st.tw * 3);
+            st.chains.forEach(function (c) {
+                if (c.len < gap * 1.5) return;
+                for (var d = gap / 2; d < c.len; d += gap) tryPlace(st.name, c, d, st.tw, ROUTE_NAME_PX);
+            });
+        });
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.lineJoin = "round";
+        placed.forEach(function (l) {
+            if (l.pin) return;
+            ctx.save();
+            ctx.font = routeNameFont(l.px);
+            ctx.translate(l.x, l.y);
+            ctx.rotate(l.r);
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = "#ffffff";
+            ctx.strokeText(l.text, 0, 0);
+            ctx.fillStyle = "#0b1f33";
+            ctx.fillText(l.text, 0, 0);
+            ctx.restore();
+        });
+        ctx.restore();
+    }
+
     // The sheet being drawn, in 96 dpi pixels (drawNote keeps bubbles on it)
     var drawW = SHEET_W, drawH = SHEET_H;
 
@@ -5184,7 +5319,9 @@
                 var q = at(note.ll);
                 if (q[0] >= 0 && q[1] >= 0 && q[0] <= SHEET_W && q[1] <= SHEET_H) drawNote(ctx, q[0], q[1], note.text, note.at ? at(note.at) : null);
             });
-            nameLabels(src).forEach(function (label) {
+            // Zoomed out past where the tiles name every street: the print letters the route's own
+            if (tz < READABLE_TILE_Z) drawRouteNames(ctx, src, at, W, H);
+            else nameLabels(src).forEach(function (label) {
                 var q = at(label.ll);
                 if (q[0] < -100 || q[1] < -100 || q[0] > SHEET_W + 100 || q[1] > SHEET_H + 100) return;
                 ctx.save();
@@ -5332,7 +5469,7 @@
             areaBtn.hidden = !area;
             manyBtn.hidden = !(area && !area.fits);
             if (area) {
-                areaBtn.textContent = area.fits ? "Print area, 1 sheet (" + area.orient + ")" : "Print area on 1 sheet anyway (smaller street names won't show)";
+                areaBtn.textContent = area.fits ? "Print area, 1 sheet (" + area.orient + ")" : "Print area on 1 sheet (route streets labeled)";
                 areaBtn.className = area.fits ? "generate-pdf" : "send-email";
                 var n = area.fits ? 0 : area.many.sheets.length;
                 if (!area.fits) manyBtn.textContent = "Print area on " + n + " sheet" + (n === 1 ? "" : "s") + " (street names readable)";
@@ -5340,9 +5477,9 @@
             printTextEl.textContent = !area ? PRINT_TEXT
                 : area.fits ? "The print area (the dashed box) fills one 11x17 sheet, street names readable." + (routeToo ? " Or print the whole route." : "")
                 : "The print area is too big for one 11x17 sheet with street names readable. Print it on " + area.many.sheets.length +
-                    " sheets, or on one sheet with only the bigger streets named" + (routeToo ? ", or print the whole route." : ".");
+                    " sheets, or on one sheet where the map names only bigger streets and the print labels every highlighted street itself" + (routeToo ? ". Or print the whole route." : ".");
             wholeBtn.hidden = !whole;
-            wholeBtn.textContent = "1 sheet, whole route" + (whole && whole.z < 15 ? " (smaller streets may lose their names)" : "");
+            wholeBtn.textContent = "1 sheet, whole route" + (whole && whole.z < READABLE_TILE_Z ? " (route streets labeled)" : "");
             farBtn.hidden = !far;
             if (far) farBtn.textContent = sheetsText(far.sheets.length, "zoomed out");
             nearBtn.hidden = !near || !far || near.sheets.length === far.sheets.length;
@@ -5411,7 +5548,9 @@
             var images = [];
             return plan.sheets.reduce(function (chain, sheet) {
                 return chain.then(function () {
-                    return renderSheet(src, plan.z, sheet.x, sheet.y, plan.area ? plan : null).then(function (image) { images.push(image); });
+                    // A one-sheet print (zoomed out the most) is drawn at twice the pixels, so its lettering stays sharp
+                    var opts = plan.area ? plan : plan.sheets.length === 1 ? { ratio: AREA_RATIO } : null;
+                    return renderSheet(src, plan.z, sheet.x, sheet.y, opts).then(function (image) { images.push(image); });
                 });
             }, Promise.resolve()).then(loadLogo).then(function (logo) {
                 var doc = buildPrint(src, images, logo, plan.orient);

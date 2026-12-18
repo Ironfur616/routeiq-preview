@@ -318,6 +318,21 @@
         </div>
     </dialog>
 
+    <!-- A notice that can't be missed (Publish / Print with nothing highlighted yet) -->
+    <dialog class="send-dialog mt-dialog" id="mlv-notice-dialog" aria-labelledby="mlv-notice-title">
+        <div class="mt-dialog-head">
+            <h2 id="mlv-notice-title"></h2>
+            <button type="button" class="mt-dialog-close" aria-label="Close" data-dialog-close>&times;</button>
+        </div>
+        <div class="ml-publish-body">
+            <p id="mlv-notice-text"></p>
+        </div>
+        <div class="form-actions mt-dialog-actions">
+            <button type="button" class="send-email" data-dialog-close>OK</button>
+            <button type="button" class="generate-pdf" id="mlv-notice-action" hidden></button>
+        </div>
+    </dialog>
+
     <dialog class="send-dialog mt-dialog" id="mlv-publish-dialog" aria-labelledby="mlv-publish-title">
         <div class="mt-dialog-head">
             <h2 id="mlv-publish-title">Publish Route Map</h2>

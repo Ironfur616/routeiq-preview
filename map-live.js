@@ -1039,6 +1039,47 @@
         statusEl.textContent = text || "";
     }
 
+    // A pop-up notice, for what the status line is too easy to miss; action: [label, function]
+    var noticeEl = document.getElementById("mlv-notice-dialog");
+    var noticeDialog = window.TrackerDialog ? TrackerDialog(noticeEl, {}) : null;
+    var noticeActionBtn = document.getElementById("mlv-notice-action");
+    var noticeAction = null;
+    function notice(head, text, action) {
+        document.getElementById("mlv-notice-title").textContent = head;
+        document.getElementById("mlv-notice-text").textContent = text;
+        noticeAction = action ? action[1] : null;
+        noticeActionBtn.hidden = !action;
+        if (action) noticeActionBtn.textContent = action[0];
+        if (noticeDialog) noticeDialog.open();
+        else noticeEl.showModal();
+    }
+    function closeNotice() {
+        if (noticeDialog) noticeDialog.close();
+        else noticeEl.close();
+    }
+    noticeActionBtn.addEventListener("click", function () {
+        var act = noticeAction;
+        closeNotice();
+        if (act) act();
+    });
+
+    // Publish and Print use the highlighted streets; a fresh import has only the GPS trail
+    function nothingHighlighted(route, what) {
+        notice("Highlight the streets first",
+            what + " uses the highlighted streets, and this map has only its GPS trail so far. In Edit Map, " +
+            "pick Streets and yellow, then tap or drag along the streets the trail follows (blue for back-ups). " +
+            "Once streets are highlighted, Publish and Print work.",
+            ["Start Highlighting", function () {
+                if (ed && routeKey(ed.route) === routeKey(route) && dialog.open) {
+                    if (!ed.editing) startEditing();
+                    ed.color = "y";
+                    setMode("blocks");
+                } else {
+                    open(route, { edit: true });
+                }
+            }]);
+    }
+
     function setupMap() {
         if (map) return;
         map = L.map(mapEl, {
@@ -3016,7 +3057,7 @@
 
     function openPublish() {
         if (!Object.keys(ed.draft.blocks).length && !ed.draft.strokes.length) {
-            say("Nothing is highlighted yet.");
+            nothingHighlighted(ed.route, "Publish");
             return;
         }
         document.getElementById("mlv-publish-file").textContent = title(ed.route, ed.draft.label);
@@ -5247,7 +5288,7 @@
             var near = planSheets(src, 17);
             if (!near) {
                 if (area) return [src, area];
-                throw { message: "Nothing is highlighted on this map yet." };
+                throw { nothing: true };
             }
             // Fits close up: no need to ask, unless there's a print area to choose
             if (near.sheets.length === 1) {
@@ -5278,6 +5319,7 @@
             });
         }).catch(function (err) {
             if (err && err.cancelled) return;
+            if (err && err.nothing) { nothingHighlighted(route, "Print"); return; }
             console.error(err);
             var text = err && err.message && !(err instanceof Error) ? err.message : "Sorry, the map couldn't be printed. Check the signal and try again.";
             if (dialog.open) say(text);

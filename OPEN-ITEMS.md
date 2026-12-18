@@ -238,6 +238,9 @@ sheet. Still on the list (source in brackets):
       (inputmode="numeric"), and consider adding the ID to the Trainee Roster.
 
 ## Done
+- 2026-12-17: Playbook: Publish and Print on a map with nothing highlighted (a fresh import has only
+  its GPS trail) pop up "Highlight the streets first" with a Start Highlighting button, instead of a
+  note in the status line that looked like nothing happened.
 - 2026-12-16: Playbook import that did nothing on the tablet (box closed, no map) works after the
   update that shows import problems on the page. Cause not confirmed (full storage, or the old cached
   version); if it comes back, the message under Import says why.

@@ -6424,6 +6424,11 @@ label.cp-house-row {
     background-color: #043960;
 }
 
+/* Too big for one readable sheet */
+.mlv-area-bar.is-warning {
+    background-color: #92400e;
+}
+
 .mlv-import-summary {
     margin-bottom: 0.5rem;
     font-weight: 600;

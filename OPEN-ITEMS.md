@@ -163,6 +163,8 @@ sheet. Still on the list (source in brackets):
       the recorded day isn't how the route should be run, add a way to set the order by hand.
 - [ ] **Check arrows and Start/End pins** on a real route. M-1-2: 82 of 91 blocks got a driving
       direction from the GPS; the rest need Arrows mode or stay without arrows.
+- [ ] **Print a print-area page on real 11x17 paper** (2026-12-17): check street names are big enough
+      to read from the cab, and whether the readable limit (tile zoom 16) is too strict or too loose.
 - [ ] **Print a handout on real 11x17 paper**, both "1 sheet, zoomed out" and "2 sheets, closer
       in", and pick which reads better for drivers.
 - [ ] **Rebuild the routes whose screenshot maps were retired** (needs a Lytx Location History
@@ -243,6 +245,10 @@ sheet. Still on the list (source in brackets):
       (inputmode="numeric"), and consider adding the ID to the Trainee Roster.
 
 ## Done
+- 2026-12-17: Playbook print area fills an 11x17 page: landscape or portrait by the box's shape, zoomed
+  to fit (fractional zoom), drawn at 192 dpi; the dashed box on the map is exactly what prints. A box too
+  big for readable street names (tiles below zoom 16) gets an alert when drawn, an amber bar, and at print
+  "Print area on N sheets (street names readable)" or "1 sheet anyway". Header (route, label, logo) kept.
 - 2026-12-17: Playbook: Publish and Print on a map with nothing highlighted (a fresh import has only
   its GPS trail) pop up "Highlight the streets first" with a Start Highlighting button, instead of a
   note in the status line that looked like nothing happened.

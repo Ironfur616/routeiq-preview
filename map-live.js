@@ -2429,8 +2429,15 @@
     // The saved box on the map, and the menu's wording to match
     function syncPrintArea() {
         var box = ed ? printArea(ed.route) : null;
-        drawArea(box ? areaBounds(box) : null);
+        // Exactly what prints: the box widened to the page's shape
+        drawArea(box ? planArea(box).bounds : null);
         if (ed) syncAreaButtons();
+    }
+
+    // The bar's words for a set print area
+    function areaFitText(plan) {
+        return plan.fits ? "Print area set: one 11x17 sheet, " + plan.orient + ", street names readable. The dashed box is exactly what prints."
+            : "Too big for one 11x17 sheet with street names readable (it needs " + plan.many.sheets.length + " sheets). Draw a smaller box, or print it on several sheets.";
     }
 
     function syncAreaButtons() {
@@ -2446,9 +2453,11 @@
         if (on || (ed && ed.editing && ed.mode !== "move")) map.dragging.disable();
         else map.dragging.enable();
         mapEl.classList.toggle("is-drawing", on || !!(ed && ed.editing && ed.mode !== "move"));
-        var has = !!(ed && printArea(ed.route));
+        var box = ed && printArea(ed.route), has = !!box;
+        var plan = has && !on ? planArea(box) : null;
         areaText.textContent = on ? "Drag a box around the part of the map to print. Pinch to zoom first if you need to."
-            : "Print area set. It's the dashed box, and Print Map will offer it.";
+            : plan ? areaFitText(plan) : "";
+        areaBar.classList.toggle("is-warning", !!(plan && !plan.fits));
         areaPrintBtn.hidden = on || !has;
         areaRedoBtn.hidden = on;
         areaDoneBtn.textContent = on ? "Cancel" : "Done";
@@ -2510,10 +2519,19 @@
             return;
         }
         var b = L.latLngBounds(a.start, map.mouseEventToLatLng(e));
-        savePrintArea(ed.route, [round5(b.getSouth()), round5(b.getWest()), round5(b.getNorth()), round5(b.getEast())]);
+        var box = [round5(b.getSouth()), round5(b.getWest()), round5(b.getNorth()), round5(b.getEast())];
+        savePrintArea(ed.route, box);
         syncPrintArea();
         setAreaPicking(false);
-        map.fitBounds(b, { padding: [16, 16] });
+        var plan = planArea(box);
+        map.fitBounds(plan.bounds, { padding: [16, 16] });
+        if (!plan.fits) {
+            notice("Print area too big for one page",
+                "At 11x17, this box only fits with the map zoomed out so far that smaller street names don't show. " +
+                "Draw a smaller box to keep it to one readable sheet, or keep this box and print it on " +
+                plan.many.sheets.length + " sheets (Print This Area gives the choice).",
+                ["Draw a Smaller Box", function () { setAreaPicking(true); }]);
+        }
     }
     mapEl.addEventListener("pointerup", areaUp, true);
     mapEl.addEventListener("pointercancel", areaUp, true);
@@ -4882,20 +4900,58 @@
         return plan;
     }
 
-    // The print area on one sheet, as close in as it fits (zoom 18 out to 10), centered on the box
-    var AREA_PAD = 24;
+    /* The print area fills the map on one 11x17 page: landscape or portrait, whichever the box
+       suits, zoomed (in fractions, not whole steps) so the box just fits, centered. The page is
+       drawn at twice the pixels (192 dpi) so lines and lettering print sharp. Map tiles come from
+       the nearest whole zoom, scaled: up to 20% smaller from the closer zoom (which names more
+       streets), otherwise larger from the farther one. Street names on OpenStreetMap stay complete
+       from tile zoom 16 in; a box needing less than that is too big for one readable sheet, and it
+       can go on several sheets at zoom 16 instead. */
+    var AREA_FRAMES = { landscape: { w: 1584, h: 900 }, portrait: { w: 1008, h: 1474 } };
+    var AREA_RATIO = 2, AREA_MAX_Z = 19, READABLE_TILE_Z = 16, AREA_MARGIN = 12;
+
+    function tileZoomFor(z) {
+        var up = Math.ceil(z);
+        return Math.min(AREA_MAX_Z, up - z <= 0.32 ? up : Math.floor(z));
+    }
+
     function planArea(box) {
-        var crs = L.CRS.EPSG3857, z, a, b;
-        for (z = 18; z >= 10; z--) {
-            a = crs.latLngToPoint(L.latLng(box[2], box[1]), z);
-            b = crs.latLngToPoint(L.latLng(box[0], box[3]), z);
-            if (b.x - a.x + 2 * AREA_PAD <= SHEET_W && b.y - a.y + 2 * AREA_PAD <= SHEET_H) break;
+        var crs = L.CRS.EPSG3857;
+        var nw = crs.latLngToPoint(L.latLng(box[2], box[1]), 0), se = crs.latLngToPoint(L.latLng(box[0], box[3]), 0);
+        var bw = Math.max(se.x - nw.x, 1e-9), bh = Math.max(se.y - nw.y, 1e-9);
+        var best = null;
+        Object.keys(AREA_FRAMES).forEach(function (orient) {
+            var f = AREA_FRAMES[orient];
+            var z = Math.log(Math.min((f.w - 2 * AREA_MARGIN) / bw, (f.h - 2 * AREA_MARGIN) / bh)) / Math.LN2;
+            if (!best || z > best.z) best = { orient: orient, z: z, w: f.w, h: f.h };
+        });
+        var z = Math.min(best.z, AREA_MAX_Z);
+        var c = crs.latLngToPoint(L.latLng((box[0] + box[2]) / 2, (box[1] + box[3]) / 2), z);
+        var plan = {
+            area: true, orient: best.orient, z: z, tileZ: tileZoomFor(z), ratio: AREA_RATIO, w: best.w, h: best.h,
+            sheets: [{ x: c.x - best.w / 2, y: c.y - best.h / 2 }]
+        };
+        plan.fits = plan.tileZ >= READABLE_TILE_Z;
+        // What prints, for the dashed outline on the map
+        var s = plan.sheets[0];
+        plan.bounds = L.latLngBounds(crs.pointToLatLng(L.point(s.x, s.y), z), crs.pointToLatLng(L.point(s.x + best.w, s.y + best.h), z));
+        if (!plan.fits) plan.many = planAreaSheets(box);
+        return plan;
+    }
+
+    // A box too big for one readable sheet: landscape sheets at zoom 16, overlapping a little
+    function planAreaSheets(box) {
+        var crs = L.CRS.EPSG3857, z = READABLE_TILE_Z, f = AREA_FRAMES.landscape;
+        var nw = crs.latLngToPoint(L.latLng(box[2], box[1]), z), se = crs.latLngToPoint(L.latLng(box[0], box[3]), z);
+        var w = se.x - nw.x, h = se.y - nw.y;
+        var cols = Math.max(1, Math.ceil((w - SHEET_OVERLAP) / (f.w - SHEET_OVERLAP)));
+        var rows = Math.max(1, Math.ceil((h - SHEET_OVERLAP) / (f.h - SHEET_OVERLAP)));
+        var gridW = cols * f.w - (cols - 1) * SHEET_OVERLAP, gridH = rows * f.h - (rows - 1) * SHEET_OVERLAP;
+        var x0 = nw.x - (gridW - w) / 2, y0 = nw.y - (gridH - h) / 2, sheets = [];
+        for (var r = 0; r < rows; r++) {
+            for (var col = 0; col < cols; col++) sheets.push({ x: x0 + col * (f.w - SHEET_OVERLAP), y: y0 + r * (f.h - SHEET_OVERLAP) });
         }
-        z = Math.max(z, 10);
-        a = crs.latLngToPoint(L.latLng(box[2], box[1]), z);
-        b = crs.latLngToPoint(L.latLng(box[0], box[3]), z);
-        var cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
-        return { z: z, cols: 1, rows: 1, area: true, sheets: [{ x: Math.round(cx - SHEET_W / 2), y: Math.round(cy - SHEET_H / 2) }] };
+        return { area: true, orient: "landscape", z: z, tileZ: z, ratio: AREA_RATIO, w: f.w, h: f.h, cols: cols, rows: rows, sheets: sheets };
     }
 
     // The zoom (16 down to 10) that fits everything on one sheet
@@ -4980,11 +5036,11 @@
         var h = rows.length * 16 + 10, stem = 30;
         var bx, by;
         if (c) {
-            bx = Math.max(4, Math.min(SHEET_W - w - 4, c[0] - w / 2));
-            by = Math.max(4, Math.min(SHEET_H - h - 4, c[1] - h / 2));
+            bx = Math.max(4, Math.min(drawW - w - 4, c[0] - w / 2));
+            by = Math.max(4, Math.min(drawH - h - 4, c[1] - h / 2));
         } else {
             var below = y - stem - h < 4;
-            bx = Math.max(4, Math.min(SHEET_W - w - 4, x - w / 2));
+            bx = Math.max(4, Math.min(drawW - w - 4, x - w / 2));
             by = below ? y + stem : y - stem - h;
         }
         // Leader from the bubble's nearest edge to just short of the street, then the arrowhead
@@ -5041,35 +5097,53 @@
         ctx.restore();
     }
 
-    function renderSheet(src, z, ox, oy) {
+    // The sheet being drawn, in 96 dpi pixels (drawNote keeps bubbles on it)
+    var drawW = SHEET_W, drawH = SHEET_H;
+
+    // One sheet's picture. z may be a fraction; opts (a print-area plan): w / h, the sheet's size
+    // in 96 dpi pixels; ratio, pixels drawn per one of those; tileZ, the zoom the tiles come from.
+    function renderSheet(src, z, ox, oy, opts) {
+        opts = opts || {};
+        var W = opts.w || SHEET_W, H = opts.h || SHEET_H, ratio = opts.ratio || 1;
+        var tz = opts.tileZ != null ? opts.tileZ : z;
         var crs = L.CRS.EPSG3857;
         var canvas = document.createElement("canvas");
-        canvas.width = SHEET_W;
-        canvas.height = SHEET_H;
+        canvas.width = Math.round(W * ratio);
+        canvas.height = Math.round(H * ratio);
         var ctx = canvas.getContext("2d");
+        ctx.scale(ratio, ratio);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
         ctx.fillStyle = "#f2efe9";
-        ctx.fillRect(0, 0, SHEET_W, SHEET_H);
+        ctx.fillRect(0, 0, W, H);
         function at(p) {
             var q = crs.latLngToPoint(L.latLng(p[0], p[1]), z);
             return [q.x - ox, q.y - oy];
         }
-        var n = Math.pow(2, z), loads = [];
-        for (var tx = Math.floor(ox / 256); tx <= Math.floor((ox + SHEET_W - 1) / 256); tx++) {
-            for (var ty = Math.floor(oy / 256); ty <= Math.floor((oy + SHEET_H - 1) / 256); ty++) {
+        // A tile's size on the sheet: 256 at its own zoom, scaled to the sheet's
+        var ts = 256 * Math.pow(2, z - tz);
+        var n = Math.pow(2, tz), loads = [];
+        for (var tx = Math.floor(ox / ts); tx <= Math.floor((ox + W - 1) / ts); tx++) {
+            for (var ty = Math.floor(oy / ts); ty <= Math.floor((oy + H - 1) / ts); ty++) {
                 if (ty < 0 || ty >= n) continue;
                 (function (tx, ty) {
-                    loads.push(tileImage(z, ((tx % n) + n) % n, ty).then(function (img) {
-                        if (img) ctx.drawImage(img, tx * 256 - ox, ty * 256 - oy);
+                    loads.push(tileImage(tz, ((tx % n) + n) % n, ty).then(function (img) {
+                        // A hair over size, so scaled tiles leave no seams
+                        if (img) ctx.drawImage(img, tx * ts - ox, ty * ts - oy, ts + 0.5, ts + 0.5);
                     }));
                 })(tx, ty);
             }
         }
         return Promise.all(loads).then(function () {
+            var SHEET_W = W, SHEET_H = H;
+            drawW = W;
+            drawH = H;
             // The highlighter, as on screen: opaque on its own layer, multiplied at partial strength
             var ink = document.createElement("canvas");
-            ink.width = SHEET_W;
-            ink.height = SHEET_H;
+            ink.width = canvas.width;
+            ink.height = canvas.height;
             var ictx = ink.getContext("2d");
+            ictx.scale(ratio, ratio);
             ictx.lineCap = "round";
             ictx.lineJoin = "round";
             ictx.lineWidth = LINE_PX;
@@ -5088,7 +5162,7 @@
             src.strokes.forEach(function (s) { line(s.g, s.c); });
             ctx.globalAlpha = 0.6;
             ctx.globalCompositeOperation = "multiply";
-            ctx.drawImage(ink, 0, 0);
+            ctx.drawImage(ink, 0, 0, W, H);
             ctx.globalAlpha = 1;
             ctx.globalCompositeOperation = "source-over";
             ink.width = 0;
@@ -5131,9 +5205,9 @@
                 if (src.start) drawPin(ctx, at(src.start)[0], at(src.start)[1], "Start", END_COLORS.start);
                 if (src.end) drawPin(ctx, at(src.end)[0], at(src.end)[1], "End", END_COLORS.end);
             }
-            var data = canvas.toDataURL("image/jpeg", 0.92);
+            var data = canvas.toDataURL("image/jpeg", 0.9);
             canvas.width = 0;
-            return data;
+            return { data: data, w: W, h: H };
         });
     }
 
@@ -5159,17 +5233,21 @@
         return items;
     }
 
-    function buildPrint(src, images, logo) {
+    // images: renderSheet's pictures ({ data, w, h } in 96 dpi pixels); orient: "portrait" for a
+    // tall print area, landscape otherwise. Each page: the header (route, label, sheet; logo at
+    // the right), the map filling the width, the legend, and the credit OSM requires.
+    function buildPrint(src, images, logo, orient) {
         var NAVY = [4, 57, 96], GREEN = [4, 102, 53], GRAY = [110, 118, 126], INK = [26, 26, 26];
-        var PAGE_W = 1224, PAGE_H = 792, M = 18, CONTENT_W = PAGE_W - M * 2, LOGO = 40;
-        var MAP_W = SHEET_W * 0.75, MAP_H = SHEET_H * 0.75; // 96 dpi → points
-        var doc = new window.jspdf.jsPDF({ unit: "pt", format: "tabloid", orientation: "landscape" });
+        var portrait = orient === "portrait";
+        var PAGE_W = portrait ? 792 : 1224, PAGE_H = portrait ? 1224 : 792, M = 18, CONTENT_W = PAGE_W - M * 2, LOGO = 40;
+        var doc = new window.jspdf.jsPDF({ unit: "pt", format: "tabloid", orientation: portrait ? "portrait" : "landscape" });
         function color(fn, c) { doc[fn](c[0], c[1], c[2]); }
         var legend = legendItems(src);
         var printed = new Date().toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 
         images.forEach(function (image, i) {
-            if (i > 0) doc.addPage("tabloid", "landscape");
+            if (i > 0) doc.addPage("tabloid", portrait ? "portrait" : "landscape");
+            var MAP_W = image.w * 0.75, MAP_H = image.h * 0.75; // 96 dpi → points
             var y = M;
             if (logo) doc.addImage(logo, "PNG", PAGE_W - M - LOGO, y - 4, LOGO, LOGO);
             doc.setFont("helvetica", "bold");
@@ -5186,7 +5264,7 @@
             doc.rect(M, y, CONTENT_W, 2.5, "F");
             y += 7;
 
-            doc.addImage(image, "JPEG", M + (CONTENT_W - MAP_W) / 2, y, MAP_W, MAP_H);
+            doc.addImage(image.data, "JPEG", M + (CONTENT_W - MAP_W) / 2, y, MAP_W, MAP_H, undefined, "FAST");
             color("setDrawColor", [200, 206, 212]);
             doc.setLineWidth(0.5);
             doc.rect(M + (CONTENT_W - MAP_W) / 2, y, MAP_W, MAP_H, "S");
@@ -5195,6 +5273,9 @@
             var x = M;
             doc.setFontSize(10);
             legend.forEach(function (item) {
+                doc.setFont("helvetica", "bold");
+                var need = (item.swatch ? 34 : item.pin ? 37 : item.arrow ? 20 : 0) + doc.getTextWidth(item.label);
+                if (x > M && x + need > PAGE_W - M) { x = M; y += 14; }
                 if (item.swatch) {
                     var rgb = hexToRgb(item.swatch).map(function (v) { return Math.round(255 - (255 - v) * 0.6); });
                     doc.setFillColor(rgb[0], rgb[1], rgb[2]);
@@ -5243,19 +5324,30 @@
     function askSheets(whole, far, near, area) {
         return new Promise(function (resolve, reject) {
             var areaBtn = document.getElementById("mlv-print-area");
+            var manyBtn = document.getElementById("mlv-print-area-many");
             var wholeBtn = document.getElementById("mlv-print-whole");
             var farBtn = document.getElementById("mlv-print-far");
             var nearBtn = document.getElementById("mlv-print-near");
+            var routeToo = whole || far || near;
             areaBtn.hidden = !area;
-            areaBtn.textContent = "Just the print area (1 sheet)" + (area && area.z < 15 ? ", smaller streets may lose their names" : "");
-            printTextEl.textContent = area ? "Print just the print area you set (the dashed box), or the whole route." : PRINT_TEXT;
+            manyBtn.hidden = !(area && !area.fits);
+            if (area) {
+                areaBtn.textContent = area.fits ? "Print area, 1 sheet (" + area.orient + ")" : "Print area on 1 sheet anyway (smaller street names won't show)";
+                areaBtn.className = area.fits ? "generate-pdf" : "send-email";
+                var n = area.fits ? 0 : area.many.sheets.length;
+                if (!area.fits) manyBtn.textContent = "Print area on " + n + " sheet" + (n === 1 ? "" : "s") + " (street names readable)";
+            }
+            printTextEl.textContent = !area ? PRINT_TEXT
+                : area.fits ? "The print area (the dashed box) fills one 11x17 sheet, street names readable." + (routeToo ? " Or print the whole route." : "")
+                : "The print area is too big for one 11x17 sheet with street names readable. Print it on " + area.many.sheets.length +
+                    " sheets, or on one sheet with only the bigger streets named" + (routeToo ? ", or print the whole route." : ".");
             wholeBtn.hidden = !whole;
             wholeBtn.textContent = "1 sheet, whole route" + (whole && whole.z < 15 ? " (smaller streets may lose their names)" : "");
             farBtn.hidden = !far;
             if (far) farBtn.textContent = sheetsText(far.sheets.length, "zoomed out");
             nearBtn.hidden = !near || !far || near.sheets.length === far.sheets.length;
             if (near) nearBtn.textContent = sheetsText(near.sheets.length, "closer in");
-            printChoice = { area: area, whole: whole, far: far, near: near, resolve: resolve, reject: reject };
+            printChoice = { area: area, areaMany: area && area.many, whole: whole, far: far, near: near, resolve: resolve, reject: reject };
             if (printDialog) printDialog.open();
             else printDialogEl.showModal();
         });
@@ -5272,6 +5364,7 @@
     }
 
     document.getElementById("mlv-print-area").addEventListener("click", function () { choosePrint("area"); });
+    document.getElementById("mlv-print-area-many").addEventListener("click", function () { choosePrint("areaMany"); });
     document.getElementById("mlv-print-whole").addEventListener("click", function () { choosePrint("whole"); });
     document.getElementById("mlv-print-far").addEventListener("click", function () { choosePrint("far"); });
     document.getElementById("mlv-print-near").addEventListener("click", function () { choosePrint("near"); });
@@ -5296,32 +5389,35 @@
             src.show = src.show || {};
             if (src.show.markers && !src.start) autoEnds(src);
             var box = printArea(route), area = box ? planArea(box) : null;
-            if (area && only === "area") return [src, area];
+            // Print This Area: straight to it when it fits one readable sheet
+            if (area && only === "area" && area.fits) return [src, area];
             var near = planSheets(src, 17);
-            if (!near) {
-                if (area) return [src, area];
-                throw { nothing: true };
+            if (!near && !area) throw { nothing: true };
+            // The whole route fits close up: no need to ask, unless there's a print area to choose
+            if (!area && near.sheets.length === 1) return [src, near];
+            var far = null, whole = null;
+            if (near && near.sheets.length === 1) {
+                whole = near;
+                near = null;
+            } else if (near && only !== "area") {
+                far = planSheets(src, 16);
+                whole = far.sheets.length > 1 ? planSheets(src, fitZoom(src)) : null;
+            } else {
+                near = null;
             }
-            // Fits close up: no need to ask, unless there's a print area to choose
-            if (near.sheets.length === 1) {
-                if (!area) return [src, near];
-                return askSheets(near, null, null, area).then(function (plan) { return [src, plan]; });
-            }
-            var far = planSheets(src, 16);
-            var whole = far.sheets.length > 1 ? planSheets(src, fitZoom(src)) : null;
             return askSheets(whole, far, near, area).then(function (plan) { return [src, plan]; });
         }).then(function (picked) {
             var src = picked[0], plan = picked[1];
             var images = [];
             return plan.sheets.reduce(function (chain, sheet) {
                 return chain.then(function () {
-                    return renderSheet(src, plan.z, sheet.x, sheet.y).then(function (data) { images.push(data); });
+                    return renderSheet(src, plan.z, sheet.x, sheet.y, plan.area ? plan : null).then(function (image) { images.push(image); });
                 });
             }, Promise.resolve()).then(loadLogo).then(function (logo) {
-                var doc = buildPrint(src, images, logo);
+                var doc = buildPrint(src, images, logo, plan.orient);
                 var now = new Date();
                 var day = now.getFullYear() + "-" + ("0" + (now.getMonth() + 1)).slice(-2) + "-" + ("0" + now.getDate()).slice(-2);
-                var name = ("Route " + src.route + " Map - " + day + ".pdf").replace(/[\\/:*?"<>|]/g, "");
+                var name = ("Route " + src.route + " Map" + (plan.area ? " (print area)" : "") + " - " + day + ".pdf").replace(/[\\/:*?"<>|]/g, "");
                 var file = new File([doc.output("blob")], name, { type: "application/pdf" });
                 if (window.PdfStore) window.PdfStore.add(file.name, file).catch(function () {});
                 var viewer = null;

@@ -248,6 +248,9 @@ sheet. Still on the list (source in brackets):
       (inputmode="numeric"), and consider adding the ID to the Trainee Roster.
 
 ## Done
+- 2026-12-17: Playbook one-sheet prints list every highlighted street on the sheet in a box at the map's
+  bottom right ("Streets (n)", A to Z in columns, 9 pt down to 6.5 pt for long lists, then "+ n more");
+  street labels keep clear of it. A print area lists only the streets inside it.
 - 2026-12-17: Playbook one-sheet prints zoomed out past tile zoom 16 (print area "1 sheet", whole route
   "1 sheet") letter every named highlighted street themselves: bold 14 px with a white edge along the
   street, repeated on long stretches, never overlapping or under the Start/End pins; crowded names retry

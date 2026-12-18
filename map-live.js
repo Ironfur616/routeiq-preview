@@ -5105,7 +5105,8 @@
     var ROUTE_NAME_PX = 14, ROUTE_NAME_SMALL_PX = 12;
     function routeNameFont(px) { return "bold " + px + "px Helvetica, Arial, sans-serif"; }
 
-    function drawRouteNames(ctx, src, at, W, H) {
+    // keepOut: [x1, y1, x2, y2] boxes no label may cross (the street list's corner)
+    function drawRouteNames(ctx, src, at, W, H, keepOut) {
         // Each name's lines, in sheet pixels
         var byName = {};
         function add(name, g) {
@@ -5155,7 +5156,7 @@
         }
 
         ctx.save();
-        var placed = [];
+        var placed = (keepOut || []).map(function (box) { return { pin: true, box: box }; });
         // The Start / End pins are drawn over everything: labels keep clear of them
         var show = src.show || {};
         if (show.markers) [src.start, src.end].forEach(function (p) {
@@ -5230,6 +5231,19 @@
             ctx.restore();
         });
         ctx.restore();
+    }
+
+    // The names of the highlighted streets on a sheet (any part of them on it), A to Z
+    function sheetStreets(src, at, W, H) {
+        var names = {};
+        function add(name, g) {
+            name = String(name || "").trim();
+            if (!name || names[name]) return;
+            if (g.some(function (p) { var q = at(p); return q[0] >= 0 && q[1] >= 0 && q[0] <= W && q[1] <= H; })) names[name] = true;
+        }
+        Object.keys(src.blocks).forEach(function (id) { add(src.blocks[id].n, src.blocks[id].g); });
+        (src.strokes || []).forEach(function (st) { add(st.n, st.g); });
+        return Object.keys(names).sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }); });
     }
 
     // The sheet being drawn, in 96 dpi pixels (drawNote keeps bubbles on it)
@@ -5320,7 +5334,10 @@
                 if (q[0] >= 0 && q[1] >= 0 && q[0] <= SHEET_W && q[1] <= SHEET_H) drawNote(ctx, q[0], q[1], note.text, note.at ? at(note.at) : null);
             });
             // Zoomed out past where the tiles name every street: the print letters the route's own
-            if (tz < READABLE_TILE_Z) drawRouteNames(ctx, src, at, W, H);
+            var streets = sheetStreets(src, at, W, H);
+            // A one-sheet print lists its streets in the bottom-right corner (buildPrint)
+            var keepOut = opts.list && streets.length ? [listBoxOnSheet(streets, W, H)] : [];
+            if (tz < READABLE_TILE_Z) drawRouteNames(ctx, src, at, W, H, keepOut);
             else nameLabels(src).forEach(function (label) {
                 var q = at(label.ll);
                 if (q[0] < -100 || q[1] < -100 || q[0] > SHEET_W + 100 || q[1] > SHEET_H + 100) return;
@@ -5344,7 +5361,7 @@
             }
             var data = canvas.toDataURL("image/jpeg", 0.9);
             canvas.width = 0;
-            return { data: data, w: W, h: H };
+            return { data: data, w: W, h: H, streets: streets };
         });
     }
 
@@ -5368,6 +5385,66 @@
         if (show.markers && (src.start || src.end)) items.push({ pin: true, label: "Start / End of route" });
         if (show.arrows) items.push({ arrow: true, label: "Direction of travel" });
         return items;
+    }
+
+    /* The street list on a one-sheet print: a white box in the map's bottom-right corner, "Streets
+       (n)" over the names A to Z in columns. It may take up to 45% of the map's height and 60% of
+       its width; a long list goes to smaller type (9 down to 6.5 pt) before the last names are
+       folded into "+ n more". (mx, my, mw, mh): the map on the page, in points. */
+    // The list's layout, in points: measure(text, size) is a text's width in points at that size
+    var LIST_PAD = 7, LIST_INSET = 8;
+    function listLayout(names, mw, mh, measure) {
+        var maxW = mw * 0.6, maxH = mh * 0.45;
+        var L = { shown: names.slice() };
+        function lay() {
+            L.lineH = L.size * 1.25;
+            L.rows = Math.max(1, Math.floor((maxH - LIST_PAD * 2 - L.size * 1.6) / L.lineH));
+            L.cols = Math.ceil(L.shown.length / L.rows);
+            L.rows = Math.ceil(L.shown.length / L.cols);
+            L.colW = Math.max.apply(null, L.shown.map(function (n) { return measure(n, L.size); })) + 12;
+            return L.cols * L.colW + LIST_PAD * 2 - 12 <= maxW;
+        }
+        for (L.size = 9; L.size >= 6.5; L.size -= 0.5) if (lay()) break;
+        if (L.size < 6.5) {
+            L.size = 6.5;
+            // Still too many: as many as fit, then "+ n more"
+            while (L.shown.length > 1 && !lay()) L.shown.pop();
+            var more = names.length - L.shown.length;
+            if (more) { L.shown.pop(); L.shown.push("+ " + (more + 1) + " more"); lay(); }
+        }
+        L.titleH = L.size * 1.6;
+        L.boxW = Math.max(L.cols * L.colW - 12 + LIST_PAD * 2, 70);
+        L.boxH = LIST_PAD * 2 + L.titleH + L.rows * L.lineH - (L.lineH - L.size);
+        return L;
+    }
+
+    // Where the list sits on a sheet, in its 96 dpi pixels: the street labels keep clear of it
+    function listBoxOnSheet(names, W, H) {
+        var c = document.createElement("canvas").getContext("2d");
+        var L = listLayout(names, W * 0.75, H * 0.75, function (t, size) { c.font = size + "px Helvetica, Arial, sans-serif"; return c.measureText(t).width; });
+        var k = 1 / 0.75, w = L.boxW * k, h = L.boxH * k, inset = LIST_INSET * k;
+        return [W - inset - w - 6, H - inset - h - 6, W, H];
+    }
+
+    function streetList(doc, names, mx, my, mw, mh) {
+        doc.setFont("helvetica", "normal");
+        var L = listLayout(names, mw, mh, function (t, size) { doc.setFontSize(size); return doc.getTextWidth(t); });
+        var bx = mx + mw - LIST_INSET - L.boxW, by = my + mh - LIST_INSET - L.boxH;
+        doc.setFillColor(255, 255, 255);
+        doc.setDrawColor(4, 57, 96);
+        doc.setLineWidth(0.75);
+        doc.rect(bx, by, L.boxW, L.boxH, "FD");
+        doc.setTextColor(4, 57, 96);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(L.size + 1);
+        doc.text("Streets (" + names.length + ")", bx + LIST_PAD, by + LIST_PAD + L.size);
+        doc.setTextColor(26, 26, 26);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(L.size);
+        L.shown.forEach(function (n, i) {
+            var c = Math.floor(i / L.rows), r = i % L.rows;
+            doc.text(n, bx + LIST_PAD + c * L.colW, by + LIST_PAD + L.titleH + L.size + r * L.lineH);
+        });
     }
 
     // images: renderSheet's pictures ({ data, w, h } in 96 dpi pixels); orient: "portrait" for a
@@ -5402,6 +5479,10 @@
             y += 7;
 
             doc.addImage(image.data, "JPEG", M + (CONTENT_W - MAP_W) / 2, y, MAP_W, MAP_H, undefined, "FAST");
+            // One sheet: every highlighted street on it, listed in the map's bottom-right corner
+            if (images.length === 1 && image.streets && image.streets.length) {
+                streetList(doc, image.streets, M + (CONTENT_W - MAP_W) / 2, y, MAP_W, MAP_H);
+            }
             color("setDrawColor", [200, 206, 212]);
             doc.setLineWidth(0.5);
             doc.rect(M + (CONTENT_W - MAP_W) / 2, y, MAP_W, MAP_H, "S");
@@ -5549,7 +5630,8 @@
             return plan.sheets.reduce(function (chain, sheet) {
                 return chain.then(function () {
                     // A one-sheet print (zoomed out the most) is drawn at twice the pixels, so its lettering stays sharp
-                    var opts = plan.area ? plan : plan.sheets.length === 1 ? { ratio: AREA_RATIO } : null;
+                    var one = plan.sheets.length === 1;
+                    var opts = Object.assign({}, plan.area ? plan : one ? { ratio: AREA_RATIO } : {}, { list: one });
                     return renderSheet(src, plan.z, sheet.x, sheet.y, opts).then(function (image) { images.push(image); });
                 });
             }, Promise.resolve()).then(loadLogo).then(function (logo) {

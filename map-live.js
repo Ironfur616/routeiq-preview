@@ -163,13 +163,13 @@
             localStorage.setItem(DRAFTS_KEY, JSON.stringify(all));
             return true;
         } catch (e) {
-            showProblem(storageFullText());
+            showProblem(storageFullText("saved"));
             return false;
         }
     }
 
     // What's using this device's app storage (localStorage, about 5 MB in all), for the "full" message
-    function storageFullText() {
+    function storageFullText(what) {
         var total = 0, maps = 0, count = 0;
         try {
             for (var i = 0; i < localStorage.length; i++) {
@@ -179,8 +179,8 @@
             }
             count = Object.keys(loadDrafts()).length + Object.keys(loadLocalPublished()).length;
         } catch (e) { /* sizes unknown */ }
-        function mb(n) { return (n / 1048576).toFixed(1) + " MB"; }
-        return "This device's storage is full, so the map couldn't be saved." +
+        function mb(n) { return n < 1048576 ? Math.round(n / 1024) + " KB" : (n / 1048576).toFixed(1) + " MB"; }
+        return "This device's storage is full, so the map couldn't be " + (what || "saved") + "." +
             (total ? " Route IQ is using " + mb(total) + ", and " + count + " route map" + (count === 1 ? "" : "s") +
                 " on this tablet (drafts and published copies) take " + mb(maps) + " of it." : "") +
             (!total || maps > total / 3 ? " Delete maps you no longer need (the trash icon on a map's card), then try again."
@@ -191,6 +191,8 @@
     // message under Import / Record on the page (the map window may never have opened)
     function showProblem(text) {
         if (dialog.open) say(text);
+        // The Publish window covers the map's status line: its own message line shows it
+        if (publishDialogEl.open) publishStatus.textContent = text;
         messageEl.textContent = text;
         if (!dialog.open && messageEl.scrollIntoView) messageEl.scrollIntoView({ block: "center" });
     }
@@ -214,7 +216,8 @@
         return Object.keys(loadLocalPublished()).filter(function (r) { return routeKey(r) === k; })[0] || null;
     }
 
-    function saveLocalPublished(route, m) {
+    // quiet: the caller reports a full device itself
+    function saveLocalPublished(route, m, quiet) {
         var all = loadLocalPublished(), k = routeKey(route);
         Object.keys(all).forEach(function (name) { if (routeKey(name) === k) delete all[name]; });
         if (m) all[route] = m;
@@ -222,7 +225,7 @@
             localStorage.setItem(PUBLISHED_KEY, JSON.stringify(all));
             return true;
         } catch (e) {
-            say("This device's storage is full, so the map couldn't be published. Free some space and try again.");
+            if (!quiet) showProblem(storageFullText("published"));
             return false;
         }
     }
@@ -3078,8 +3081,17 @@
         var text = fileText(ed.draft);
         var m = JSON.parse(text);
         if ((ed.draft.trail || []).length) m.trail = ed.draft.trail;
-        if (!saveLocalPublished(ed.route, m)) return null;
+        // The draft goes first, so a nearly full device never needs room for both copies at once;
+        // if the published copy still doesn't fit, the draft is put back
+        var draft = JSON.parse(JSON.stringify(ed.draft));
         saveDraft(ed.route, null);
+        if (!saveLocalPublished(ed.route, m, true)) {
+            var drafts = loadDrafts();
+            drafts[ed.route] = draft;
+            try { localStorage.setItem(DRAFTS_KEY, JSON.stringify(drafts)); } catch (e) { /* still open in memory */ }
+            showProblem(storageFullText("published"));
+            return null;
+        }
         ed.state = { lib: Object.assign({}, m, { local: true }), draft: null };
         renderList();
         return new File([text], ed.route + ".route.json", { type: "application/json" });

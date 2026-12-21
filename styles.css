@@ -9094,3 +9094,57 @@ body.tool-open {
         padding: 1.25rem 1.5rem 0.75rem;
     }
 }
+
+/* ---------- Route IQ Hub, live (hub-live branch: hub-sync.js) ----------
+   The header's Hub status: sent (check), waiting (count), a problem, or offline. Tapping it opens
+   Settings at Route IQ Hub. Colors are set for the navy header in both light and dark mode. */
+.app-header .hub-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    height: 52px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background-color: var(--bar-btn);
+    color: #FFFFFF;
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.app-header .hub-pill[hidden] {
+    display: none;
+}
+.app-header .hub-pill::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background-color: #7EE2A8;
+}
+.app-header .hub-pill.is-wait::before {
+    background-color: #F0B866;
+}
+.app-header .hub-pill.is-bad::before {
+    background-color: #FF8A80;
+}
+.app-header .hub-pill.is-off::before {
+    background-color: #9AABBD;
+}
+.app-header .hub-pill:hover {
+    background-color: rgba(255, 255, 255, 0.24);
+}
+.app-header .hub-pill:focus-visible {
+    outline: 3px solid var(--sky-blue);
+    outline-offset: 2px;
+}
+.hub-group .hub-who,
+.hub-group .hub-queue {
+    margin: 0 0 10px;
+}
+.hub-group .hub-status.is-error {
+    color: var(--danger);
+}

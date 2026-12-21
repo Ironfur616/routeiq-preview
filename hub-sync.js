@@ -9,6 +9,12 @@
    in, see what's waiting, Send now, Sign out. The header shows a small Hub status: sent, waiting (n),
    a problem (!), or offline. Tapping it opens Settings.
 
+   The Trainee Roster is sent too, without touching the roster page: this reads fleetMgrTrainees (never
+   writes it) whenever the app starts, comes back on screen or the roster is saved, and queues each
+   trainee whose card changed since it was last sent. Hub's sync_trainee() then makes the person and
+   their training match (0011_sync_trainee.sql). What was last sent is remembered under
+   "routeiqHubTraineesSent". A trainee deleted on the tablet stays in Hub.
+
    The sign-in is kept by Supabase's library under "routeiq-hub-auth" and the yard under
    "routeiqHubYard": not fleetMgr... names, so Route IQ's backups and restores never carry them.
    Loaded only by the shell (index.html), after settings.js and vendor/supabase-*.js. */
@@ -21,6 +27,8 @@
     var YARD_KEY = "routeiqHubYard";
     var LAST_KEY = "routeiqHubLastSent";
     var EVERY_MS = 60000;
+    var ROSTER_KEY = "fleetMgrTrainees";
+    var ROSTER_SENT_KEY = "routeiqHubTraineesSent";
 
     var settingsBody = document.querySelector(".settings-dialog .settings-body");
     var header = document.querySelector(".app-header");
@@ -162,6 +170,65 @@
         }).catch(function () { return []; });
     }
 
+    /* ---------- Trainee Roster ---------- */
+
+    var HUB_ROLES = ["res-rear-driver", "res-helper", "com-fel-driver", "com-roll-off-driver"];
+
+    // A roster role in Hub's terms, including the two used before 2026-11-03
+    function hubRole(role, lob) {
+        if (HUB_ROLES.indexOf(role) !== -1) return role;
+        if (String(role || "").indexOf("helper") === 0) return "res-helper";
+        return lob === "commercial" ? "com-fel-driver" : "res-rear-driver";
+    }
+
+    function readJson(key, fallback) {
+        try { return JSON.parse(localStorage.getItem(key) || "null") || fallback; } catch (e) { return fallback; }
+    }
+
+    // What Hub gets for one card (the fields sync_trainee reads)
+    function traineePayload(t) {
+        var em = t.emergency || {};
+        return {
+            id: t.id, name: String(t.name || "").trim(), role: hubRole(t.role, t.lob), start: t.start || "",
+            status: t.status || "training", signedOff: t.signedOff || "", trainer: t.trainer || "", notes: t.notes || "",
+            phone: t.phone || "", email: t.email || "",
+            emergency: { name: em.name || "", relation: em.relation || "", phone: em.phone || "", email: em.email || "", address: em.address || "" },
+            sizes: { shirt: (t.sizes && t.sizes.shirt) || "" },
+            steps: t.steps || {}
+        };
+    }
+
+    // Queue every trainee whose card differs from what Hub last got (or what's already waiting)
+    function queueRoster() {
+        var roster = readJson(ROSTER_KEY, []);
+        if (!Array.isArray(roster) || !roster.length) return Promise.resolve();
+        var sent = readJson(ROSTER_SENT_KEY, {});
+        return outbox.all().then(function (items) {
+            var waiting = {};
+            items.forEach(function (it) { if (it.table === "trainees") waiting[it.row.source_id] = it.row.fp; });
+            var chain = Promise.resolve();
+            roster.forEach(function (t) {
+                if (!t || !t.id || !String(t.name || "").trim()) return;
+                var payload = traineePayload(t);
+                var fp = JSON.stringify(payload);
+                if (sent[t.id] === fp || waiting[t.id] === fp) return;
+                chain = chain.then(function () {
+                    return outbox.put("trainees", { source_id: t.id, fp: fp, trainee: payload }, []);
+                });
+            });
+            return chain;
+        }).catch(function () { /* the outbox couldn't open: try again next time */ });
+    }
+
+    function sendTrainee(item, yard) {
+        return client.rpc("sync_trainee", { t: item.row.trainee, yard: yard }).then(function (r) {
+            if (r.error) throw r.error;
+            var sent = readJson(ROSTER_SENT_KEY, {});
+            sent[item.row.source_id] = item.row.fp;
+            localStorage.setItem(ROSTER_SENT_KEY, JSON.stringify(sent));
+        });
+    }
+
     /* ---------- signing in ---------- */
 
     function loadProfile() {
@@ -232,6 +299,7 @@
        "pdf:<record source id>", so a retry never attaches the same PDF twice. Resolves when all of it is
        in Hub; rejects with Supabase's error otherwise, and the record stays waiting. */
     function sendOne(item, yard) {
+        if (item.table === "trainees") return sendTrainee(item, yard);
         var row = Object.assign({}, item.row);
         if (!row.yard_id) row.yard_id = yard;
         return client.from(item.table).insert(row).select("id, person_id, yard_id").maybeSingle().then(function (r) {
@@ -333,12 +401,14 @@
     var soon = null;
     function sendSoon() {
         clearTimeout(soon);
-        soon = setTimeout(function () { countWaiting().then(function () { send(false); }); }, 1500);
+        soon = setTimeout(function () { queueRoster().then(countWaiting).then(function () { send(false); }); }, 1500);
     }
 
     window.RouteIQHub = { sendSoon: sendSoon, send: function () { return send(true); } };
 
     window.addEventListener("online", function () { render(); sendSoon(); });
+    // The roster page (a tab inside this shell) saved: localStorage tells the other pages of the app
+    window.addEventListener("storage", function (e) { if (e.key === ROSTER_KEY) sendSoon(); });
     window.addEventListener("offline", render);
     document.addEventListener("visibilitychange", function () { if (!document.hidden) sendSoon(); });
     setInterval(function () { if (state.waiting) send(false); }, EVERY_MS);
@@ -359,6 +429,6 @@
         state.session = r.data.session;
         render();
         if (state.session) loadProfile().then(sendSoon);
-        else countWaiting();
+        else queueRoster().then(countWaiting);
     });
 })();

@@ -723,6 +723,11 @@
             var tab = byId(id);
             if (tab) closeTab(tab);
         },
+        // A form closing its own tab once it's saved (the Observation's Save, hub-live branch)
+        closeFrame: function (win) {
+            var tab = tabs.filter(function (t) { try { return t.frame.contentWindow === win; } catch (e) { return false; } })[0];
+            if (tab) closeTab(tab);
+        },
         pin: function (id, on) {
             var tab = byId(id);
             if (tab) setPinned(tab, !!on);

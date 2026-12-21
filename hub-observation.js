@@ -4,6 +4,9 @@
    the Hub outbox (hub-outbox.js); the shell (hub-sync.js) sends it when there's signal. Nothing about
    the form, its PDF or the observation log changes: this only reads the form.
 
+   The PDF goes with it (attached to the observation in Hub). With the Save-only form (no Send,
+   hub-live branch) the tab closes once the observation and its PDF are safely in the outbox.
+
    It uses the id the observation log gives this PDF (observation.js logs it first; this listener
    is added after it), so a later backup import into Hub recognizes the same observation instead of
    adding it twice. Only the sections showing for the chosen role are read, as the PDF does.
@@ -86,7 +89,19 @@
             source: "route-iq",
             source_id: entry ? entry.id : "o" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
         };
-        if (!row.employee_name || !row.observed_on) return; // the PDF needs both; nothing to send without them
-        window.RouteIQHubOutbox.put("observations", row).catch(function () { /* stays only on the tablet, as before */ });
+        var detail = e.detail || {};
+        var files = detail.blob ? [{ kind: "observation", name: pdfName, blob: detail.blob }] : [];
+
+        // Save-only: close this tab once everything is stored (closing earlier could lose it)
+        function closeTab() {
+            if (!detail.saveOnly) return;
+            try { if (window.top !== window && window.top.RouteIQTabs && window.top.RouteIQTabs.closeFrame) window.top.RouteIQTabs.closeFrame(window); }
+            catch (err) { /* opened on its own, not in the app: stays open */ }
+        }
+
+        if (!row.employee_name || !row.observed_on) return closeTab(); // the PDF needs both; nothing to send without them
+        window.RouteIQHubOutbox.put("observations", row, files)
+            .catch(function () { /* stays only on the tablet, as before */ })
+            .then(closeTab);
     });
 })();

@@ -5,11 +5,12 @@
    takes each one out once Hub has it. Kept in its own IndexedDB database, "routeiq-hub", so it never
    touches Route IQ's own data (the fleetMgr... entries, backups and drafts are left exactly as they are).
 
-     item: { key: "<table>:<source id>", table, row, created, tries, error }
+     item: { key: "<table>:<source id>", table, row, files, created, tries, error }
+     files: [{ kind, name, blob }]: sent to Hub's documents with the record (the observation's PDF)
      The key makes a record queued twice (its PDF made again) replace the waiting copy, not add one.
 
    window.RouteIQHubOutbox:
-     put(table, row)   queue a record (row.source_id must be set)   -> Promise
+     put(table, row, files)   queue a record (row.source_id must be set), with any files -> Promise
      all()             everything waiting, oldest first              -> Promise of items
      remove(key)       take one out (it's in Hub)                    -> Promise
      note(key, error)  remember why one couldn't be sent yet          -> Promise
@@ -51,9 +52,9 @@
         });
     }
 
-    function put(table, row) {
+    function put(table, row, files) {
         if (!row || !row.source_id) return Promise.reject(new Error("A Hub record needs a source_id"));
-        var item = { key: table + ":" + row.source_id, table: table, row: row, created: Date.now(), tries: 0, error: "" };
+        var item = { key: table + ":" + row.source_id, table: table, row: row, files: files || [], created: Date.now(), tries: 0, error: "" };
         return tx("readwrite", function (s) { s.put(item); }).then(function () {
             // Tell the shell there's something to send (this page may be a form inside it)
             try { if (window.top && window.top.RouteIQHub) window.top.RouteIQHub.sendSoon(); } catch (e) { /* other window */ }

@@ -47,7 +47,7 @@
     <section class="emp-info-section">
         <!-- One form for every observation: L.O.B. and Role pick which sections show (observation.js), and
              the PDF's title and file name follow them -->
-        <form class="emp-info" id="obs-form" data-title="Residential Driver Observation" data-pdf-fields="obs-lob obs-role equipment-type training-period emp-name obs-date obs-time obs-location unit">
+        <form class="emp-info" id="obs-form" data-save-only data-title="Residential Driver Observation" data-pdf-fields="obs-lob obs-role equipment-type training-period emp-name obs-date obs-time obs-location unit">
             <fieldset class="emp-fields">
                 <legend>EMPLOYEE INFORMATION</legend>
 
@@ -832,7 +832,6 @@
             </fieldset>
             <div class="form-actions">
                 <button type="button" class="generate-pdf" id="generate-pdf">Save Form</button>
-                <button type="button" class="send-email" id="send-email">Send</button>
             </div>
         </form>
 

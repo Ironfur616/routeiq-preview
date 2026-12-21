@@ -564,7 +564,7 @@
 
         loadImage((custom() && custom().logo) || "assets/icons/ew-logo-192.png")
             .then(function (logo) {
-                done(custom() ? custom().build(window.jspdf.jsPDF, logo) : build(window.jspdf.jsPDF, logo));
+                return done(custom() ? custom().build(window.jspdf.jsPDF, logo) : build(window.jspdf.jsPDF, logo));
             })
             .catch(function (err) {
                 console.error(err);
@@ -578,14 +578,24 @@
     }
 
     button.addEventListener("click", function () {
-        run(button, "Generating…", function (doc) {
-            doc.save(fileName());
+        // A form marked data-save-only (the Observation, hub-live branch) only saves: the PDF is kept
+        // in Saved PDFs and sent to Route IQ Hub, not downloaded, and the tab closes afterwards
+        var saveOnly = !!document.querySelector("form[data-save-only]");
+        run(button, saveOnly ? "Saving…" : "Generating…", function (doc) {
+            var blob = doc.output("blob");
+            if (!saveOnly) doc.save(fileName());
             // Keep the app's own copy for Saved PDFs in the menu
             // (a report marked noStore, DQ Documents' license and medical card, isn't kept)
-            if (window.PdfStore && !(custom() && custom().noStore)) window.PdfStore.add(fileName(), doc.output("blob")).catch(function () {});
+            var kept = window.PdfStore && !(custom() && custom().noStore)
+                ? window.PdfStore.add(fileName(), blob).catch(function () {})
+                : Promise.resolve();
             // Tells the shell (tabs.js) the report exists, so it can drop this tab's autosaved draft
-            // (with the file's name, which the Observation log keeps)
-            document.dispatchEvent(new CustomEvent("pdf-saved", { detail: { name: fileName() } }));
+            // (with the file's name, which the Observation log keeps, and the PDF itself for Hub)
+            function saved() {
+                document.dispatchEvent(new CustomEvent("pdf-saved", { detail: { name: fileName(), blob: blob, saveOnly: saveOnly } }));
+            }
+            if (saveOnly) return kept.then(saved);
+            saved();
         });
     });
 

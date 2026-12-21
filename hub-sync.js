@@ -227,6 +227,57 @@
         return m;
     }
 
+    /* One record: insert it (or find it, if Hub already has it from an earlier try or a backup import),
+       then attach its files (the observation's PDF) to Hub's documents. Each file is recorded under
+       "pdf:<record source id>", so a retry never attaches the same PDF twice. Resolves when all of it is
+       in Hub; rejects with Supabase's error otherwise, and the record stays waiting. */
+    function sendOne(item, yard) {
+        var row = Object.assign({}, item.row);
+        if (!row.yard_id) row.yard_id = yard;
+        return client.from(item.table).insert(row).select("id, person_id, yard_id").single().then(function (r) {
+            if (!r.error) return r.data;
+            if (r.error.code !== "23505") throw r.error;
+            return client.from(item.table).select("id, person_id, yard_id").eq("source", "route-iq").eq("source_id", row.source_id)
+                .maybeSingle().then(function (f) {
+                    if (f.error) throw f.error;
+                    if (!f.data) throw new Error("Hub has this record but this login can't see it.");
+                    return f.data;
+                });
+        }).then(function (rec) {
+            var files = item.files || [];
+            var chain = Promise.resolve();
+            files.forEach(function (file, i) {
+                chain = chain.then(function () { return attach(rec, row, file, i); });
+            });
+            return chain;
+        });
+    }
+
+    function attach(rec, row, file, i) {
+        if (!file || !file.blob) return Promise.resolve();
+        var sourceId = "pdf:" + row.source_id + (i ? ":" + i : "");
+        return client.from("documents").select("id").eq("source", "route-iq").eq("source_id", sourceId).maybeSingle().then(function (have) {
+            if (have.error) throw have.error;
+            if (have.data) return; // attached on an earlier try
+            var id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : null;
+            if (!id) throw new Error("This browser can't make file ids.");
+            var type = file.blob.type || "application/pdf";
+            var path = rec.yard_id + "/" + (rec.person_id || "none") + "/" + id + (type === "application/pdf" ? ".pdf" : "");
+            return client.storage.from("documents").upload(path, file.blob, { contentType: type, upsert: false }).then(function (up) {
+                if (up.error) throw up.error;
+                return client.from("documents").insert({
+                    id: id, yard_id: rec.yard_id, person_id: rec.person_id, kind: file.kind || "other", related_id: rec.id,
+                    title: String(file.name || "Route IQ PDF").replace(/\.pdf$/i, ""), document_date: row.observed_on || null,
+                    file_path: path, file_name: file.name || "route-iq.pdf", mime_type: type, size_bytes: file.blob.size,
+                    source: "route-iq", source_id: sourceId
+                }).then(function (ins) {
+                    if (!ins.error || ins.error.code === "23505") return;
+                    return client.storage.from("documents").remove([path]).then(function () { throw ins.error; });
+                });
+            });
+        });
+    }
+
     function send(byHand) {
         if (state.sending || !client) return Promise.resolve();
         if (!state.session) { if (byHand) say("Sign in to Hub first.", true); return countWaiting(); }
@@ -242,23 +293,15 @@
             items.forEach(function (item) {
                 chain = chain.then(function (stop) {
                     if (stop) return true;
-                    var row = Object.assign({}, item.row);
-                    if (!row.yard_id) row.yard_id = yard;
-                    return client.from(item.table).insert(row).then(function (r) {
-                        // Already in Hub (sent before, or brought in by a backup import): done either way
-                        if (!r.error || r.error.code === "23505") {
-                            sent += 1;
-                            return outbox.remove(item.key).then(function () { return false; });
-                        }
-                        failed += 1;
-                        lastError = plain(r.error);
-                        // No connection or an expired sign-in stops this round; anything else skips just this record
-                        var stopNow = /no connection|expired/.test(lastError);
-                        return outbox.note(item.key, lastError).then(function () { return stopNow; });
+                    return sendOne(item, yard).then(function () {
+                        sent += 1;
+                        return outbox.remove(item.key).then(function () { return false; });
                     }, function (err) {
                         failed += 1;
                         lastError = plain(err);
-                        return outbox.note(item.key, lastError).then(function () { return true; });
+                        // No connection or an expired sign-in stops this round; anything else skips just this record
+                        var stopNow = /no connection|expired/.test(lastError);
+                        return outbox.note(item.key, lastError).then(function () { return stopNow; });
                     });
                 });
             });

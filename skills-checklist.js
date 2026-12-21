@@ -1146,6 +1146,8 @@
 
     window.SkillsChecklistPdf = {
         build: build,
+        // What hub-forms.js reads to send this evaluation to Route IQ Hub (hub-live branch)
+        hub: { sections: SECTIONS, storeKey: STORE_KEY },
         logo: (window.RouteIQBrand || {}).logo,
         // "Skills Checklist - Jane Doe - Driving - 2026-11-16.pdf"
         fileName: function () {

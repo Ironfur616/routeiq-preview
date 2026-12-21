@@ -64,7 +64,7 @@
          made logs the day's section scores (fleetMgrRideAlongLog), so the next day's form and PDF
          show the trainee's progress. What's filled in is the tab's draft. -->
     <section class="emp-info-section">
-        <form class="emp-info" id="ra-form" data-title="Ride-Along Training" data-pdf-builder="RideAlongPdf">
+        <form class="emp-info" id="ra-form" data-save-only data-title="Ride-Along Training" data-pdf-builder="RideAlongPdf">
             <fieldset class="emp-fields">
                 <legend>TRAINEE INFORMATION</legend>
 
@@ -227,7 +227,7 @@
             </fieldset>
 
             <div class="form-actions">
-                <button type="button" class="generate-pdf" id="generate-pdf">Generate PDF</button>
+                <button type="button" class="generate-pdf" id="generate-pdf">Save Form</button>
             </div>
         </form>
     </section>
@@ -240,6 +240,8 @@
     <script src="pdf-store.js" defer></script>
     <script src="ride-along.js" defer></script>
     <script src="generate-pdf.js" defer></script>
+    <script src="hub-outbox.js" defer></script>
+    <script src="hub-forms.js" defer></script>
     <script src="pin-lock.js" defer></script>
     <script src="sw-register.js" defer></script>
 </body>

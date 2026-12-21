@@ -645,6 +645,8 @@
 
     window.RoadTestPdf = {
         build: build,
+        // What hub-forms.js reads to send this road test to Route IQ Hub (hub-live branch)
+        hub: { operations: OPERATIONS, rating: rating, skipped: skipped, result: result },
         logo: (window.RouteIQBrand || {}).logo,
         // "Driver Road Test - Jane Doe - 2026-11-07.pdf"
         fileName: function () {

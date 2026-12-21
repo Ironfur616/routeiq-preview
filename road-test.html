@@ -51,7 +51,7 @@
          lists (road-test.js builds those sections), the examiner signs, and a passed test also prints
          the Certification of Road Test in the wording of 391.31(f). What's filled in is the tab's draft. -->
     <section class="emp-info-section">
-        <form class="emp-info" id="rt-form" data-title="Driver Road Test" data-pdf-builder="RoadTestPdf">
+        <form class="emp-info" id="rt-form" data-save-only data-title="Driver Road Test" data-pdf-builder="RoadTestPdf">
             <fieldset class="emp-fields">
                 <legend>DRIVER INFORMATION</legend>
 
@@ -225,7 +225,7 @@
             </fieldset>
 
             <div class="form-actions">
-                <button type="button" class="generate-pdf" id="generate-pdf">Generate PDF</button>
+                <button type="button" class="generate-pdf" id="generate-pdf">Save Form</button>
             </div>
         </form>
     </section>
@@ -238,6 +238,8 @@
     <script src="pdf-store.js" defer></script>
     <script src="road-test.js" defer></script>
     <script src="generate-pdf.js" defer></script>
+    <script src="hub-outbox.js" defer></script>
+    <script src="hub-forms.js" defer></script>
     <script src="pin-lock.js" defer></script>
     <script src="sw-register.js" defer></script>
 </body>

@@ -57,7 +57,7 @@
          each time a PDF is made, and show beside each item and on the PDF. What's filled in is the
          tab's draft. -->
     <section class="emp-info-section">
-        <form class="emp-info" id="sk-form" data-title="Skills Checklist" data-pdf-builder="SkillsChecklistPdf">
+        <form class="emp-info" id="sk-form" data-save-only data-title="Skills Checklist" data-pdf-builder="SkillsChecklistPdf">
             <fieldset class="emp-fields">
                 <legend>TRAINEE INFORMATION</legend>
 
@@ -238,7 +238,7 @@
             </fieldset>
 
             <div class="form-actions">
-                <button type="button" class="generate-pdf" id="generate-pdf">Generate PDF</button>
+                <button type="button" class="generate-pdf" id="generate-pdf">Save Form</button>
             </div>
         </form>
     </section>
@@ -251,6 +251,8 @@
     <script src="pdf-store.js" defer></script>
     <script src="skills-checklist.js" defer></script>
     <script src="generate-pdf.js" defer></script>
+    <script src="hub-outbox.js" defer></script>
+    <script src="hub-forms.js" defer></script>
     <script src="pin-lock.js" defer></script>
     <script src="sw-register.js" defer></script>
 </body>

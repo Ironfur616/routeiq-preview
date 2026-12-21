@@ -234,16 +234,23 @@
     function sendOne(item, yard) {
         var row = Object.assign({}, item.row);
         if (!row.yard_id) row.yard_id = yard;
-        return client.from(item.table).insert(row).select("id, person_id, yard_id").single().then(function (r) {
-            if (!r.error) return r.data;
+        return client.from(item.table).insert(row).select("id, person_id, yard_id").maybeSingle().then(function (r) {
+            if (!r.error && r.data) return r.data;
+            // Hub kept a fuller copy of this form (0010_resaved_forms.sql): nothing more to send
+            if (!r.error) return null;
             if (r.error.code !== "23505") throw r.error;
-            return client.from(item.table).select("id, person_id, yard_id").eq("source", "route-iq").eq("source_id", row.source_id)
-                .maybeSingle().then(function (f) {
+            // Hub already has this record (an earlier try, a skills phase saved again, a backup import):
+            // bring it up to date with what the tablet has now
+            var update = Object.assign({}, row);
+            delete update.yard_id;
+            return client.from(item.table).update(update).eq("source", "route-iq").eq("source_id", row.source_id)
+                .select("id, person_id, yard_id").maybeSingle().then(function (f) {
                     if (f.error) throw f.error;
                     if (!f.data) throw new Error("Hub has this record but this login can't see it.");
                     return f.data;
                 });
         }).then(function (rec) {
+            if (!rec) return;
             var files = item.files || [];
             var chain = Promise.resolve();
             files.forEach(function (file, i) {
@@ -267,7 +274,7 @@
                 if (up.error) throw up.error;
                 return client.from("documents").insert({
                     id: id, yard_id: rec.yard_id, person_id: rec.person_id, kind: file.kind || "other", related_id: rec.id,
-                    title: String(file.name || "Route IQ PDF").replace(/\.pdf$/i, ""), document_date: row.observed_on || null,
+                    title: String(file.name || "Route IQ PDF").replace(/\.pdf$/i, ""), document_date: file.date || row.observed_on || null,
                     file_path: path, file_name: file.name || "route-iq.pdf", mime_type: type, size_bytes: file.blob.size,
                     source: "route-iq", source_id: sourceId
                 }).then(function (ins) {

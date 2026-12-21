@@ -726,6 +726,8 @@
 
     window.RideAlongPdf = {
         build: build,
+        // What hub-forms.js reads to send this ride-along to Route IQ Hub (hub-live branch)
+        hub: { sections: SECTIONS, shown: shown, score: score, entry: entry },
         logo: (window.RouteIQBrand || {}).logo,
         // "Ride-Along Training - Jane Doe - Day 2 - 2026-11-07.pdf"
         fileName: function () {

@@ -76,8 +76,9 @@
         "</div>" +
         '<div class="hub-in" hidden>' +
             '<p class="hub-who"></p>' +
-            '<label class="settings-label" for="hub-yard">This tablet\'s yard</label>' +
+            '<label class="settings-label hub-yard-label" for="hub-yard">This tablet\'s yard</label>' +
             '<select class="settings-input" id="hub-yard"></select>' +
+            '<p class="mt-hint hub-yard-note"></p>' +
             '<p class="hub-queue" aria-live="polite"></p>' +
             '<div class="backup-actions">' +
                 '<button type="button" class="generate-pdf hub-send">Send Now</button>' +
@@ -96,6 +97,8 @@
         who: group.querySelector(".hub-who"),
         yard: group.querySelector("#hub-yard"),
         queue: group.querySelector(".hub-queue"),
+        yardLabel: group.querySelector(".hub-yard-label"),
+        yardNote: group.querySelector(".hub-yard-note"),
         send: group.querySelector(".hub-send"),
         signout: group.querySelector(".hub-signout"),
         status: group.querySelector(".hub-status")
@@ -125,6 +128,13 @@
             el.queue.textContent = state.waiting
                 ? state.waiting + (state.waiting === 1 ? " record is" : " records are") + " waiting to send." + (state.error ? " Last try: " + state.error : "")
                 : "Nothing waiting. Last sent " + when(state.lastSent) + ".";
+            var yardId = localStorage.getItem(YARD_KEY);
+            var yard = state.yards.filter(function (y) { return y.id === yardId; })[0];
+            group.classList.toggle("needs-yard", !yard);
+            el.yardLabel.textContent = yard ? "This tablet's yard" : "Choose this tablet's yard (once)";
+            el.yardNote.textContent = yard
+                ? "This tablet's yard: " + yard.name + " \u2713 Remembered on this tablet; change it only if the tablet moves."
+                : "Records wait on the tablet until a yard is chosen. You only choose it once.";
             el.send.disabled = state.sending || !state.waiting;
             el.send.textContent = state.sending ? "Sending…" : "Send Now";
         }
@@ -134,6 +144,7 @@
         var label, cls;
         if (!navigator.onLine) { label = "Hub · offline" + (state.waiting ? " (" + state.waiting + ")" : ""); cls = "is-off"; }
         else if (!signedIn) { label = "Hub · sign in"; cls = "is-bad"; }
+        else if (!localStorage.getItem(YARD_KEY)) { label = "Hub · choose yard"; cls = "is-bad"; }
         else if (state.error && state.waiting) { label = "Hub · " + state.waiting + " not sent"; cls = "is-bad"; }
         else if (state.waiting) { label = "Hub · " + state.waiting + " waiting"; cls = "is-wait"; }
         else { label = "Hub ✓"; cls = "is-ok"; }
@@ -184,7 +195,8 @@
             el.signin.disabled = false;
             el.password.value = "";
             if (r.error) return say(r.error.message === "Invalid login credentials" ? "That email and password don't match a Hub login." : r.error.message, true);
-            say("Signed in.");
+            say("Signed in." + (localStorage.getItem(YARD_KEY) ? "" : " Now choose this tablet's yard."));
+            setTimeout(function () { if (!localStorage.getItem(YARD_KEY)) el.yard.focus(); }, 600);
         });
     });
 
@@ -198,7 +210,8 @@
 
     el.yard.addEventListener("change", function () {
         if (el.yard.value) localStorage.setItem(YARD_KEY, el.yard.value);
-        say(el.yard.value ? "Yard saved." : "");
+        say(el.yard.value ? "Yard saved. Records send to Hub automatically from now on." : "");
+        render();
         sendSoon();
     });
 

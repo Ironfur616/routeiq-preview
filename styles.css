@@ -9148,3 +9148,15 @@ body.tool-open {
 .hub-group .hub-status.is-error {
     color: var(--danger);
 }
+/* Until this tablet's yard is chosen, the choice stands out (it's needed once) */
+.hub-group.needs-yard .hub-yard-label {
+    color: var(--danger);
+    font-weight: 700;
+}
+.hub-group.needs-yard #hub-yard {
+    border-color: var(--danger);
+    border-width: 2px;
+}
+.hub-group .hub-yard-note {
+    margin: 6px 0 12px;
+}

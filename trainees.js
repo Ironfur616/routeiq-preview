@@ -59,6 +59,17 @@
     ];
     // Ticked off in the trainee's Onboarding agenda item as well as here
     var ONBOARDING = ["uniforms", "tablet", "fueling", "defensive"];
+    // Only drivers train for these; a helper's card, sign-off PDF and onboarding leave them out
+    // (2026-12-21, as in Route IQ Hub). A helper's ticks for them are kept, just not shown.
+    var DRIVER_ONLY = ["pretrip", "route", "defensive", "fueling", "tablet"];
+
+    function isHelper(t) {
+        return t.role === "res-helper" || t.role === "helper-trainee";
+    }
+
+    function milestonesFor(t) {
+        return isHelper(t) ? MILESTONES.filter(function (m) { return DRIVER_ONLY.indexOf(m[0]) === -1; }) : MILESTONES;
+    }
 
     var listEl = document.getElementById("tr-list");
     var countEl = document.getElementById("tr-count");
@@ -149,8 +160,8 @@
         var steps = t.steps || {};
         list.push({
             id: id("g"), date: t.start, due: t.start, topic: agendaTopic("onboarding", "", t.name),
-            objectives: "Get " + t.name + " set up: uniforms and PPE, the tablet, fueling, defensive driving.",
-            actions: ONBOARDING.map(function (k) {
+            objectives: isHelper(t) ? "Get " + t.name + " set up: uniforms and PPE." : "Get " + t.name + " set up: uniforms and PPE, the tablet, fueling, defensive driving.",
+            actions: ONBOARDING.filter(function (k) { return !isHelper(t) || DRIVER_ONLY.indexOf(k) === -1; }).map(function (k) {
                 return { id: id("x"), text: milestoneName(k), who: t.trainer || "", done: !!steps[k], ref: "step:" + k };
             }),
             notes: "", outcome: "", links: link.slice(), auto: { trainee: t.id, kind: "onboarding" }, created: now, updated: now
@@ -577,7 +588,7 @@
 
         body.appendChild(el("h3", "tr-section-title", "Training Milestones"));
         var steps = el("div", "tr-steps");
-        MILESTONES.forEach(function (m) {
+        milestonesFor(t).forEach(function (m) {
             var done = (t.steps || {})[m[0]];
             var row = el("div", "mt-entry-contacted tr-step");
             var box = el("input");
@@ -1026,7 +1037,7 @@
 
         /* ---- Milestones ---- */
         bar("TRAINING MILESTONES");
-        MILESTONES.forEach(function (m) {
+        milestonesFor(t).forEach(function (m) {
             var done = (t.steps || {})[m[0]];
             ensure(16);
             check(M + 4, !!done);
